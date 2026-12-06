@@ -306,7 +306,13 @@ const recipeSteps=[
 [
 [['Air-fry salmon until opaque and it reaches 63°C. Serve in toasted bun with yogurt sauce and lettuce; air-fry sweet potato fries.'],['Warm pasta and chicken. Stir through pesto, wilt spinach in the hot pasta and finish with parmesan.'],['Mix whey into yogurt and top with berries.'],['Boil eggs; serve with orange, yogurt, oats and peanut butter.']]
 ]];
-function resetMeals(){let s=getNutritionState();Object.keys(s).filter(k=>k.startsWith('m')&&k.includes('_')).forEach(k=>delete s[k]);setNutritionState(s);renderNutrition();toast('Meal checklist reset for a new week.')}
+function resetMeals(){
+ let s=getNutritionState();
+ nutritionPlan.forEach((d,di)=>{const date=nutritionWeekDate(di);d.meals.forEach((m,mi)=>delete s[nutritionMealKey(date,di,mi)])});
+ setNutritionState(s);
+ nutritionPlan.forEach((d,di)=>{const date=nutritionWeekDate(di),ix=db.daily.findIndex(x=>x.date===date);if(ix>=0&&db.daily[ix].nutritionAuto){['calories','protein','carbs','fat'].forEach(k=>db.daily[ix][k]=null);db.daily[ix].nutritionAuto=false}});
+ persist();renderNutrition();render();toast('This week’s meal ticks reset.')
+}
 function nutritionWeekDate(index){
  const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+index);
  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -336,6 +342,11 @@ function renderNutrition(){
  const todayIndex=(new Date().getDay()+6)%7,todayDate=nutritionWeekDate(todayIndex);let todayTotals={k:0,p:0,c:0,f:0};
  nutritionPlan[todayIndex].meals.forEach((m,mi)=>{if(state[nutritionMealKey(todayDate,todayIndex,mi)]||state['m'+todayIndex+'_'+mi]){todayTotals.k+=m[2];todayTotals.p+=m[3];todayTotals.c+=m[4];todayTotals.f+=m[5]}});
  updateLiveMacros(todayTotals,todayDate);
+ const todayEntry=db.daily.find(x=>x.date===todayDate);
+ if(todayEntry&&todayEntry.nutritionAuto){['dCalories','dProtein','dCarbs','dFat'].forEach((field,i)=>{const el=document.getElementById(field);if(el)el.value=[todayEntry.calories,todayEntry.protein,todayEntry.carbs,todayEntry.fat][i]??''})}
+ let migrated=false;
+ nutritionPlan.forEach((d,di)=>d.meals.forEach((m,mi)=>{const legacy='m'+di+'_'+mi,key=nutritionMealKey(nutritionWeekDate(di),di,mi);if(state[legacy]){if(!state[key])state[key]=true;delete state[legacy];migrated=true}}));
+ if(migrated)setNutritionState(state);
  root.innerHTML=nutritionPlan.map((d,di)=>{
   const date=nutritionWeekDate(di),total=d.meals.reduce((a,m)=>({k:a.k+m[2],p:a.p+m[3],c:a.c+m[4],f:a.f+m[5]}),{k:0,p:0,c:0,f:0});
   const done=d.meals.filter((m,mi)=>state[nutritionMealKey(date,di,mi)]||state['m'+di+'_'+mi]).length;
