@@ -45,6 +45,64 @@ textarea{resize:vertical}
 @media(max-width:380px){.formgrid{grid-template-columns:1fr}.tab{font-size:10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
 
+
+/* Nutrition experience — responsive cards, clear hierarchy, accessible controls */
+.nutrition-hero{background:radial-gradient(ellipse at 90% 0%,#31517c55,transparent 55%),linear-gradient(135deg,#172a43,#101a2a);border:1px solid #345071;border-radius:18px;padding:18px;margin:12px 0 16px}
+.nutrition-hero h2{margin:0 0 5px;font-size:25px;letter-spacing:-.6px}
+.nutrition-hero p{margin:0;color:#b8c8dc;font-size:13px;line-height:1.5}
+.nutrition-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:15px}
+.nutrition-kpi{background:#09152599;border:1px solid #ffffff18;border-radius:12px;padding:10px}
+.nutrition-kpi b{display:block;font-size:16px;letter-spacing:-.3px}
+.nutrition-kpi small{display:block;color:#a9bad0;font-size:10px;margin-top:3px}
+.week-progress{height:7px;background:#26364d;border-radius:99px;overflow:hidden;margin-top:10px}
+.week-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#78a9ff,#55d6a0);transition:width .2s}
+.nutrition-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 8px}
+.nutrition-toolbar h3{margin:0;font-size:17px}
+.nutrition-day{border:1px solid var(--line);border-radius:16px;padding:14px;background:linear-gradient(145deg,#142238,#101a2a);margin:12px 0;box-shadow:0 8px 24px #0002}
+.nutrition-day-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.nutrition-day-head strong{font-size:16px}
+.nutrition-day-head small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.day-count{white-space:nowrap;border:1px solid var(--line);border-radius:99px;padding:6px 9px;font-size:11px;color:var(--muted)}
+.nutrition-meals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.meal-block{background:#0b1524;border:1px solid #2a3b53;border-radius:13px;padding:13px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.meal-block.done{border-color:#398e70;background:linear-gradient(145deg,#10291f,#0b1c1a)}
+.meal-type{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#9eb5d5;font-weight:750}
+.meal-block h4{margin:0;font-size:14px;line-height:1.35}
+.meal-block p{margin:0;font-size:12px;line-height:1.55;color:#b5c3d5}
+.meal-meta{font-size:11px;color:#a9c7ff;font-weight:750;line-height:1.5}
+.recipe-details{border-top:1px solid var(--line);padding-top:8px;margin-top:1px}
+.recipe-details summary{cursor:pointer;list-style:none;color:#a9c7ff;font-size:12px;font-weight:750;padding:5px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.recipe-details summary::-webkit-details-marker{display:none}
+.recipe-details summary:after{content:'＋';font-size:16px}
+.recipe-details[open] summary:after{content:'−'}
+.recipe-content{font-size:12px;color:#c2cfdf;line-height:1.55;padding:3px 0 2px}
+.recipe-content b{color:#edf3fb}
+.recipe-content ol{margin:5px 0 0;padding-left:18px}
+.recipe-content li{margin:4px 0}
+.meal-check{display:flex;align-items:center;gap:8px;font-size:12px;color:#c0cddd;margin-top:auto;padding-top:7px}
+.meal-check input,.grocery-item input{width:19px;height:19px;min-height:19px;accent-color:#55d6a0;flex:0 0 auto}
+.meal-check span{font-weight:700}
+.meal-block.done .meal-check span{color:#76dfb2}
+.grocery-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.grocery-tools input{flex:1 1 180px}
+.grocery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grocery-category{border:1px solid var(--line);border-radius:12px;padding:11px;background:#0b1524}
+.grocery-category h4{font-size:12px;margin:0 0 8px;color:#a9c7ff}
+.grocery-item{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);padding:7px 0;border-top:1px solid #ffffff0b}
+.grocery-item:first-of-type{border-top:0}
+.grocery-item span{line-height:1.4}
+.grocery-item b{color:var(--text);font-weight:650}
+.nutrition-footnote{border-left:3px solid #78a9ff;padding:9px 12px;background:#78a9ff0d;border-radius:0 9px 9px 0}
+@media(max-width:650px){
+ .nutrition-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .nutrition-meals,.grocery-grid{grid-template-columns:1fr}
+ .nutrition-day{padding:11px}
+ .meal-block{padding:13px}
+ .nutrition-hero{padding:15px}
+}
+@media(max-width:760px){.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}.tab{font-size:10px;padding:9px 2px}}
+@media(max-width:390px){.tab{font-size:9px}.nutrition-hero h2{font-size:22px}}
+
 .nutrition-day{border:1px solid var(--line);border-radius:13px;padding:13px;background:#101a2a;margin:10px 0}
 .nutrition-meals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .meal-block{background:#0b1524;border:1px solid var(--line);border-radius:11px;padding:11px;min-width:0}
@@ -86,25 +144,25 @@ textarea{resize:vertical}
 <div class="card span12"><div class="section-title">Safety & movement notes</div><p class="note">Because your hips have significant bilateral stiffness and restricted movement, this block deliberately avoids loaded lower-body work and aggressive hip stretching pending an in-person physiotherapy assessment. Stop any movement that causes pain or worsening symptoms. BP has been reviewed and cleared by your clinician; keep monitoring as advised. Avoid stimulant pre-workouts and maximal-effort lifting, particularly while taking Vyvanse. Seek urgent care for sudden severe hip pain, inability to bear weight, a hot/swollen joint with fever, new weakness/numbness, or bowel/bladder changes.</p></div></div></section>
 
 <section id="nutrition" class="view hidden">
- <div class="row"><div><h2>7-day nutrition plan</h2><div class="tagline">GTA-friendly groceries · quick prep · 2 meals + 2 snacks</div></div><span class="pill">15–20 MIN</span></div>
- <div class="card span12">
-  <div class="row"><div class="section-title">Daily nutrition targets</div><span class="pill">Canadian portions</span></div>
-  <div class="nutrition-summary"><span>Calories <b>2,150–2,300</b></span><span>Protein <b>180 g+</b></span><span>Fibre <b>25–38 g</b></span><span>Water <b>2.5–3 L</b></span></div>
-  <p class="note">Meal macros are estimates. Cooked weights are specified for meat, fish, rice and pasta unless noted. Check package labels; brands and cooking oil change totals. Tick each block as you complete it. Completion is saved on this device.</p>
+ <div class="nutrition-hero">
+  <div class="row"><div><div class="meal-type">YOUR WEEKLY FOOD PLAYBOOK</div><h2>Eat like takeout. Track like an athlete.</h2><p>7 days · 28 meal blocks · fast recipes · GTA-friendly ingredients.</p></div><span class="pill">15–20 MIN</span></div>
+  <div class="nutrition-kpis"><div class="nutrition-kpi"><b>2,150–2,300</b><small>Daily kcal target</small></div><div class="nutrition-kpi"><b>180 g+</b><small>Daily protein aim</small></div><div class="nutrition-kpi"><b>25–38 g</b><small>Daily fibre aim</small></div><div class="nutrition-kpi"><b>$125–150</b><small>Weekly CAD budget*</small></div></div>
+  <div class="row" style="margin-top:14px"><small id="nutritionDoneCount">0 / 28 meal blocks completed</small><small>Weekly completion</small></div><div class="week-progress"><i id="nutritionWeekProgress"></i></div>
  </div>
+ <div class="nutrition-toolbar"><h3>Your 7-day menu</h3><button class="btn secondary" onclick="resetMeals()">Reset meal ticks</button></div>
+ <p class="note nutrition-footnote">Open <b>View quick recipe</b> inside any meal for the ingredient list and step-by-step method. Portions are listed in the meal block; cooked weights apply to chicken, fish, rice and pasta unless stated otherwise.</p>
  <div id="nutritionDays"></div>
- <div class="card span12" style="margin-top:14px">
-  <div class="row"><div class="section-title">Consolidated GTA grocery list</div><button class="btn secondary" onclick="resetGrocery()">Reset ticks</button></div>
-  <p class="note">Budget aim: $125–150 CAD if you already have whey, oil and basic seasonings. Buy store brands and use weekly flyers. Whey purchased from scratch is additional.</p>
+ <div class="card span12" style="margin-top:16px">
+  <div class="row"><div class="section-title">GTA grocery run</div><button class="btn secondary" onclick="resetGrocery()">Reset grocery ticks</button></div>
+  <p class="note">*Budget estimate assumes you already own whey, oil and basic seasonings. Prioritize No Frills, Food Basics, FreshCo and Walmart store brands; Costco only when the unit price is better. Check weekly flyers and freeze later-week chicken portions.</p>
+  <div class="grocery-tools"><input id="grocerySearch" type="search" placeholder="Find an item (e.g. chicken, yogurt)" oninput="filterGroceries(this.value)" aria-label="Search grocery list"></div>
   <div id="groceryList" class="grocery-grid"></div>
  </div>
- <div class="card span12" style="margin-top:14px">
-  <div class="section-title">Likely supplement gaps only</div>
-  <table class="table"><tr><th>Supplement</th><th>When to consider</th></tr>
-  <tr><td>Vitamin D3</td><td>Consider 1,000 IU/day if intake/sun exposure is low; adjust to bloodwork and clinician advice.</td></tr>
-  <tr><td>Omega-3</td><td>If oily fish is uncommon, consider 500–1,000 mg combined EPA + DHA/day.</td></tr>
-  <tr><td>Psyllium</td><td>5 g/day with ample water only if food fibre remains low.</td></tr></table>
-  <p class="note">No stimulant fat burners or high-stimulant pre-workouts. With Vyvanse and BP readings around 140/90 or higher, avoid potassium supplements and have persistent elevated BP reviewed by your clinician. Supplements are not a substitute for food or medical advice.</p>
+ <div class="card span12" style="margin-top:16px">
+  <div class="section-title">Micronutrient coverage & sensible supplements</div>
+  <p class="note">Food-first coverage: dairy for calcium; fruit and peppers for vitamin C; spinach and broccoli for folate, vitamin K and carotenoids; beans, oats and potatoes for fibre and potassium; eggs and fish for choline, B12 and omega-3s. This menu does not guarantee every micronutrient target.</p>
+  <table class="table"><tr><th>Supplement</th><th>Only consider if</th></tr><tr><td>Vitamin D3</td><td>Low sun exposure or low blood level; discuss a suitable dose with your clinician.</td></tr><tr><td>Omega-3</td><td>You rarely eat oily fish; consider a product providing 500–1,000 mg combined EPA + DHA/day.</td></tr><tr><td>Psyllium</td><td>Food fibre remains low; start around 5 g/day with plenty of water.</td></tr></table>
+  <p class="note">Avoid stimulant fat burners and high-stimulant pre-workouts. With Vyvanse and elevated BP readings, have persistent readings around 140/90 or higher reviewed by your clinician. Don't add potassium supplements without medical advice.</p>
  </div>
 </section>
 <section id="progress" class="view hidden"><h2>Progress & history</h2><div class="grid"><div class="card span8"><div class="section-title">Weight trend</div><div id="weightChart" class="bar"><div class="empty">Log weigh-ins to see your trend.</div></div><div class="muted" id="chartCaption">Daily entries shown; compare 7-day averages for decisions.</div></div><div class="card span4"><div class="section-title">Recent stats</div><div class="row"><span class="muted">Latest weight</span><b id="pWeight">—</b></div><div class="row"><span class="muted">Latest waist</span><b id="pWaist">—</b></div><div class="row"><span class="muted">Workouts logged</span><b id="pWorkouts">0</b></div><div class="row"><span class="muted">Average sleep</span><b id="pSleep">—</b></div></div>
@@ -232,17 +290,44 @@ const groceries=[
 function nutritionKey(){return 'fitnessOS_nutrition_v1'}
 function getNutritionState(){try{return JSON.parse(localStorage.getItem(nutritionKey())||'{}')}catch(e){return {}}}
 function setNutritionState(s){localStorage.setItem(nutritionKey(),JSON.stringify(s))}
+const recipeSteps=[
+[
+[['Toast bun; air-fry patties at the package temperature until the centre reaches 74°C.','Add cheese for the final minute, stack with lettuce and tomato. Air-fry fries alongside.'],['Toss chicken with buffalo sauce. Warm the tortilla, spread yogurt ranch, add lettuce, chicken and rinsed beans; roll tightly.'],['Stir whey into yogurt until smooth, fold in berries. Add a splash of water or milk if needed.'],['Boil eggs for 9–10 minutes, cool and peel. Serve with banana, oats and peanut butter.']],
+[
+[['Spread passata over naan. Top with cooked chicken, mozzarella and sliced peppers/onions; bake or air-fry until crisp and bubbling.'],['Mix yogurt with lemon, garlic and a little mustard. Toss or layer with chicken and lettuce in a tortilla.'],['Mix whey into yogurt; slice banana over the top.'],['Serve cottage cheese with apple slices; stir oats and peanut butter into the bowl.']],
+[
+[['Warm tortillas. Season chicken with taco seasoning and crisp in a hot non-stick pan; fill tortillas and add cheese, salsa, lettuce and avocado.'],['Heat rice, beans and peppers. Top with warmed chicken, salsa and yogurt; finish with lime if available.'],['Stir whey into yogurt and top with berries.'],['Boil eggs; serve with orange, oats and peanut butter.']],
+[
+[['Pan-sear or air-fry chicken until 74°C. Stir soy, honey and garlic together; toss chicken in sauce and serve over rice with steamed broccoli.'],['Drain tuna. Mix with yogurt and sriracha; serve over rice with thawed edamame and cucumber.'],['Stir whey into yogurt and top with berries.'],['Serve cottage cheese with banana; add oats and peanut butter.']],
+[
+[['Air-fry tenders according to package directions. Heat macaroni, stir through cheese and a splash of milk; serve with steamed broccoli.'],['Microwave or air-fry potato until soft. Top with hot chicken, yogurt, cheese and green onion.'],['Mix whey into yogurt and add berries.'],['Boil eggs; serve with apple, oats and peanut butter.']],
+[
+[['Season chicken with shawarma spice; pan-cook until 74°C. Stuff pita with chicken, vegetables and garlic-yogurt sauce.'],['Warm chicken and beans. Spread over tortilla chips, add cheese and microwave until melted; finish with salsa and lettuce.'],['Stir whey into yogurt; add banana.'],['Mix cottage cheese, berries, oats and peanut butter in a bowl.']],
+[
+[['Air-fry salmon until opaque and it reaches 63°C. Serve in toasted bun with yogurt sauce and lettuce; air-fry sweet potato fries.'],['Warm pasta and chicken. Stir through pesto, wilt spinach in the hot pasta and finish with parmesan.'],['Mix whey into yogurt and top with berries.'],['Boil eggs; serve with orange, yogurt, oats and peanut butter.']]
+]];
+function resetMeals(){let s=getNutritionState();Object.keys(s).filter(k=>/^m\\d+_\\d+$/.test(k)).forEach(k=>delete s[k]);setNutritionState(s);renderNutrition();toast('Meal checklist reset for a new week.')}
 function renderNutrition(){
  const state=getNutritionState(),root=document.getElementById('nutritionDays');
+ let complete=0,totalMeals=28;nutritionPlan.forEach((d,di)=>d.meals.forEach((m,mi)=>{if(state['m'+di+'_'+mi])complete++}));
+ const pct=Math.round(complete/totalMeals*100);
+ const hero=document.getElementById('nutritionWeekProgress');if(hero)hero.style.width=pct+'%';
+ const count=document.getElementById('nutritionDoneCount');if(count)count.textContent=complete+' / 28 meal blocks completed';
  root.innerHTML=nutritionPlan.map((d,di)=>{
   const total=d.meals.reduce((a,m)=>({k:a.k+m[2],p:a.p+m[3],c:a.c+m[4],f:a.f+m[5]}),{k:0,p:0,c:0,f:0});
-  return '<div class="nutrition-day"><div class="row"><div><b>'+d.day+'</b><div class="muted">'+total.k+' kcal · '+total.p+' g protein · '+total.c+' g carbs · '+total.f+' g fat (estimated)</div></div><span class="pill">'+d.meals.filter((m,mi)=>state['m'+di+'_'+mi]).length+'/4 complete</span></div><div class="nutrition-meals">'+d.meals.map((m,mi)=>{let id='m'+di+'_'+mi,done=!!state[id];return '<div class="meal-block '+(done?'done':'')+'"><h4>'+m[0]+'</h4><p>'+m[1]+'</p><div class="meal-meta">'+m[2]+' kcal · P '+m[3]+' g · C '+m[4]+' g · F '+m[5]+' g</div><label class="meal-check"><input type="checkbox" '+(done?'checked':'')+' onchange="toggleMeal(\''+id+'\',this.checked)"> Completed</label></div>'}).join('')+'</div></div>';
+  const done=d.meals.filter((m,mi)=>state['m'+di+'_'+mi]).length;
+  return '<article class="nutrition-day"><div class="nutrition-day-head"><div><strong>'+d.day+'</strong><small>'+total.k+' kcal est. · '+total.p+' g protein · '+total.c+' g carbs · '+total.f+' g fat</small></div><span class="day-count">'+done}/4 complete</span></div><div class="nutrition-meals">'+d.meals.map((m,mi)=>{
+   const id='m'+di+'_'+mi,done=!!state[id],kind=['Meal 1','Meal 2','Snack 1','Snack 2'][mi],steps=recipeSteps[di][mi];
+   return '<section class="meal-block '+(done?'done':'')+'"><div class="meal-type">'+kind+'</div><h4>'+m[0].replace(/^Meal [12] · |^Snack [12] · /,'')+'</h4><p>'+m[1]+'</p><div class="meal-meta">'+m[2]+' kcal · P '+m[3]+' g · C '+m[4]+' g · F '+m[5]+' g</div><details class="recipe-details"><summary>View quick recipe · 10–20 min</summary><div class="recipe-content"><b>Ingredients</b><p>'+m[1]+'</p><b>Method</b><ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol></div></details><label class="meal-check"><input type="checkbox" '+(done?'checked':'')+' onchange="toggleMeal(\\''+id+'\\',this.checked)"><span>'+(done?'Completed':'Mark as eaten')+'</span></label></section>';
+  }).join('')+'</div></article>';
  }).join('');
- document.getElementById('groceryList').innerHTML=groceries.map((g,i)=>'<label class="grocery-item"><input type="checkbox" '+(state['g'+i]?'checked':'')+' onchange="toggleGrocery('+i+',this.checked)"><span><b>'+g[1]+'</b><br>'+g[2]+' · '+g[0]+'</span></label>').join('');
+ const groups={};groceries.forEach((g,i)=>{(groups[g[0]]??=[]).push({...g,index:i})});
+ document.getElementById('groceryList').innerHTML=Object.entries(groups).map(([cat,items])=>'<section class="grocery-category"><h4>'+cat+'</h4>'+items.map(g=>'<label class="grocery-item"><input type="checkbox" '+(state['g'+g.index]?'checked':'')+' onchange="toggleGrocery('+g.index+',this.checked)"><span><b>'+g[1]+'</b><br>'+g[2]+'</span></label>').join('')+'</section>').join('');
 }
 function toggleMeal(id,checked){let s=getNutritionState();s[id]=checked;setNutritionState(s);renderNutrition()}
 function toggleGrocery(i,checked){let s=getNutritionState();s['g'+i]=checked;setNutritionState(s)}
-function resetGrocery(){let s=getNutritionState();groceries.forEach((g,i)=>delete s['g'+i]);setNutritionState(s);renderNutrition()}
+function resetGrocery(){let s=getNutritionState();groceries.forEach((g,i)=>delete s['g'+i]);setNutritionState(s);renderNutrition();toast('Grocery checklist reset.')}
+function filterGroceries(query){const q=query.toLowerCase().trim();document.querySelectorAll('.grocery-item').forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(q));document.querySelectorAll('.grocery-category').forEach(el=>el.hidden=!el.querySelector('.grocery-item:not([hidden])'))}
 renderNutrition();
 </script>
 </body></html>
