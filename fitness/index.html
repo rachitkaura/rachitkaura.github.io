@@ -44,9 +44,25 @@ textarea{resize:vertical}
 }
 @media(max-width:380px){.formgrid{grid-template-columns:1fr}.tab{font-size:10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+
+.nutrition-day{border:1px solid var(--line);border-radius:13px;padding:13px;background:#101a2a;margin:10px 0}
+.nutrition-meals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.meal-block{background:#0b1524;border:1px solid var(--line);border-radius:11px;padding:11px;min-width:0}
+.meal-block.done{border-color:var(--green);background:#10251f}
+.meal-block h4{margin:0 0 7px;font-size:13px}
+.meal-block p{margin:0 0 8px;font-size:12px;line-height:1.5;color:var(--muted)}
+.meal-meta{font-size:11px;color:var(--blue);font-weight:700}
+.meal-check{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);margin-top:8px}
+.meal-check input{width:auto;min-height:auto}
+.nutrition-summary{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.nutrition-summary span{border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:12px}
+.grocery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grocery-item{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);padding:5px 0}
+.grocery-item input{width:auto;min-height:auto;margin-top:2px}
+@media(max-width:600px){.nutrition-meals,.grocery-grid{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 <header class="top"><div><div class="brand">FITNESS<span>OS</span></div><div class="tagline">Your training log · fat-loss dashboard · coach hand-off</div></div><div class="sub" id="today"></div></header>
-<nav class="tabs" aria-label="Sections"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="workout">Workout</button><button class="tab" data-tab="daily">Daily check-in</button><button class="tab" data-tab="progress">Progress</button><button class="tab" data-tab="coach">Coach summary</button></nav>
+<nav class="tabs" aria-label="Sections"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="workout">Workout</button><button class="tab" data-tab="daily">Daily check-in</button><button class="tab" data-tab="progress">Progress</button><button class="tab" data-tab="nutrition">Nutrition</button><button class="tab" data-tab="coach">Coach summary</button></nav>
 <section id="overview" class="view">
 <div class="row"><div><h2>Your current block</h2><div class="tagline">Four-week foundation · upper-body emphasis while hip mobility is assessed</div></div><span class="pill">WEEK 1–4</span></div>
 <div class="grid">
@@ -68,6 +84,29 @@ textarea{resize:vertical}
 </div><div class="field" style="margin-top:12px"><label>Notes</label><textarea id="dNotes" rows="3" placeholder="Hunger, stress, symptoms, recovery..."></textarea></div><div class="actions"><button class="btn primary" onclick="saveDaily()">Save check-in</button><button class="btn secondary" onclick="clearDailyForm()">Clear form</button></div></div>
 <div class="card span5"><div class="section-title">Nutrition log</div><div class="formgrid"><div class="field"><label>Calories</label><input id="dCalories" type="number" placeholder="2300"></div><div class="field"><label>Protein (g)</label><input id="dProtein" type="number" placeholder="180"></div><div class="field"><label>Carbs (g)</label><input id="dCarbs" type="number" placeholder="225"></div><div class="field"><label>Fat (g)</label><input id="dFat" type="number" placeholder="75"></div><div class="field"><label>Water (L)</label><input id="dWater" type="number" step=".1" placeholder="2.5"></div><div class="field"><label>Steps</label><input id="dSteps" type="number" placeholder="8000"></div></div><p class="note">Targets are starting estimates, not medical prescriptions. Review trends after at least 14 days.</p></div>
 <div class="card span12"><div class="section-title">Safety & movement notes</div><p class="note">Because your hips have significant bilateral stiffness and restricted movement, this block deliberately avoids loaded lower-body work and aggressive hip stretching pending an in-person physiotherapy assessment. Stop any movement that causes pain or worsening symptoms. BP has been reviewed and cleared by your clinician; keep monitoring as advised. Avoid stimulant pre-workouts and maximal-effort lifting, particularly while taking Vyvanse. Seek urgent care for sudden severe hip pain, inability to bear weight, a hot/swollen joint with fever, new weakness/numbness, or bowel/bladder changes.</p></div></div></section>
+
+<section id="nutrition" class="view hidden">
+ <div class="row"><div><h2>7-day nutrition plan</h2><div class="tagline">GTA-friendly groceries · quick prep · 2 meals + 2 snacks</div></div><span class="pill">15–20 MIN</span></div>
+ <div class="card span12">
+  <div class="row"><div class="section-title">Daily nutrition targets</div><span class="pill">Canadian portions</span></div>
+  <div class="nutrition-summary"><span>Calories <b>2,200–2,300</b></span><span>Protein <b>180 g+</b></span><span>Fibre <b>25–38 g</b></span><span>Water <b>2.5–3 L</b></span></div>
+  <p class="note">Meal macros are estimates. Cooked weights are specified for meat, fish, rice and pasta unless noted. Check package labels; brands and cooking oil change totals. Tick each block as you complete it. Completion is saved on this device.</p>
+ </div>
+ <div id="nutritionDays"></div>
+ <div class="card span12" style="margin-top:14px">
+  <div class="row"><div class="section-title">Consolidated GTA grocery list</div><button class="btn secondary" onclick="resetGrocery()">Reset ticks</button></div>
+  <p class="note">Budget aim: $125–150 CAD if you already have whey, oil and basic seasonings. Buy store brands and use weekly flyers. Whey purchased from scratch is additional.</p>
+  <div id="groceryList" class="grocery-grid"></div>
+ </div>
+ <div class="card span12" style="margin-top:14px">
+  <div class="section-title">Likely supplement gaps only</div>
+  <table class="table"><tr><th>Supplement</th><th>When to consider</th></tr>
+  <tr><td>Vitamin D3</td><td>Consider 1,000 IU/day if intake/sun exposure is low; adjust to bloodwork and clinician advice.</td></tr>
+  <tr><td>Omega-3</td><td>If oily fish is uncommon, consider 500–1,000 mg combined EPA + DHA/day.</td></tr>
+  <tr><td>Psyllium</td><td>5 g/day with ample water only if food fibre remains low.</td></tr></table>
+  <p class="note">No stimulant fat burners or high-stimulant pre-workouts. With Vyvanse and BP readings around 140/90 or higher, avoid potassium supplements and have persistent elevated BP reviewed by your clinician. Supplements are not a substitute for food or medical advice.</p>
+ </div>
+</section>
 <section id="progress" class="view hidden"><h2>Progress & history</h2><div class="grid"><div class="card span8"><div class="section-title">Weight trend</div><div id="weightChart" class="bar"><div class="empty">Log weigh-ins to see your trend.</div></div><div class="muted" id="chartCaption">Daily entries shown; compare 7-day averages for decisions.</div></div><div class="card span4"><div class="section-title">Recent stats</div><div class="row"><span class="muted">Latest weight</span><b id="pWeight">—</b></div><div class="row"><span class="muted">Latest waist</span><b id="pWaist">—</b></div><div class="row"><span class="muted">Workouts logged</span><b id="pWorkouts">0</b></div><div class="row"><span class="muted">Average sleep</span><b id="pSleep">—</b></div></div>
 <div class="card span12"><div class="row"><div class="section-title">Recent check-ins</div><button class="btn secondary" onclick="exportData()">Export data (JSON)</button></div><div id="history"></div><div class="actions"><label class="btn secondary" for="importFile">Import backup</label><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"><button class="btn danger" onclick="clearAll()">Delete all local data</button></div></div></div></section>
 <section id="coach" class="view hidden"><h2>ChatGPT coach hand-off</h2><div class="grid"><div class="card span8"><div class="section-title">Your coaching summary</div><p class="note">Generate a concise update from your saved logs, then copy it into this ChatGPT conversation. I'll use it to review your trend and adjust the plan.</p><textarea id="coachText" rows="18" readonly></textarea><div class="actions"><button class="btn primary" onclick="generateSummary()">Generate summary</button><button class="btn secondary" onclick="copySummary()">Copy for ChatGPT</button></div><p id="copyStatus" class="note"></p></div><div class="card span4"><div class="section-title">How the hand-off works</div><ol class="note" style="padding-left:18px;line-height:1.8"><li>Log your workout and daily check-ins here.</li><li>Open Coach summary and generate an update.</li><li>Copy the text and paste it into this ChatGPT thread.</li><li>I'll review weight, waist, nutrition, recovery, BP, symptoms and performance before recommending changes.</li></ol><p class="note">This version does not connect to ChatGPT automatically. It creates a user-controlled summary. No API key or separate AI billing required.</p><p class="note">Your logs are stored in this browser on this device. They are not synced to ChatGPT or a cloud account. Export backups regularly and avoid shared/public devices.</p></div></div></section>
@@ -147,5 +186,63 @@ generateSummary=function(){
 };
 const originalExport=exportData;
 document.addEventListener('DOMContentLoaded',()=>{});
+</script>
+
+<script>
+const nutritionPlan=[
+{day:'Monday',meals:[
+['Meal 1 · Double chicken cheeseburger','2 chicken patties (150 g total), 1 whole-wheat bun, 20 g cheese, lettuce, tomato, 150 g air-fryer fries.',690,48,65,25],
+['Meal 2 · Buffalo chicken wrap','150 g cooked chicken, 1 large tortilla, 30 g Greek-yogurt ranch, lettuce, 100 g black beans.',650,62,63,15],
+['Snack 1 · Berry protein yogurt','250 g plain 0% Greek yogurt, 1 scoop whey, 100 g frozen berries.',330,48,27,3],
+['Snack 2 · Eggs & banana','2 large boiled eggs, 1 medium banana.',280,14,29,11]]},
+{day:'Tuesday',meals:[
+['Meal 1 · Chicken tikka naan pizza','1 naan (100 g), 150 g cooked chicken, 60 g passata, 40 g mozzarella, 75 g peppers/onions, tikka seasoning.',720,60,75,20],
+['Meal 2 · Chicken Caesar wrap','150 g cooked chicken, 1 large tortilla, 30 g Greek-yogurt Caesar dressing, 100 g lettuce.',590,58,50,15],
+['Snack 1 · Banana protein yogurt','250 g plain 0% Greek yogurt, 1 scoop whey, 1 banana.',370,48,40,3],
+['Snack 2 · Cottage cheese & apple','200 g cottage cheese, 1 medium apple.',300,25,30,8]]},
+{day:'Wednesday',meals:[
+['Meal 1 · Crispy chicken tacos','3 small tortillas, 150 g cooked chicken, 30 g shredded cheese, salsa, lettuce, 50 g avocado.',700,55,66,24],
+['Meal 2 · Chicken burrito bowl','150 g cooked chicken, 150 g cooked rice, 100 g black beans, 100 g peppers, salsa, 30 g Greek yogurt.',690,62,82,10],
+['Snack 1 · Berry protein yogurt','250 g plain 0% Greek yogurt, 1 scoop whey, 100 g frozen berries.',330,48,27,3],
+['Snack 2 · Eggs & orange','2 large eggs, 1 medium orange.',240,13,16,11]]},
+{day:'Thursday',meals:[
+['Meal 1 · Korean chicken rice bowl','180 g cooked chicken, 180 g cooked rice, 150 g broccoli, 15 g low-sodium soy sauce, 10 g honey, garlic.',710,62,78,12],
+['Meal 2 · Tuna sushi bowl','1 can tuna (120 g drained), 150 g cooked rice, 100 g edamame, cucumber, 30 g Greek yogurt, sriracha.',610,48,69,13],
+['Snack 1 · Berry protein yogurt','250 g plain 0% Greek yogurt, 1 scoop whey, 100 g frozen berries.',330,48,27,3],
+['Snack 2 · Cottage cheese & banana','200 g cottage cheese, 1 medium banana.',320,25,39,8]]},
+{day:'Friday',meals:[
+['Meal 1 · Chicken tenders & mac','180 g air-fryer chicken tenders, 180 g cooked macaroni, 25 g cheddar, 100 g broccoli.',760,58,78,22],
+['Meal 2 · Loaded chicken potato','180 g cooked chicken, 250 g potato, 50 g Greek yogurt, 20 g cheese, green onion.',620,64,55,14],
+['Snack 1 · Berry protein yogurt','250 g plain 0% Greek yogurt, 1 scoop whey, 100 g frozen berries.',330,48,27,3],
+['Snack 2 · Eggs & apple','2 large eggs, 1 medium apple.',280,13,25,11]]},
+{day:'Saturday',meals:[
+['Meal 1 · Chicken shawarma pita','180 g cooked chicken shawarma, 1 large pita, 50 g garlic Greek-yogurt sauce, lettuce, tomato, cucumber.',720,65,68,18],
+['Meal 2 · Loaded chicken nachos','150 g cooked chicken, 40 g tortilla chips, 100 g black beans, 30 g cheese, salsa, lettuce.',690,60,66,20],
+['Snack 1 · Banana protein yogurt','250 g plain 0% Greek yogurt, 1 scoop whey, 1 banana.',370,48,40,3],
+['Snack 2 · Cottage cheese & berries','200 g cottage cheese, 100 g frozen berries.',250,25,20,8]]},
+{day:'Sunday',meals:[
+['Meal 1 · Salmon burger & sweet potato fries','150 g cooked salmon, 1 whole-wheat bun, 30 g Greek-yogurt sauce, lettuce, 150 g sweet potato fries.',690,42,65,25],
+['Meal 2 · Chicken pesto pasta','150 g cooked chicken, 180 g cooked pasta, 20 g pesto, 100 g spinach, 15 g parmesan.',700,62,68,19],
+['Snack 1 · Berry protein yogurt','250 g plain 0% Greek yogurt, 1 scoop whey, 100 g frozen berries.',330,48,27,3],
+['Snack 2 · Eggs & orange','2 large eggs, 1 medium orange.',240,13,16,11]]}
+];
+const groceries=[
+['Protein','Chicken breast or cooked chicken','1.8–2 kg'],['Protein','Frozen salmon','1 portion / ~150 g'],['Protein','Canned tuna','2 cans'],['Protein','Eggs','12'],['Dairy','Plain 0% Greek yogurt','2 kg'],['Dairy','Cottage cheese','500 g'],['Dairy','Shredded cheese / mozzarella / parmesan','~300 g total'],['Carbs','Whole-wheat buns','2'],['Carbs','Large tortillas','1 pack'],['Carbs','Naan','1–2'],['Carbs','Rice','1 kg bag'],['Carbs','Pasta / macaroni','500 g'],['Carbs','Potatoes + sweet potatoes','~1.5 kg total'],['Fruit','Bananas','4'],['Fruit','Apples + oranges','4 total'],['Fruit','Frozen berries','600 g'],['Vegetables','Frozen broccoli / mixed vegetables','1 kg'],['Vegetables','Spinach','1 small bag'],['Vegetables','Lettuce, peppers, cucumber, tomatoes','1 each / 2 peppers'],['Pantry','Black beans','2 cans'],['Pantry','Tortilla chips','1 small bag'],['Pantry','Passata, salsa, low-sodium soy sauce','1 each'],['Pantry','Garlic, lemon, honey, pesto, spices','small quantities']
+];
+function nutritionKey(){return 'fitnessOS_nutrition_v1'}
+function getNutritionState(){try{return JSON.parse(localStorage.getItem(nutritionKey())||'{}')}catch(e){return {}}}
+function setNutritionState(s){localStorage.setItem(nutritionKey(),JSON.stringify(s))}
+function renderNutrition(){
+ const state=getNutritionState(),root=document.getElementById('nutritionDays');
+ root.innerHTML=nutritionPlan.map((d,di)=>{
+  const total=d.meals.reduce((a,m)=>({k:a.k+m[2],p:a.p+m[3],c:a.c+m[4],f:a.f+m[5]}),{k:0,p:0,c:0,f:0});
+  return '<div class="nutrition-day"><div class="row"><div><b>'+d.day+'</b><div class="muted">'+total.k+' kcal · '+total.p+' g protein · '+total.c+' g carbs · '+total.f+' g fat (estimated)</div></div><span class="pill">'+d.meals.filter((m,mi)=>state['m'+di+'_'+mi]).length+'/4 complete</span></div><div class="nutrition-meals">'+d.meals.map((m,mi)=>{let id='m'+di+'_'+mi,done=!!state[id];return '<div class="meal-block '+(done?'done':'')+'"><h4>'+m[0]+'</h4><p>'+m[1]+'</p><div class="meal-meta">'+m[2]+' kcal · P '+m[3]+' g · C '+m[4]+' g · F '+m[5]+' g</div><label class="meal-check"><input type="checkbox" '+(done?'checked':'')+' onchange="toggleMeal(\''+id+'\',this.checked)"> Completed</label></div>'}).join('')+'</div></div>';
+ }).join('');
+ document.getElementById('groceryList').innerHTML=groceries.map((g,i)=>'<label class="grocery-item"><input type="checkbox" '+(state['g'+i]?'checked':'')+' onchange="toggleGrocery('+i+',this.checked)"><span><b>'+g[1]+'</b><br>'+g[2]+' · '+g[0]+'</span></label>').join('');
+}
+function toggleMeal(id,checked){let s=getNutritionState();s[id]=checked;setNutritionState(s);renderNutrition()}
+function toggleGrocery(i,checked){let s=getNutritionState();s['g'+i]=checked;setNutritionState(s)}
+function resetGrocery(){let s=getNutritionState();groceries.forEach((g,i)=>delete s['g'+i]);setNutritionState(s);renderNutrition()}
+renderNutrition();
 </script>
 </body></html>
