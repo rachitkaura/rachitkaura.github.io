@@ -3,6 +3,47 @@
 <style>
 :root{--bg:#0b1220;--panel:#121d2e;--panel2:#18263a;--line:#26364d;--text:#edf3fb;--muted:#9aabc0;--blue:#78a9ff;--green:#55d6a0;--amber:#f2bd62;--red:#ff8585}*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1220,#101b2c 55%,#0b1220);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.wrap{max-width:1120px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.brand{font-weight:800;font-size:21px;letter-spacing:-.5px}.brand span{color:var(--blue)}.sub{color:var(--muted);font-size:12px}.tabs{display:flex;gap:8px;overflow:auto;padding:5px 0 16px}.tab,.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:10px;white-space:nowrap}.tab.active,.btn.primary{background:var(--blue);color:#081321;border-color:var(--blue);font-weight:700}.btn.secondary{background:var(--panel2)}.btn.danger{color:var(--red)}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:linear-gradient(160deg,var(--panel),#101a2a);border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0}.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span6{grid-column:span 6}.span7{grid-column:span 7}.span8{grid-column:span 8}.span12{grid-column:span 12}.metric{font-size:30px;font-weight:800;letter-spacing:-1px;margin:5px 0}.label,.muted{color:var(--muted);font-size:12px}.section-title{font-size:18px;font-weight:750;margin:0 0 12px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.pill{font-size:11px;border:1px solid var(--line);padding:4px 8px;border-radius:99px;color:var(--muted)}.progress{height:8px;background:#26364d;border-radius:10px;overflow:hidden;margin-top:10px}.progress i{display:block;height:100%;background:linear-gradient(90deg,#6399f5,#55d6a0);width:0}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:12px;color:var(--muted)}input,select,textarea{width:100%;background:#0b1524;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px;min-width:0}input:focus,select:focus,textarea:focus{outline:2px solid #6399f566;border-color:var(--blue)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.exercise{border-top:1px solid var(--line);padding:12px 0}.exercise:first-child{border-top:0}.exercise h4{margin:0 0 8px;font-size:14px}.sets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.note{font-size:12px;color:var(--muted);line-height:1.5}.hidden{display:none!important}.table{width:100%;border-collapse:collapse;font-size:13px}.table td,.table th{text-align:left;border-bottom:1px solid var(--line);padding:9px 6px}.table th{color:var(--muted);font-weight:600}.bar{height:160px;display:flex;align-items:end;gap:7px;padding:12px 2px 24px;border-bottom:1px solid var(--line)}.barcol{flex:1;min-width:8px;background:linear-gradient(180deg,#78a9ff,#3969b8);border-radius:5px 5px 0 0;position:relative}.barcol small{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted)}.check{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px;margin:8px 0}.check input{width:auto}.status{color:var(--green)}.footer{padding:24px 2px;color:var(--muted);font-size:11px;line-height:1.6}h2{font-size:22px;margin:5px 0 16px}.empty{padding:20px;text-align:center;color:var(--muted);font-size:13px}.tagline{color:var(--muted);font-size:13px;margin-top:4px}
 @media(max-width:760px){.wrap{padding:15px}.span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}.top{align-items:flex-start}.metric{font-size:27px}.formgrid{grid-template-columns:1fr 1fr}.sets{grid-template-columns:repeat(3,1fr)}}
+
+/* UX refinement */
+:root{--blue:#8db5ff;--focus:#a9c8ff}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+button,.btn,.tab{transition:background .16s ease,border-color .16s ease,transform .16s ease}
+button:active,.btn:active{transform:scale(.98)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.top{position:relative}
+.brand{font-size:23px}
+.tabs{position:sticky;top:0;z-index:10;background:rgba(11,18,32,.94);backdrop-filter:blur(12px);margin:0 -22px 18px;padding:10px 22px;border-bottom:1px solid var(--line)}
+.card{box-shadow:0 8px 24px #00000012}
+.section-title{line-height:1.3}
+.field label{font-weight:600}
+input,select,textarea{min-height:43px}
+textarea{resize:vertical}
+.btn{min-height:42px}
+.btn.primary{box-shadow:0 5px 16px #78a9ff22}
+.card .section-title{margin-bottom:14px}
+.quickbar{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 16px}
+.quickbar .btn{flex:1 1 150px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;background:#e8f1ff;color:#10213b;padding:12px 18px;border-radius:12px;box-shadow:0 8px 28px #0006;font-weight:650;max-width:calc(100% - 28px);text-align:center}
+.set-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.set-card{background:#0b1524;border:1px solid var(--line);border-radius:10px;padding:9px}
+.set-card b{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.set-card input{background:#111f32}
+.helper{color:var(--muted);font-size:12px;line-height:1.5;margin:7px 0 0}
+@media(max-width:760px){
+ .wrap{padding:14px 14px 92px}
+ .tabs{position:fixed;top:auto;bottom:0;left:0;right:0;margin:0;padding:8px max(8px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;border-top:1px solid var(--line);border-bottom:0;background:rgba(11,18,32,.97)}
+ .tab{padding:10px 3px;font-size:11px;border-radius:9px;white-space:normal;min-width:0}
+ .tab.active{box-shadow:0 2px 12px #78a9ff22}
+ .top{margin-bottom:15px}
+ .top .sub{max-width:115px;text-align:right}
+ .card{padding:15px;border-radius:14px}
+ .formgrid{grid-template-columns:1fr 1fr}
+ .set-row{grid-template-columns:1fr 1fr}
+ .table{font-size:12px}
+ .table td,.table th{padding:8px 4px}
+}
+@media(max-width:380px){.formgrid{grid-template-columns:1fr}.tab{font-size:10px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
 </style></head><body><div class="wrap">
 <header class="top"><div><div class="brand">FITNESS<span>OS</span></div><div class="tagline">Your training log · fat-loss dashboard · coach hand-off</div></div><div class="sub" id="today"></div></header>
 <nav class="tabs" aria-label="Sections"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="workout">Workout</button><button class="tab" data-tab="daily">Daily check-in</button><button class="tab" data-tab="progress">Progress</button><button class="tab" data-tab="coach">Coach summary</button></nav>
@@ -19,12 +60,12 @@
 <div class="card span6"><div class="section-title">Latest check-in</div><div id="latestCheck" class="empty">No check-ins yet. Log today's metrics in Daily check-in.</div><div class="actions"><button class="btn primary" onclick="showTab('daily')">Log today</button><button class="btn secondary" onclick="showTab('workout')">Start workout</button></div></div>
 </div></section>
 <section id="workout" class="view hidden"><h2>Workout logger</h2><div class="grid"><div class="card span4"><div class="field"><label>Workout</label><select id="workoutType"><option>Upper A</option><option>Upper B</option><option>Upper C</option><option>Easy conditioning</option><option>Other / recovery</option></select></div><div class="field" style="margin-top:10px"><label>Date</label><input type="date" id="workoutDate"></div><p class="note" style="margin-top:12px">Start light. Choose loads that leave 3–4 reps in reserve. Rest 60–120 seconds. Breathe continuously; do not strain or hold your breath.</p><div class="actions"><button class="btn primary" onclick="loadTemplate()">Load exercises</button></div></div><div class="card span8"><div class="row"><div class="section-title">Session exercises</div><span class="pill" id="exerciseCount">0 exercises</span></div><div id="exerciseList"><div class="empty">Choose a workout and load its exercises.</div></div><div class="field"><label>Session notes / discomfort / effort</label><textarea id="workoutNotes" rows="2" placeholder="How did it feel? Any symptoms?"></textarea></div><div class="actions"><button class="btn primary" onclick="saveWorkout()">Save workout</button><button class="btn secondary" onclick="clearWorkout()">Clear</button></div></div></div></section>
-<section id="daily" class="view hidden"><h2>Daily check-in</h2><div class="grid"><div class="card span7"><div class="section-title">Body & recovery</div><div class="formgrid">
+<section id="daily" class="view hidden"><h2>Daily check-in</h2><p class="helper">One entry per date. Leave anything you did not measure blank; save once at the end of the day.</p><div class="field" style="max-width:220px;margin:12px 0"><label for="dDate">Log date</label><input id="dDate" type="date"></div><div class="grid"><div class="card span7"><div class="section-title">Body & recovery</div><div class="formgrid">
 <div class="field"><label>Morning weight (lb)</label><input id="dWeight" type="number" step=".1" placeholder="235"></div><div class="field"><label>Waist (in) — weekly</label><input id="dWaist" type="number" step=".1" placeholder="43"></div>
 <div class="field"><label>Sleep (hours)</label><input id="dSleep" type="number" step=".25" placeholder="6"></div><div class="field"><label>Resting heart rate (bpm)</label><input id="dRhr" type="number" placeholder="78"></div>
 <div class="field"><label>Blood pressure systolic</label><input id="dSys" type="number" placeholder="136"></div><div class="field"><label>Blood pressure diastolic</label><input id="dDia" type="number" placeholder="88"></div>
 <div class="field"><label>Hip discomfort (0–10)</label><input id="dHip" type="number" min="0" max="10" placeholder="0"></div><div class="field"><label>Energy (1–5)</label><select id="dEnergy"><option value="">Choose</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
-</div><div class="field" style="margin-top:12px"><label>Notes</label><textarea id="dNotes" rows="3" placeholder="Hunger, stress, symptoms, recovery..."></textarea></div><div class="actions"><button class="btn primary" onclick="saveDaily()">Save check-in</button></div></div>
+</div><div class="field" style="margin-top:12px"><label>Notes</label><textarea id="dNotes" rows="3" placeholder="Hunger, stress, symptoms, recovery..."></textarea></div><div class="actions"><button class="btn primary" onclick="saveDaily()">Save check-in</button><button class="btn secondary" onclick="clearDailyForm()">Clear form</button></div></div>
 <div class="card span5"><div class="section-title">Nutrition log</div><div class="formgrid"><div class="field"><label>Calories</label><input id="dCalories" type="number" placeholder="2300"></div><div class="field"><label>Protein (g)</label><input id="dProtein" type="number" placeholder="180"></div><div class="field"><label>Carbs (g)</label><input id="dCarbs" type="number" placeholder="225"></div><div class="field"><label>Fat (g)</label><input id="dFat" type="number" placeholder="75"></div><div class="field"><label>Water (L)</label><input id="dWater" type="number" step=".1" placeholder="2.5"></div><div class="field"><label>Steps</label><input id="dSteps" type="number" placeholder="8000"></div></div><p class="note">Targets are starting estimates, not medical prescriptions. Review trends after at least 14 days.</p></div>
 <div class="card span12"><div class="section-title">Safety & movement notes</div><p class="note">Because your hips have significant bilateral stiffness and restricted movement, this block deliberately avoids loaded lower-body work and aggressive hip stretching pending an in-person physiotherapy assessment. Stop any movement that causes pain or worsening symptoms. BP has been reviewed and cleared by your clinician; keep monitoring as advised. Avoid stimulant pre-workouts and maximal-effort lifting, particularly while taking Vyvanse. Seek urgent care for sudden severe hip pain, inability to bear weight, a hot/swollen joint with fever, new weakness/numbness, or bowel/bladder changes.</p></div></div></section>
 <section id="progress" class="view hidden"><h2>Progress & history</h2><div class="grid"><div class="card span8"><div class="section-title">Weight trend</div><div id="weightChart" class="bar"><div class="empty">Log weigh-ins to see your trend.</div></div><div class="muted" id="chartCaption">Daily entries shown; compare 7-day averages for decisions.</div></div><div class="card span4"><div class="section-title">Recent stats</div><div class="row"><span class="muted">Latest weight</span><b id="pWeight">—</b></div><div class="row"><span class="muted">Latest waist</span><b id="pWaist">—</b></div><div class="row"><span class="muted">Workouts logged</span><b id="pWorkouts">0</b></div><div class="row"><span class="muted">Average sleep</span><b id="pSleep">—</b></div></div>
@@ -61,4 +102,50 @@ function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'appli
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.daily)||!Array.isArray(d.workouts))throw Error();db={...BASE,...d};persist();alert('Backup imported.')}catch(err){alert('That file does not look like a valid Fitness OS backup.')}};r.readAsText(f)}
 function clearAll(){if(confirm('Permanently delete all Fitness OS logs stored in this browser? Export a backup first if needed.')){localStorage.removeItem(KEY);db=structuredClone(BASE);render()}}
 render();
-</script></body></html>
+</script>
+<script>
+/* Refined interaction layer */
+function toast(message){
+ let old=document.querySelector('.toast');if(old)old.remove();
+ let el=document.createElement('div');el.className='toast';el.setAttribute('role','status');el.textContent=message;document.body.appendChild(el);
+ setTimeout(()=>el.remove(),2600);
+}
+document.getElementById('dDate').value=today();
+function clearDailyForm(){
+ ['dWeight','dWaist','dSleep','dRhr','dSys','dDia','dHip','dNotes','dCalories','dProtein','dCarbs','dFat','dWater','dSteps'].forEach(id=>document.getElementById(id).value='');
+ document.getElementById('dEnergy').value='';
+}
+function saveDaily(){
+ let v=id=>document.getElementById(id).value;
+ let date=v('dDate')||today();
+ let entry={date,weight:num(v('dWeight')),waist:num(v('dWaist')),sleep:num(v('dSleep')),rhr:num(v('dRhr')),sys:num(v('dSys')),dia:num(v('dDia')),hip:num(v('dHip')),energy:v('dEnergy'),notes:v('dNotes'),calories:num(v('dCalories')),protein:num(v('dProtein')),carbs:num(v('dCarbs')),fat:num(v('dFat')),water:num(v('dWater')),steps:num(v('dSteps'))};
+ if(entry.weight!==null&&(entry.weight<80||entry.weight>600)){toast('Check the weight value before saving.');return}
+ if(entry.hip!==null&&(entry.hip<0||entry.hip>10)){toast('Hip discomfort must be between 0 and 10.');return}
+ if(entry.sys!==null&&entry.dia===null||entry.sys===null&&entry.dia!==null){toast('Enter both blood-pressure numbers, or leave both blank.');return}
+ let ix=db.daily.findIndex(x=>x.date===date);
+ if(ix>=0){db.daily[ix]=entry;toast('Updated check-in for '+date+'.')}else{db.daily.push(entry);toast('Check-in saved for '+date+'.')}
+ db.daily.sort((a,b)=>a.date.localeCompare(b.date));persist();
+}
+function loadTemplate(){
+ let t=document.getElementById('workoutType').value,items=templates[t]||[],root=document.getElementById('exerciseList');
+ if(!items.length){root.innerHTML='<p class="note">For conditioning, record duration, modality and effort in session notes. Keep it easy and symptom-free.</p>';document.getElementById('exerciseCount').textContent='No exercise list';return}
+ root.innerHTML=items.map((x,i)=>'<div class="exercise"><h4>'+x[0]+' <span class="pill">'+x[1]+' sets · '+x[2]+' reps</span></h4><div class="set-row">'+[1,2].map(n=>'<div class="set-card"><b>SET '+n+'</b><div class="field"><label>Weight (lb)</label><input type="number" min="0" step="1" data-ex="'+i+'" data-set="'+n+'" inputmode="decimal" placeholder="e.g. 30"></div><div class="field" style="margin-top:6px"><label>Reps</label><input type="number" min="0" max="50" data-reps="'+i+'" data-rep-set="'+n+'" inputmode="numeric" placeholder="e.g. 10"></div></div>').join('')+'</div></div>').join('');
+ document.getElementById('exerciseCount').textContent=items.length+' exercises';
+}
+function saveWorkout(){
+ let type=document.getElementById('workoutType').value,date=document.getElementById('workoutDate').value||today();
+ let exercises=(templates[type]||[]).map((x,i)=>({name:x[0],sets:[1,2].map(n=>({weight:document.querySelector('[data-ex="'+i+'"][data-set="'+n+'"]')?.value||'',reps:document.querySelector('[data-reps="'+i+'"][data-rep-set="'+n+'"]')?.value||''}))}));
+ if(!exercises.length&&!document.getElementById('workoutNotes').value.trim()){toast('Add session notes before saving this session.');return}
+ db.workouts.unshift({date,type,exercises,notes:document.getElementById('workoutNotes').value});
+ persist();toast('Workout saved. Nice work.');
+}
+const oldGenerateSummary=generateSummary;
+generateSummary=function(){
+ oldGenerateSummary();
+ let t=document.getElementById('coachText');
+ t.value=t.value.replace(/\[object Object\]/g,'');
+};
+const originalExport=exportData;
+document.addEventListener('DOMContentLoaded',()=>{});
+</script>
+</body></html>
