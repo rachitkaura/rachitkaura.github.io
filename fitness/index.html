@@ -306,7 +306,7 @@ const recipeSteps=[
 [
 [['Air-fry salmon until opaque and it reaches 63°C. Serve in toasted bun with yogurt sauce and lettuce; air-fry sweet potato fries.'],['Warm pasta and chicken. Stir through pesto, wilt spinach in the hot pasta and finish with parmesan.'],['Mix whey into yogurt and top with berries.'],['Boil eggs; serve with orange, yogurt, oats and peanut butter.']]
 ]];
-function resetMeals(){let s=getNutritionState();Object.keys(s).filter(k=>/^m\\d+_\\d+$/.test(k)).forEach(k=>delete s[k]);setNutritionState(s);renderNutrition();toast('Meal checklist reset for a new week.')}
+function resetMeals(){let s=getNutritionState();Object.keys(s).filter(k=>k.startsWith('m')&&k.includes('_')).forEach(k=>delete s[k]);setNutritionState(s);renderNutrition();toast('Meal checklist reset for a new week.')}
 function renderNutrition(){
  const state=getNutritionState(),root=document.getElementById('nutritionDays');
  let complete=0,totalMeals=28;nutritionPlan.forEach((d,di)=>d.meals.forEach((m,mi)=>{if(state['m'+di+'_'+mi])complete++}));
@@ -316,8 +316,8 @@ function renderNutrition(){
  root.innerHTML=nutritionPlan.map((d,di)=>{
   const total=d.meals.reduce((a,m)=>({k:a.k+m[2],p:a.p+m[3],c:a.c+m[4],f:a.f+m[5]}),{k:0,p:0,c:0,f:0});
   const done=d.meals.filter((m,mi)=>state['m'+di+'_'+mi]).length;
-  return '<article class="nutrition-day"><div class="nutrition-day-head"><div><strong>'+d.day+'</strong><small>'+total.k+' kcal est. · '+total.p+' g protein · '+total.c+' g carbs · '+total.f+' g fat</small></div><span class="day-count">'+done}/4 complete</span></div><div class="nutrition-meals">'+d.meals.map((m,mi)=>{
-   const id='m'+di+'_'+mi,done=!!state[id],kind=['Meal 1','Meal 2','Snack 1','Snack 2'][mi],steps=recipeSteps[di][mi];
+  return '<article class="nutrition-day"><div class="nutrition-day-head"><div><strong>'+d.day+'</strong><small>'+total.k+' kcal est. · '+total.p+' g protein · '+total.c+' g carbs · '+total.f+' g fat</small></div><span class="day-count">'+done+'/4 complete</span></div><div class="nutrition-meals">'+d.meals.map((m,mi)=>{
+   const id='m'+di+'_'+mi,done=!!state[id],kind=['Meal 1','Meal 2','Snack 1','Snack 2'][mi],steps=recipeSteps[di][0][mi];
    return '<section class="meal-block '+(done?'done':'')+'"><div class="meal-type">'+kind+'</div><h4>'+m[0].replace(/^Meal [12] · |^Snack [12] · /,'')+'</h4><p>'+m[1]+'</p><div class="meal-meta">'+m[2]+' kcal · P '+m[3]+' g · C '+m[4]+' g · F '+m[5]+' g</div><details class="recipe-details"><summary>View quick recipe · 10–20 min</summary><div class="recipe-content"><b>Ingredients</b><p>'+m[1]+'</p><b>Method</b><ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol></div></details><label class="meal-check"><input type="checkbox" '+(done?'checked':'')+' onchange="toggleMeal(\\''+id+'\\',this.checked)"><span>'+(done?'Completed':'Mark as eaten')+'</span></label></section>';
   }).join('')+'</div></article>';
  }).join('');
