@@ -291,21 +291,14 @@ function nutritionKey(){return 'fitnessOS_nutrition_v1'}
 function getNutritionState(){try{return JSON.parse(localStorage.getItem(nutritionKey())||'{}')}catch(e){return {}}}
 function setNutritionState(s){localStorage.setItem(nutritionKey(),JSON.stringify(s))}
 const recipeSteps=[
-[
 [['Toast bun; air-fry patties at the package temperature until the centre reaches 74°C.','Add cheese for the final minute, stack with lettuce and tomato. Air-fry fries alongside.'],['Toss chicken with buffalo sauce. Warm the tortilla, spread yogurt ranch, add lettuce, chicken and rinsed beans; roll tightly.'],['Stir whey into yogurt until smooth, fold in berries. Add a splash of water or milk if needed.'],['Boil eggs for 9–10 minutes, cool and peel. Serve with banana, oats and peanut butter.']],
-[
 [['Spread passata over naan. Top with cooked chicken, mozzarella and sliced peppers/onions; bake or air-fry until crisp and bubbling.'],['Mix yogurt with lemon, garlic and a little mustard. Toss or layer with chicken and lettuce in a tortilla.'],['Mix whey into yogurt; slice banana over the top.'],['Serve cottage cheese with apple slices; stir oats and peanut butter into the bowl.']],
-[
 [['Warm tortillas. Season chicken with taco seasoning and crisp in a hot non-stick pan; fill tortillas and add cheese, salsa, lettuce and avocado.'],['Heat rice, beans and peppers. Top with warmed chicken, salsa and yogurt; finish with lime if available.'],['Stir whey into yogurt and top with berries.'],['Boil eggs; serve with orange, oats and peanut butter.']],
-[
 [['Pan-sear or air-fry chicken until 74°C. Stir soy, honey and garlic together; toss chicken in sauce and serve over rice with steamed broccoli.'],['Drain tuna. Mix with yogurt and sriracha; serve over rice with thawed edamame and cucumber.'],['Stir whey into yogurt and top with berries.'],['Serve cottage cheese with banana; add oats and peanut butter.']],
-[
 [['Air-fry tenders according to package directions. Heat macaroni, stir through cheese and a splash of milk; serve with steamed broccoli.'],['Microwave or air-fry potato until soft. Top with hot chicken, yogurt, cheese and green onion.'],['Mix whey into yogurt and add berries.'],['Boil eggs; serve with apple, oats and peanut butter.']],
-[
 [['Season chicken with shawarma spice; pan-cook until 74°C. Stuff pita with chicken, vegetables and garlic-yogurt sauce.'],['Warm chicken and beans. Spread over tortilla chips, add cheese and microwave until melted; finish with salsa and lettuce.'],['Stir whey into yogurt; add banana.'],['Mix cottage cheese, berries, oats and peanut butter in a bowl.']],
-[
 [['Air-fry salmon until opaque and it reaches 63°C. Serve in toasted bun with yogurt sauce and lettuce; air-fry sweet potato fries.'],['Warm pasta and chicken. Stir through pesto, wilt spinach in the hot pasta and finish with parmesan.'],['Mix whey into yogurt and top with berries.'],['Boil eggs; serve with orange, yogurt, oats and peanut butter.']]
-]];
+];
 function resetMeals(){
  let s=getNutritionState();
  nutritionPlan.forEach((d,di)=>{const date=nutritionWeekDate(di);d.meals.forEach((m,mi)=>delete s[nutritionMealKey(date,di,mi)])});
@@ -351,8 +344,8 @@ function renderNutrition(){
   const date=nutritionWeekDate(di),total=d.meals.reduce((a,m)=>({k:a.k+m[2],p:a.p+m[3],c:a.c+m[4],f:a.f+m[5]}),{k:0,p:0,c:0,f:0});
   const done=d.meals.filter((m,mi)=>state[nutritionMealKey(date,di,mi)]||state['m'+di+'_'+mi]).length;
   return '<article class="nutrition-day"><div class="nutrition-day-head"><div><strong>'+d.day+'</strong><small>'+date+' · Plan: '+total.k+' kcal · '+total.p+' g protein</small></div><span class="day-count">'+done+'/4 complete</span></div><div class="nutrition-meals">'+d.meals.map((m,mi)=>{
-   const id=nutritionMealKey(date,di,mi),isDone=!!(state[id]||state['m'+di+'_'+mi]),kind=['Meal 1','Meal 2','Snack 1','Snack 2'][mi],steps=recipeSteps[di][0][mi];
-   return '<section class="meal-block '+(isDone?'done':'')+'"><div class="meal-type">'+kind+'</div><h4>'+m[0].replace(/^Meal [12] · |^Snack [12] · /,'')+'</h4><p>'+m[1]+'</p><div class="meal-meta">'+m[2]+' kcal · P '+m[3]+' g · C '+m[4]+' g · F '+m[5]+' g</div><details class="recipe-details"><summary>View quick recipe · 10–20 min</summary><div class="recipe-content"><b>Ingredients</b><p>'+m[1]+'</p><b>Method</b><ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol></div></details><label class="meal-check"><input type="checkbox" '+(isDone?'checked':'')+' onchange="toggleMeal(\\''+id+'\\',this.checked)"><span>'+(isDone?'Completed':'Mark as eaten')+'</span></label></section>';
+   const id=nutritionMealKey(date,di,mi),isDone=!!(state[id]||state['m'+di+'_'+mi]),kind=['Meal 1','Meal 2','Snack 1','Snack 2'][mi],steps=recipeSteps[di][mi];
+   return '<section class="meal-block '+(isDone?'done':'')+'"><div class="meal-type">'+kind+'</div><h4>'+m[0].replace(/^Meal [12] · |^Snack [12] · /,'')+'</h4><p>'+m[1]+'</p><div class="meal-meta">'+m[2]+' kcal · P '+m[3]+' g · C '+m[4]+' g · F '+m[5]+' g</div><details class="recipe-details"><summary>View quick recipe · 10–20 min</summary><div class="recipe-content"><b>Ingredients</b><p>'+m[1]+'</p><b>Method</b><ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol></div></details><label class="meal-check"><input type="checkbox" '+(isDone?'checked':'')+' onchange="toggleMeal(\''+id+'\',this.checked)"><span>'+(isDone?'Completed':'Mark as eaten')+'</span></label></section>';
   }).join('')+'</div></article>';
  }).join('');
  const groups={};groceries.forEach((g,i)=>{(groups[g[0]]??=[]).push({...g,index:i})});
