@@ -118,7 +118,7 @@ textarea{resize:vertical}
 .grocery-item{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);padding:5px 0}
 .grocery-item input{width:auto;min-height:auto;margin-top:2px}
 @media(max-width:600px){.nutrition-meals,.grocery-grid{grid-template-columns:1fr}}
-</style></head><body><div class="wrap">
+.nutrition-live{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.nutrition-live .live-cell{background:#0b1524;border:1px solid #2a3b53;border-radius:11px;padding:10px}.nutrition-live b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.nutrition-live small{color:var(--muted);font-size:10px}.live-progress{height:5px;background:#26364d;border-radius:99px;margin-top:7px;overflow:hidden}.live-progress i{display:block;height:100%;background:#55d6a0;width:0}@media(max-width:520px){.nutrition-live{grid-template-columns:repeat(2,minmax(0,1fr))}}</style></head><body><div class="wrap">
 <header class="top"><div><div class="brand">FITNESS<span>OS</span></div><div class="tagline">Your training log · fat-loss dashboard · coach hand-off</div></div><div class="sub" id="today"></div></header>
 <nav class="tabs" aria-label="Sections"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="workout">Workout</button><button class="tab" data-tab="daily">Daily check-in</button><button class="tab" data-tab="progress">Progress</button><button class="tab" data-tab="nutrition">Nutrition</button><button class="tab" data-tab="coach">Coach summary</button></nav>
 <section id="overview" class="view">
@@ -147,7 +147,7 @@ textarea{resize:vertical}
  <div class="nutrition-hero">
   <div class="row"><div><div class="meal-type">YOUR WEEKLY FOOD PLAYBOOK</div><h2>Eat like takeout. Track like an athlete.</h2><p>7 days · 28 meal blocks · fast recipes · GTA-friendly ingredients.</p></div><span class="pill">15–20 MIN</span></div>
   <div class="nutrition-kpis"><div class="nutrition-kpi"><b>2,150–2,300</b><small>Daily kcal target</small></div><div class="nutrition-kpi"><b>180 g+</b><small>Daily protein aim</small></div><div class="nutrition-kpi"><b>25–38 g</b><small>Daily fibre aim</small></div><div class="nutrition-kpi"><b>$125–150</b><small>Weekly CAD budget*</small></div></div>
-  <div class="row" style="margin-top:14px"><small id="nutritionDoneCount">0 / 28 meal blocks completed</small><small>Weekly completion</small></div><div class="week-progress"><i id="nutritionWeekProgress"></i></div>
+  <div class="row" style="margin-top:14px"><small id="nutritionDoneCount">0 / 28 meal blocks completed</small><small>Weekly completion</small></div><div class="week-progress"><i id="nutritionWeekProgress"></i></div><div class="nutrition-toolbar" style="margin-top:15px"><h3>Live daily macro tracker</h3><small id="nutritionLogDate">This week's plan</small></div><div class="nutrition-live" id="nutritionLiveMacros"><div class="live-cell"><b id="liveKcal">0 kcal</b><small>of 2,300 kcal</small><div class="live-progress"><i id="liveKcalBar"></i></div></div><div class="live-cell"><b id="liveProtein">0 g</b><small>of 180 g protein</small><div class="live-progress"><i id="liveProteinBar"></i></div></div><div class="live-cell"><b id="liveCarbs">0 g</b><small>Carbohydrates</small></div><div class="live-cell"><b id="liveFat">0 g</b><small>Fat</small></div></div><p class="note">Mark a meal as eaten and its estimated macros are added to that calendar day's Daily check-in automatically. Uncheck it to subtract them. Manual entries in Daily check-in remain editable.</p>
  </div>
  <div class="nutrition-toolbar"><h3>Your 7-day menu</h3><button class="btn secondary" onclick="resetMeals()">Reset meal ticks</button></div>
  <p class="note nutrition-footnote">Open <b>View quick recipe</b> inside any meal for the ingredient list and step-by-step method. Portions are listed in the meal block; cooked weights apply to chicken, fish, rice and pasta unless stated otherwise.</p>
@@ -189,7 +189,7 @@ const templates={
 function loadTemplate(){let t=document.getElementById('workoutType').value;let items=templates[t]||[];let root=document.getElementById('exerciseList');if(!items.length){root.innerHTML='<p class="note">For conditioning, record duration and effort in session notes. Choose only a symptom-free modality.</p>';document.getElementById('exerciseCount').textContent='0 exercises';return}root.innerHTML=items.map((x,i)=>'<div class="exercise"><h4>'+x[0]+' <span class="pill">'+x[1]+' sets · '+x[2]+' reps</span></h4><div class="sets">'+[1,2].map(n=>'<div class="field"><label>Set '+n+' · weight (lb)</label><input type="number" step="1" data-ex="'+i+'" data-set="'+n+'" placeholder="Load"></div>').join('')+'<div class="field"><label>Reps completed</label><input type="number" data-reps="'+i+'" placeholder="'+x[2]+'"></div></div></div>').join('');document.getElementById('exerciseCount').textContent=items.length+' exercises'}
 function clearWorkout(){document.getElementById('exerciseList').innerHTML='<div class="empty">Choose a workout and load its exercises.</div>';document.getElementById('workoutNotes').value='';document.getElementById('exerciseCount').textContent='0 exercises'}
 function saveWorkout(){let type=document.getElementById('workoutType').value,date=document.getElementById('workoutDate').value||today();let exercises=(templates[type]||[]).map((x,i)=>({name:x[0],sets:[...document.querySelectorAll('[data-ex="'+i+'"]')].map(a=>a.value).filter(Boolean),reps:document.querySelector('[data-reps="'+i+'"]')?.value||''}));db.workouts.unshift({date,type,exercises,notes:document.getElementById('workoutNotes').value});persist();alert('Workout saved.')}
-function saveDaily(){let v=id=>document.getElementById(id).value;let date=today();let entry={date,weight:num(v('dWeight')),waist:num(v('dWaist')),sleep:num(v('dSleep')),rhr:num(v('dRhr')),sys:num(v('dSys')),dia:num(v('dDia')),hip:num(v('dHip')),energy:v('dEnergy'),notes:v('dNotes'),calories:num(v('dCalories')),protein:num(v('dProtein')),carbs:num(v('dCarbs')),fat:num(v('dFat')),water:num(v('dWater')),steps:num(v('dSteps'))};let ix=db.daily.findIndex(x=>x.date===date);if(ix>=0)db.daily[ix]=entry;else db.daily.push(entry);db.daily.sort((a,b)=>a.date.localeCompare(b.date));persist();alert('Check-in saved.')}
+function saveDaily(){let v=id=>document.getElementById(id).value;let date=today(),ix=db.daily.findIndex(x=>x.date===date),old=ix>=0?db.daily[ix]:{};let entry={...old,date,weight:num(v('dWeight')),waist:num(v('dWaist')),sleep:num(v('dSleep')),rhr:num(v('dRhr')),sys:num(v('dSys')),dia:num(v('dDia')),hip:num(v('dHip')),energy:v('dEnergy'),notes:v('dNotes'),calories:v('dCalories)===''?old.calories??null:num(v('dCalories')),protein:v('dProtein')===''?old.protein??null:num(v('dProtein')),carbs:v('dCarbs')===''?old.carbs??null:num(v('dCarbs')),fat:v('dFat')===''?old.fat??null:num(v('dFat')),water:num(v('dWater')),steps:num(v('dSteps'))};if(ix>=0)db.daily[ix]=entry;else db.daily.push(entry);db.daily.sort((a,b)=>a.date.localeCompare(b.date));persist();alert('Check-in saved.')}
 function num(x){return x===''?null:Number(x)}
 function latest(){return [...db.daily].reverse().find(x=>x.weight||x.waist)||null}
 function render(){let l=latest(),w=l?.weight??db.profile.startWeight,wa=l?.waist??db.profile.startWaist;document.getElementById('currentWeight').textContent=w+' lb';document.getElementById('currentWaist').textContent=wa+' in';document.getElementById('toGo').textContent=Math.max(0,w-db.profile.target).toFixed(1)+' lb';let pct=Math.max(0,Math.min(100,(db.profile.startWeight-w)/(db.profile.startWeight-db.profile.target)*100));document.getElementById('pct').textContent=pct.toFixed(0)+'%';document.getElementById('goalBar').style.width=pct+'%';document.getElementById('latestCheck').textContent=l?l.date+' · '+(l.weight??'—')+' lb · sleep '+(l.sleep??'—')+' h · protein '+(l.protein??'—')+' g':'No check-ins yet. Log today\'s metrics in Daily check-in.';document.getElementById('pWeight').textContent=w+' lb';document.getElementById('pWaist').textContent=wa+' in';document.getElementById('pWorkouts').textContent=db.workouts.length;let sleeps=db.daily.map(x=>x.sleep).filter(x=>x!=null);document.getElementById('pSleep').textContent=sleeps.length?(sleeps.reduce((a,b)=>a+b,0)/sleeps.length).toFixed(1)+' h':'—';let vals=db.daily.filter(x=>x.weight!=null).slice(-12);let chart=document.getElementById('weightChart');if(!vals.length)chart.innerHTML='<div class="empty">Log weigh-ins to see your trend.</div>';else{let min=Math.min(...vals.map(x=>x.weight))-2,max=Math.max(...vals.map(x=>x.weight))+2;chart.innerHTML=vals.map(x=>'<div class="barcol" title="'+x.date+': '+x.weight+' lb" style="height:'+Math.max(10,((x.weight-min)/(max-min||1))*125+15)+'px"><small>'+x.date.slice(5)+'</small></div>').join('')}let hist=[...db.daily].reverse().slice(0,10);document.getElementById('history').innerHTML=hist.length?'<table class="table"><tr><th>Date</th><th>Weight</th><th>Waist</th><th>Sleep</th><th>Protein</th><th>BP</th></tr>'+hist.map(x=>'<tr><td>'+x.date+'</td><td>'+(x.weight??'—')+'</td><td>'+(x.waist??'—')+'</td><td>'+(x.sleep??'—')+'</td><td>'+(x.protein??'—')+'</td><td>'+(x.sys&&x.dia?x.sys+'/'+x.dia:'—')+'</td></tr>').join('')+'</table>':'<div class="empty">No history yet.</div>';if(document.getElementById('coachText'))generateSummary()}
@@ -307,24 +307,57 @@ const recipeSteps=[
 [['Air-fry salmon until opaque and it reaches 63°C. Serve in toasted bun with yogurt sauce and lettuce; air-fry sweet potato fries.'],['Warm pasta and chicken. Stir through pesto, wilt spinach in the hot pasta and finish with parmesan.'],['Mix whey into yogurt and top with berries.'],['Boil eggs; serve with orange, yogurt, oats and peanut butter.']]
 ]];
 function resetMeals(){let s=getNutritionState();Object.keys(s).filter(k=>k.startsWith('m')&&k.includes('_')).forEach(k=>delete s[k]);setNutritionState(s);renderNutrition();toast('Meal checklist reset for a new week.')}
+function nutritionWeekDate(index){
+ const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+index);
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function nutritionMealKey(date,di,mi){return 'm_'+date+'_'+di+'_'+mi}
+function syncNutritionDay(di,date,state){
+ const meals=nutritionPlan[di].meals;let totals={k:0,p:0,c:0,f:0},count=0;
+ meals.forEach((m,mi)=>{if(state[nutritionMealKey(date,di,mi)]||state['m'+di+'_'+mi]){count++;totals.k+=m[2];totals.p+=m[3];totals.c+=m[4];totals.f+=m[5]}});
+ let ix=db.daily.findIndex(x=>x.date===date);
+ if(count===0){if(ix>=0&&db.daily[ix].nutritionAuto){db.daily[ix].calories=null;db.daily[ix].protein=null;db.daily[ix].carbs=null;db.daily[ix].fat=null;db.daily[ix].nutritionAuto=false;persist()}return totals}
+ let entry=ix>=0?db.daily[ix]:{date};
+ entry.calories=totals.k;entry.protein=totals.p;entry.carbs=totals.c;entry.fat=totals.f;entry.nutritionAuto=true;
+ if(ix>=0)db.daily[ix]=entry;else db.daily.push(entry);
+ db.daily.sort((a,b)=>a.date.localeCompare(b.date));persist();return totals;
+}
+function updateLiveMacros(totals,date){
+ const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
+ put('liveKcal',totals.k.toLocaleString()+' kcal');put('liveProtein',totals.p+' g');put('liveCarbs',totals.c+' g');put('liveFat',totals.f+' g');put('nutritionLogDate',date+' · today');
+ const kb=document.getElementById('liveKcalBar'),pb=document.getElementById('liveProteinBar');
+ if(kb)kb.style.width=Math.min(100,totals.k/2300*100)+'%';if(pb)pb.style.width=Math.min(100,totals.p/180*100)+'%';
+}
 function renderNutrition(){
  const state=getNutritionState(),root=document.getElementById('nutritionDays');
- let complete=0,totalMeals=28;nutritionPlan.forEach((d,di)=>d.meals.forEach((m,mi)=>{if(state['m'+di+'_'+mi])complete++}));
- const pct=Math.round(complete/totalMeals*100);
- const hero=document.getElementById('nutritionWeekProgress');if(hero)hero.style.width=pct+'%';
+ let complete=0,totalMeals=28;nutritionPlan.forEach((d,di)=>d.meals.forEach((m,mi)=>{if(state[nutritionMealKey(nutritionWeekDate(di),di,mi)]||state['m'+di+'_'+mi])complete++}));
+ const pct=Math.round(complete/totalMeals*100),hero=document.getElementById('nutritionWeekProgress');if(hero)hero.style.width=pct+'%';
  const count=document.getElementById('nutritionDoneCount');if(count)count.textContent=complete+' / 28 meal blocks completed';
+ const todayIndex=(new Date().getDay()+6)%7,todayDate=nutritionWeekDate(todayIndex);let todayTotals={k:0,p:0,c:0,f:0};
+ nutritionPlan[todayIndex].meals.forEach((m,mi)=>{if(state[nutritionMealKey(todayDate,todayIndex,mi)]||state['m'+todayIndex+'_'+mi]){todayTotals.k+=m[2];todayTotals.p+=m[3];todayTotals.c+=m[4];todayTotals.f+=m[5]}});
+ updateLiveMacros(todayTotals,todayDate);
  root.innerHTML=nutritionPlan.map((d,di)=>{
-  const total=d.meals.reduce((a,m)=>({k:a.k+m[2],p:a.p+m[3],c:a.c+m[4],f:a.f+m[5]}),{k:0,p:0,c:0,f:0});
-  const done=d.meals.filter((m,mi)=>state['m'+di+'_'+mi]).length;
-  return '<article class="nutrition-day"><div class="nutrition-day-head"><div><strong>'+d.day+'</strong><small>'+total.k+' kcal est. · '+total.p+' g protein · '+total.c+' g carbs · '+total.f+' g fat</small></div><span class="day-count">'+done+'/4 complete</span></div><div class="nutrition-meals">'+d.meals.map((m,mi)=>{
-   const id='m'+di+'_'+mi,done=!!state[id],kind=['Meal 1','Meal 2','Snack 1','Snack 2'][mi],steps=recipeSteps[di][0][mi];
-   return '<section class="meal-block '+(done?'done':'')+'"><div class="meal-type">'+kind+'</div><h4>'+m[0].replace(/^Meal [12] · |^Snack [12] · /,'')+'</h4><p>'+m[1]+'</p><div class="meal-meta">'+m[2]+' kcal · P '+m[3]+' g · C '+m[4]+' g · F '+m[5]+' g</div><details class="recipe-details"><summary>View quick recipe · 10–20 min</summary><div class="recipe-content"><b>Ingredients</b><p>'+m[1]+'</p><b>Method</b><ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol></div></details><label class="meal-check"><input type="checkbox" '+(done?'checked':'')+' onchange="toggleMeal(\\''+id+'\\',this.checked)"><span>'+(done?'Completed':'Mark as eaten')+'</span></label></section>';
+  const date=nutritionWeekDate(di),total=d.meals.reduce((a,m)=>({k:a.k+m[2],p:a.p+m[3],c:a.c+m[4],f:a.f+m[5]}),{k:0,p:0,c:0,f:0});
+  const done=d.meals.filter((m,mi)=>state[nutritionMealKey(date,di,mi)]||state['m'+di+'_'+mi]).length;
+  return '<article class="nutrition-day"><div class="nutrition-day-head"><div><strong>'+d.day+'</strong><small>'+date+' · Plan: '+total.k+' kcal · '+total.p+' g protein</small></div><span class="day-count">'+done+'/4 complete</span></div><div class="nutrition-meals">'+d.meals.map((m,mi)=>{
+   const id=nutritionMealKey(date,di,mi),isDone=!!(state[id]||state['m'+di+'_'+mi]),kind=['Meal 1','Meal 2','Snack 1','Snack 2'][mi],steps=recipeSteps[di][0][mi];
+   return '<section class="meal-block '+(isDone?'done':'')+'"><div class="meal-type">'+kind+'</div><h4>'+m[0].replace(/^Meal [12] · |^Snack [12] · /,'')+'</h4><p>'+m[1]+'</p><div class="meal-meta">'+m[2]+' kcal · P '+m[3]+' g · C '+m[4]+' g · F '+m[5]+' g</div><details class="recipe-details"><summary>View quick recipe · 10–20 min</summary><div class="recipe-content"><b>Ingredients</b><p>'+m[1]+'</p><b>Method</b><ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol></div></details><label class="meal-check"><input type="checkbox" '+(isDone?'checked':'')+' onchange="toggleMeal(\\''+id+'\\',this.checked)"><span>'+(isDone?'Completed':'Mark as eaten')+'</span></label></section>';
   }).join('')+'</div></article>';
  }).join('');
  const groups={};groceries.forEach((g,i)=>{(groups[g[0]]??=[]).push({...g,index:i})});
  document.getElementById('groceryList').innerHTML=Object.entries(groups).map(([cat,items])=>'<section class="grocery-category"><h4>'+cat+'</h4>'+items.map(g=>'<label class="grocery-item"><input type="checkbox" '+(state['g'+g.index]?'checked':'')+' onchange="toggleGrocery('+g.index+',this.checked)"><span><b>'+g[1]+'</b><br>'+g[2]+'</span></label>').join('')+'</section>').join('');
 }
-function toggleMeal(id,checked){let s=getNutritionState();s[id]=checked;setNutritionState(s);renderNutrition()}
+function toggleMeal(id,checked){
+ let s=getNutritionState();s[id]=checked;setNutritionState(s);
+ const match=id.match(/^m_(\\d{4}-\\d{2}-\\d{2})_(\\d+)_(\\d+)$/);if(!match)return;
+ const date=match[1],di=Number(match[2]),totals=syncNutritionDay(di,date,s);
+ if(date===today()){
+  updateLiveMacros(totals,date);
+  ['dCalories','dProtein','dCarbs','dFat'].forEach((field,i)=>{const el=document.getElementById(field);if(el)el.value=[totals.k,totals.p,totals.c,totals.f][i]||''});
+  render();
+ }
+ renderNutrition();
+}
 function toggleGrocery(i,checked){let s=getNutritionState();s['g'+i]=checked;setNutritionState(s)}
 function resetGrocery(){let s=getNutritionState();groceries.forEach((g,i)=>delete s['g'+i]);setNutritionState(s);renderNutrition();toast('Grocery checklist reset.')}
 function filterGroceries(query){const q=query.toLowerCase().trim();document.querySelectorAll('.grocery-item').forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(q));document.querySelectorAll('.grocery-category').forEach(el=>el.hidden=!el.querySelector('.grocery-item:not([hidden])'))}
