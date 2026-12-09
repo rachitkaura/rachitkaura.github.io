@@ -544,8 +544,8 @@ function v2ImportAll(e){
    if(!data||!Array.isArray(data.daily)||!Array.isArray(data.workouts)||(data.profile!==undefined&&(!data.profile||typeof data.profile!=='object'||Array.isArray(data.profile))))throw Error('Invalid data');
    if(typeof x.nutrition==='string'){const nutritionCheck=JSON.parse(x.nutrition);if(!nutritionCheck||typeof nutritionCheck!=='object'||Array.isArray(nutritionCheck))throw Error('Invalid nutrition')}
    db={...BASE,...data,profile:{...BASE.profile,...(data.profile||{})},daily:dedupeDailyRecords(data.daily),workouts:dedupeWorkoutRecords(data.workouts)};localStorage.setItem(KEY,JSON.stringify(db));
-   if(x.nutrition!==undefined&&x.nutrition!==null)localStorage.setItem(nutritionKey(),x.nutrition);
-   if(x.preferences)localStorage.setItem(V2_PREF_KEY,x.preferences);
+   if(typeof x.nutrition==='string')localStorage.setItem(nutritionKey(),x.nutrition);else localStorage.removeItem(nutritionKey());
+   if(typeof x.preferences==='string')localStorage.setItem(V2_PREF_KEY,x.preferences);else localStorage.removeItem(V2_PREF_KEY);
    for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))localStorage.removeItem(k)}
    Object.entries(x.extras||{}).forEach(([k,v])=>{if(k.startsWith('fitnessOS_posture_done_')&&typeof v==='string')localStorage.setItem(k,v)});
    render();renderNutrition();v2RenderBackup();toast('Complete backup restored.');
