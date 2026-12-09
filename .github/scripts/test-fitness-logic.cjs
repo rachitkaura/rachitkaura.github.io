@@ -7,7 +7,7 @@ const html = fs.readFileSync("fitness/index.html", "utf8");
 const dedupeStart = html.indexOf("function workoutRecordScore(");
 const dedupeEnd = html.indexOf("function load()", dedupeStart);
 assert.ok(dedupeStart >= 0 && dedupeEnd > dedupeStart, "workout normalization functions exist");
-const data = new Function(html.slice(dedupeStart, dedupeEnd) + "; return { dedupeWorkoutRecords, workoutRecordScore };")();
+const data = new Function(html.slice(dedupeStart, dedupeEnd) + "; return { dedupeWorkoutRecords, dedupeDailyRecords, workoutRecordScore };")();
 
 const fuller = {
   date: "2026-12-08", type: "Upper A",
@@ -29,6 +29,19 @@ assert.ok(cleaned.includes(otherType), "different workout types are retained");
 assert.ok(cleaned.includes(nextDay), "different dates are retained");
 assert.equal(input.length, 4, "dedupe does not mutate the source array");
 assert.ok(data.workoutRecordScore(fuller) > data.workoutRecordScore(sparse), "completeness score ranks filled sessions higher");
+
+const dailyMerged = data.dedupeDailyRecords([
+  { date: "2026-12-07", weight: 230, sleep: 7, protein: 180 },
+  { date: "2026-12-08", weight: 229, sleep: null, notes: "" },
+  { date: "2026-12-07", waist: 42.5, sleep: 6.5 },
+  { date: "2026-12-08", rhr: 72 }
+]);
+assert.equal(dailyMerged.length, 2, "daily check-ins are unique by date");
+assert.deepEqual(JSON.parse(JSON.stringify(dailyMerged[0])), {
+  date: "2026-12-07", weight: 230, sleep: 6.5, protein: 180, waist: 42.5
+}, "duplicate daily records merge nonblank measurements without losing fields");
+assert.equal(dailyMerged[1].weight, 229, "daily records remain sorted chronologically");
+
 
 // Exercise the real timer implementation with a deterministic clock and DOM stubs.
 const timerStart = html.indexOf("/* Reliable rest timer:");
