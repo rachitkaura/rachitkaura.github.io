@@ -208,6 +208,13 @@ function toast(message){
  setTimeout(()=>el.remove(),2600);
 }
 document.getElementById('dDate').value=today();
+function loadDailyForDate(date){
+ const x=db.daily.find(v=>v.date===date);
+ const fields={dWeight:'weight',dWaist:'waist',dSleep:'sleep',dRhr:'rhr',dSys:'sys',dDia:'dia',dHip:'hip',dEnergy:'energy',dNotes:'notes',dCalories:'calories',dProtein:'protein',dCarbs:'carbs',dFat:'fat',dWater:'water',dSteps:'steps'};
+ Object.entries(fields).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=x?.[key]??''});
+}
+document.getElementById('dDate').addEventListener('change',e=>loadDailyForDate(e.target.value||today()));
+loadDailyForDate(today());
 function clearDailyForm(){
  ['dWeight','dWaist','dSleep','dRhr','dSys','dDia','dHip','dNotes','dCalories','dProtein','dCarbs','dFat','dWater','dSteps'].forEach(id=>document.getElementById(id).value='');
  document.getElementById('dEnergy').value='';
@@ -224,7 +231,7 @@ function saveDaily(){
   let ix=db.daily.findIndex(x=>x.date===date);
   if(ix>=0){db.daily[ix]={...db.daily[ix],...entry};toast('Updated check-in for '+date+'.')}
   else{db.daily.push(entry);toast('Check-in saved for '+date+'.')}
-  db.daily.sort((a,b)=>a.date.localeCompare(b.date));persist();
+  db.daily.sort((a,b)=>a.date.localeCompare(b.date));persist();loadDailyForDate(date);
  }finally{saveDaily._busy=false}
 }
 function loadTemplate(){
