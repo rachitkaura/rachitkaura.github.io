@@ -619,9 +619,13 @@ renderNutrition();
   }
   return {format:'fitness-os-encrypted-snapshot-v1',createdAt:new Date().toISOString(),items};
  }
- async function encryptSnapshot(salt){
+ function snapshotFingerprint(snapshot){
+  const items=snapshot.items||{};
+  return JSON.stringify(Object.keys(items).sort().map(k=>[k,items[k]]));
+ }
+ async function encryptSnapshot(salt,snapshot=collect()){
   const key=await deriveKey(passphrase,salt),iv=crypto.getRandomValues(new Uint8Array(12));
-  const plain=new TextEncoder().encode(JSON.stringify(collect()));
+  const plain=new TextEncoder().encode(JSON.stringify(snapshot));
   const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain);
   const combined=new Uint8Array(iv.length+cipher.byteLength);combined.set(iv);combined.set(new Uint8Array(cipher),iv.length);
   return {salt,ciphertext:bytesToB64(combined)};
@@ -680,10 +684,13 @@ renderNutrition();
   $('syncUpload').disabled=true;message('Encrypting locally and uploading…');
   try{
    const salt=remote?.salt||hex(crypto.getRandomValues(new Uint8Array(16)));
-   const envelope=await encryptSnapshot(salt);
+   const snapshot=collect(),fingerprint=snapshotFingerprint(snapshot);
+   const envelope=await encryptSnapshot(salt,snapshot);
    const result=await api('/api/state','PUT',{...envelope,expectedUpdatedAt:remoteUpdated});
    remote={...envelope,updatedAt:result.updatedAt};remoteUpdated=result.updatedAt;
-   setButtons(true,true);message('Encrypted cloud snapshot updated '+new Date(result.updatedAt).toLocaleString()+'.');
+   setButtons(true,true);
+   const changed=fingerprint!==snapshotFingerprint(collect());
+   message(changed?'Encrypted backup uploaded, but local records changed during upload. Upload again to include those newer changes.':'Encrypted cloud snapshot updated '+new Date(result.updatedAt).toLocaleString()+'.');
   }catch(e){
    if(e.status===409){
     try{const latest=await api('/api/state');remote=latest.state;remoteUpdated=remote?.updatedAt||null;setButtons(true,!!remote);message('The cloud copy changed on another device. The latest version has been loaded; review it before uploading again.');}
