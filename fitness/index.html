@@ -574,4 +574,126 @@ function v2RenderAll(){
 
 renderNutrition();
 </script>
+
+<script>
+/* FITNESS OS PRIVATE CLOUD SYNC — Cloudflare Worker + D1 */
+(function fitnessPrivateSync(){
+ const PREFIX='fitnessOS_', URL_KEY='fitnessOS_sync_worker_url';
+ let token=null, passphrase=null, remote=null, remoteUpdated=null;
+ const overview=document.getElementById('overview');
+ if(!overview)return;
+ const panel=document.createElement('section');
+ panel.className='card span12';
+ panel.id='fitnessPrivateSync';
+ panel.innerHTML=`
+  <div class="row"><div><div class="section-title">Private cloud sync</div><div class="note">Encrypted personal backup · Cloudflare · single-user access</div></div><span class="pill" id="syncState">Not connected</span></div>
+  <div class="formgrid" style="margin-top:12px">
+   <div class="field"><label for="syncWorkerUrl">Cloudflare Worker URL</label><input id="syncWorkerUrl" type="url" placeholder="https://fitness-os-sync.yourname.workers.dev" autocomplete="url"></div>
+   <div class="field"><label for="syncPassphrase">Private sync passphrase</label><input id="syncPassphrase" type="password" placeholder="Your unique 20+ character passphrase" autocomplete="current-password"></div>
+  </div>
+  <div class="actions"><button class="btn primary" id="syncUnlock">Unlock</button><button class="btn secondary" id="syncUpload" disabled>Upload this device</button><button class="btn secondary" id="syncRestore" disabled>Restore cloud copy</button><button class="btn danger" id="syncLock" disabled>Lock</button></div>
+  <p class="note" id="syncMessage" aria-live="polite">Your records remain local until you configure and unlock your private sync service. The cloud copy is encrypted in your browser before upload.</p>
+ `;
+ const grid=overview.querySelector('.grid');
+ if(grid)grid.appendChild(panel);else overview.appendChild(panel);
+ const $=id=>document.getElementById(id);
+ $('syncWorkerUrl').value=localStorage.getItem(URL_KEY)||'';
+ function status(text){$('syncState').textContent=text}
+ function message(text){$('syncMessage').textContent=text}
+ function baseUrl(){return $('syncWorkerUrl').value.trim().replace(/\/+$/,'')}
+ function setButtons(connected,hasRemote){
+  $('syncUpload').disabled=!connected;$('syncRestore').disabled=!connected||!hasRemote;$('syncLock').disabled=!connected;
+ }
+ function bytesToB64(bytes){let s='';for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s)}
+ function b64ToBytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+ function hex(bytes){return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+ async function deriveKey(password,saltHex){
+  const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:Uint8Array.from(saltHex.match(/.{2}/g),x=>parseInt(x,16)),iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ }
+ function collect(){
+  const items={};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PREFIX))items[k]=localStorage.getItem(k)}
+  return {format:'fitness-os-encrypted-snapshot-v1',createdAt:new Date().toISOString(),items};
+ }
+ async function encryptSnapshot(salt){
+  const key=await deriveKey(passphrase,salt),iv=crypto.getRandomValues(new Uint8Array(12));
+  const plain=new TextEncoder().encode(JSON.stringify(collect()));
+  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain);
+  const combined=new Uint8Array(iv.length+cipher.byteLength);combined.set(iv);combined.set(new Uint8Array(cipher),iv.length);
+  return {salt,ciphertext:bytesToB64(combined)};
+ }
+ async function decryptSnapshot(envelope){
+  const combined=b64ToBytes(envelope.ciphertext),iv=combined.slice(0,12),cipher=combined.slice(12);
+  const key=await deriveKey(passphrase,envelope.salt);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher);
+  const data=JSON.parse(new TextDecoder().decode(plain));
+  if(data.format!=='fitness-os-encrypted-snapshot-v1'||!data.items||typeof data.items!=='object')throw Error('The decrypted backup has an unsupported format.');
+  const main=JSON.parse(data.items['fitnessOS_v1']||'null');
+  if(!main||!Array.isArray(main.daily)||!Array.isArray(main.workouts))throw Error('The cloud backup does not contain valid Fitness OS records.');
+  return data;
+ }
+ async function api(path,method='GET',body=null){
+  const headers={};if(token)headers.Authorization='Bearer '+token;if(body){headers['Content-Type']='application/json'}
+  const res=await fetch(baseUrl()+path,{method,headers,body:body?JSON.stringify(body):undefined,mode:'cors',cache:'no-store'});
+  const data=await res.json().catch(()=>({error:'Unexpected server response.'}));
+  if(!res.ok)throw Error(data.error||('Request failed ('+res.status+').'));
+  return data;
+ }
+ async function unlock(){
+  const url=baseUrl(),pw=$('syncPassphrase').value;
+  if(!url.startsWith('https://')){message('Enter your deployed HTTPS Worker URL first.');return}
+  if(pw.length<20){message('Use your unique sync passphrase (at least 20 characters).');return}
+  localStorage.setItem(URL_KEY,url);passphrase=pw;
+  $('syncUnlock').disabled=true;message('Authenticating…');
+  try{
+   const login=await fetch(url+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw}),mode:'cors',cache:'no-store'});
+   const result=await login.json();if(!login.ok)throw Error(result.error||'Authentication failed.');
+   token=result.token;
+   const response=await api('/api/state');
+   remote=response.state;remoteUpdated=remote?.updatedAt||null;
+   status('Unlocked');setButtons(true,!!remote);
+   message(remote?'Encrypted cloud copy found'+(remoteUpdated?' · updated '+new Date(remoteUpdated).toLocaleString():'')+'. Choose restore or upload.':'No cloud copy exists yet. Upload this device to create your first encrypted backup.');
+  }catch(e){token=null;passphrase=null;remote=null;status('Not connected');setButtons(false,false);message(e.message||'Could not connect.');}
+  finally{$('syncUnlock').disabled=false}
+ }
+ async function upload(){
+  if(!token||!passphrase)return;
+  if(remote&&!confirm('Replace the existing encrypted cloud snapshot with the data on this device? Export a backup first if needed.'))return;
+  $('syncUpload').disabled=true;message('Encrypting locally and uploading…');
+  try{
+   const salt=remote?.salt||hex(crypto.getRandomValues(new Uint8Array(16)));
+   const envelope=await encryptSnapshot(salt);
+   const result=await api('/api/state','PUT',envelope);
+   remote={...envelope,updatedAt:result.updatedAt};remoteUpdated=result.updatedAt;
+   setButtons(true,true);message('Encrypted cloud snapshot updated '+new Date(result.updatedAt).toLocaleString()+'.');
+  }catch(e){message(e.message||'Upload failed.');if(/401/.test(e.message))lock()}
+  finally{$('syncUpload').disabled=!token}
+ }
+ async function restore(){
+  if(!remote||!token||!passphrase)return;
+  if(!confirm('Replace the Fitness OS data on this device with the encrypted cloud copy? Export a local backup first if you need to keep both.'))return;
+  $('syncRestore').disabled=true;message('Downloading and decrypting in this browser…');
+  try{
+   const data=await decryptSnapshot(remote);
+   for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith(PREFIX))localStorage.removeItem(k)}
+   Object.entries(data.items).forEach(([k,v])=>{if(k.startsWith(PREFIX)&&typeof v==='string')localStorage.setItem(k,v)});
+   const restored=JSON.parse(localStorage.getItem('fitnessOS_v1'));
+   db={...BASE,...restored};
+   render();if(typeof renderNutrition==='function')renderNutrition();if(typeof renderPostureStatus==='function')renderPostureStatus();if(typeof v2RenderAll==='function')v2RenderAll();
+   message('Cloud copy restored successfully. This device now has the downloaded records.');
+  }catch(e){message('Restore failed: '+(e.message||'wrong passphrase or damaged backup.'))}
+  finally{$('syncRestore').disabled=!remote}
+ }
+ function lock(){
+  token=null;passphrase=null;remote=null;remoteUpdated=null;$('syncPassphrase').value='';
+  status('Locked');setButtons(false,false);message('Locked. Your local Fitness OS records are unchanged.');
+ }
+ $('syncUnlock').addEventListener('click',unlock);
+ $('syncUpload').addEventListener('click',upload);
+ $('syncRestore').addEventListener('click',restore);
+ $('syncLock').addEventListener('click',lock);
+})();
+</script>
+
 </body></html>
