@@ -69,7 +69,7 @@ async function verifyToken(token, secret) {
     const [version, payload, signature] = parts;
     if (version !== "v1" || !payload || !signature) return false;
     const body = version + "." + payload;
-    if (await sign(body, secret) !== signature) return false;
+    if (!equalSecret(await sign(body, secret), signature)) return false;
     const data = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
     return data.sub === "fitness-owner" &&
       Number.isInteger(data.exp) &&
@@ -106,8 +106,14 @@ async function readJson(request, maxBytes) {
   }
 }
 
-async function rateLimited(request, env) {
+async function clientRateLimitKey(request, env) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  // Store a keyed pseudonymous identifier instead of a raw IP address.
+  return sign("fitness-os-rate-limit:" + ip, env.SESSION_SECRET);
+}
+
+async function rateLimited(request, env) {
+  const ip = await clientRateLimitKey(request, env);
   const now = Date.now();
   await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at < ?")
     .bind(now - 86400000).run();
@@ -148,7 +154,7 @@ export default {
       }
 
       const supplied = typeof body?.password === "string" ? body.password : "";
-      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const ip = await clientRateLimitKey(request, env);
 
       if (!supplied || supplied.length > 512 || !equalSecret(supplied, env.FITNESS_LOGIN_PASSWORD)) {
         await env.DB.prepare("INSERT INTO auth_attempts (ip, attempted_at) VALUES (?, ?)")
