@@ -5,6 +5,17 @@ const html = fs.readFileSync("fitness/index.html", "utf8");
 const blocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 if (!blocks.length) throw new Error("No inline JavaScript blocks found in fitness/index.html");
 
+// Check the separately loaded ARISE enhancement module as part of the app bundle.
+const enhancement = fs.readFileSync("fitness/enhancements.js", "utf8");
+try {
+  new vm.Script(enhancement, { filename: "fitness/enhancements.js" });
+  console.log("PASS ARISE enhancement module syntax");
+} catch (error) {
+  failed = true;
+  console.error("FAIL ARISE enhancement module: " + error.message);
+}
+
+
 let failed = false;
 blocks.forEach((match, index) => {
   try {
