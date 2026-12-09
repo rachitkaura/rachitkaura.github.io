@@ -613,7 +613,10 @@ renderNutrition();
  }
  function collect(){
   const items={};
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PREFIX))items[k]=localStorage.getItem(k)}
+  for(let i=0;i<localStorage.length;i++){
+   const k=localStorage.key(i);
+   if(k&&k.startsWith(PREFIX)&&k!==URL_KEY)items[k]=localStorage.getItem(k);
+  }
   return {format:'fitness-os-encrypted-snapshot-v1',createdAt:new Date().toISOString(),items};
  }
  async function encryptSnapshot(salt){
@@ -624,20 +627,33 @@ renderNutrition();
   return {salt,ciphertext:bytesToB64(combined)};
  }
  async function decryptSnapshot(envelope){
-  const combined=b64ToBytes(envelope.ciphertext),iv=combined.slice(0,12),cipher=combined.slice(12);
+  if(!envelope||typeof envelope.salt!=='string'||!/^[a-f0-9]{32}$/i.test(envelope.salt)||typeof envelope.ciphertext!=='string'||envelope.ciphertext.length<32)throw Error('The cloud backup envelope is invalid.');
+  const combined=b64ToBytes(envelope.ciphertext);
+  if(combined.length<29)throw Error('The encrypted backup is incomplete.');
+  const iv=combined.slice(0,12),cipher=combined.slice(12);
   const key=await deriveKey(passphrase,envelope.salt);
   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher);
   const data=JSON.parse(new TextDecoder().decode(plain));
-  if(data.format!=='fitness-os-encrypted-snapshot-v1'||!data.items||typeof data.items!=='object')throw Error('The decrypted backup has an unsupported format.');
+  if(data.format!=='fitness-os-encrypted-snapshot-v1'||!data.items||typeof data.items!=='object'||Array.isArray(data.items))throw Error('The decrypted backup has an unsupported format.');
+  const keys=Object.keys(data.items);
+  if(keys.length>100)throw Error('The backup contains too many stored records.');
+  for(const [k,v] of Object.entries(data.items)){
+   if(!k.startsWith(PREFIX)||k===URL_KEY||typeof v!=='string'||v.length>2000000)throw Error('The backup contains an invalid stored record.');
+  }
   const main=JSON.parse(data.items['fitnessOS_v1']||'null');
-  if(!main||!Array.isArray(main.daily)||!Array.isArray(main.workouts))throw Error('The cloud backup does not contain valid Fitness OS records.');
+  if(!main||typeof main!=='object'||!main.profile||typeof main.profile!=='object'||!Array.isArray(main.daily)||!Array.isArray(main.workouts))throw Error('The cloud backup does not contain valid Fitness OS records.');
+  if(!main.daily.every(x=>x&&typeof x==='object'&&!Array.isArray(x))||!main.workouts.every(x=>x&&typeof x==='object'&&!Array.isArray(x)))throw Error('The backup contains malformed daily or workout records.');
+  if(data.items['fitnessOS_nutrition_v1']!==undefined){
+   const nutrition=JSON.parse(data.items['fitnessOS_nutrition_v1']);
+   if(!nutrition||typeof nutrition!=='object'||Array.isArray(nutrition))throw Error('The nutrition backup is invalid.');
+  }
   return data;
  }
  async function api(path,method='GET',body=null){
   const headers={};if(token)headers.Authorization='Bearer '+token;if(body){headers['Content-Type']='application/json'}
   const res=await fetch(baseUrl()+path,{method,headers,body:body?JSON.stringify(body):undefined,mode:'cors',cache:'no-store'});
   const data=await res.json().catch(()=>({error:'Unexpected server response.'}));
-  if(!res.ok)throw Error(data.error||('Request failed ('+res.status+').'));
+  if(!res.ok){const error=new Error(data.error||('Request failed ('+res.status+').'));error.status=res.status;throw error;}
   return data;
  }
  async function unlock(){
@@ -650,6 +666,7 @@ renderNutrition();
    const login=await fetch(url+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:loginPassword}),mode:'cors',cache:'no-store'});
    const result=await login.json();if(!login.ok)throw Error(result.error||'Authentication failed.');
    token=result.token;
+   $('syncLoginPassword').value='';
    const response=await api('/api/state');
    remote=response.state;remoteUpdated=remote?.updatedAt||null;
    status('Unlocked');setButtons(true,!!remote);
@@ -664,10 +681,15 @@ renderNutrition();
   try{
    const salt=remote?.salt||hex(crypto.getRandomValues(new Uint8Array(16)));
    const envelope=await encryptSnapshot(salt);
-   const result=await api('/api/state','PUT',envelope);
+   const result=await api('/api/state','PUT',{...envelope,expectedUpdatedAt:remoteUpdated});
    remote={...envelope,updatedAt:result.updatedAt};remoteUpdated=result.updatedAt;
    setButtons(true,true);message('Encrypted cloud snapshot updated '+new Date(result.updatedAt).toLocaleString()+'.');
-  }catch(e){message(e.message||'Upload failed.');if(/401/.test(e.message))lock()}
+  }catch(e){
+   if(e.status===409){
+    try{const latest=await api('/api/state');remote=latest.state;remoteUpdated=remote?.updatedAt||null;setButtons(true,!!remote);message('The cloud copy changed on another device. The latest version has been loaded; review it before uploading again.');}
+    catch(refreshError){message(refreshError.message||e.message||'Upload conflict. Unlock again.');}
+   }else{message(e.message||'Upload failed.');if(e.status===401)lock();}
+  }
   finally{$('syncUpload').disabled=!token}
  }
  async function restore(){
@@ -676,13 +698,28 @@ renderNutrition();
   $('syncRestore').disabled=true;message('Downloading and decrypting in this browser…');
   try{
    const data=await decryptSnapshot(remote);
-   for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith(PREFIX))localStorage.removeItem(k)}
-   Object.entries(data.items).forEach(([k,v])=>{if(k.startsWith(PREFIX)&&typeof v==='string')localStorage.setItem(k,v)});
-   const restored=JSON.parse(localStorage.getItem('fitnessOS_v1'));
-   db={...BASE,...restored};
-   render();if(typeof renderNutrition==='function')renderNutrition();if(typeof renderPostureStatus==='function')renderPostureStatus();if(typeof v2RenderAll==='function')v2RenderAll();
+   // Validate everything before modifying local storage.
+   const nextDb=JSON.parse(data.items['fitnessOS_v1']);
+   const prepared=Object.entries(data.items).filter(([k])=>k.startsWith(PREFIX)&&k!==URL_KEY);
+   const previous={};
+   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PREFIX)&&k!==URL_KEY)previous[k]=localStorage.getItem(k);}
+   const previousDb=db;
+   try{
+    Object.keys(previous).forEach(k=>localStorage.removeItem(k));
+    prepared.forEach(([k,v])=>localStorage.setItem(k,v));
+    db={...BASE,...nextDb,profile:{...BASE.profile,...nextDb.profile}};
+    render();
+    if(typeof renderNutrition==='function')renderNutrition();
+    if(typeof renderPostureStatus==='function')renderPostureStatus();
+    if(typeof v2RenderAll==='function')v2RenderAll();
+   }catch(applyError){
+    for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith(PREFIX)&&k!==URL_KEY)localStorage.removeItem(k);}
+    Object.entries(previous).forEach(([k,v])=>localStorage.setItem(k,v));
+    db=previousDb;render();
+    throw applyError;
+   }
    message('Cloud copy restored successfully. This device now has the downloaded records.');
-  }catch(e){message('Restore failed: '+(e.message||'wrong passphrase or damaged backup.'))}
+  }catch(e){message('Restore failed: '+(e.message||'wrong passphrase or damaged backup. Local records were preserved if validation or restore failed.'))}
   finally{$('syncRestore').disabled=!remote}
  }
  function lock(){
