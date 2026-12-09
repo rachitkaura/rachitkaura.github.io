@@ -1,5 +1,9 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
+const { webcrypto } = require("node:crypto");
+globalThis.crypto = globalThis.crypto || webcrypto;
+globalThis.btoa = globalThis.btoa || (value => Buffer.from(value, "binary").toString("base64"));
+globalThis.atob = globalThis.atob || (value => Buffer.from(value, "base64").toString("binary"));
 
 (async () => {
   const source = fs.readFileSync("fitness-sync/src/index.js", "utf8");
