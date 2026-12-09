@@ -1,6 +1,7 @@
 name: Fitness OS code checks
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - "fitness/index.html"
