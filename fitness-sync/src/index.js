@@ -82,11 +82,12 @@ export default {
       let body;
       try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400, origin); }
       const supplied = String(body?.password || "");
-      const now = Date.now();
-      await env.DB.prepare("INSERT INTO auth_attempts (ip, attempted_at) VALUES (?, ?)").bind(request.headers.get("CF-Connecting-IP") || "unknown", now).run();
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
       if (supplied.length < 1 || !(await equalSecret(supplied, env.FITNESS_LOGIN_PASSWORD))) {
+        await env.DB.prepare("INSERT INTO auth_attempts (ip, attempted_at) VALUES (?, ?)").bind(ip, Date.now()).run();
         return json({ error: "Incorrect passphrase." }, 401, origin);
       }
+      await env.DB.prepare("DELETE FROM auth_attempts WHERE ip = ?").bind(ip).run();
       return json({ token: await issueToken(env.SESSION_SECRET), expiresIn: 43200 }, 200, origin);
     }
     if (url.pathname === "/api/state" && (request.method === "GET" || request.method === "PUT")) {
