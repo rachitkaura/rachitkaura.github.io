@@ -714,12 +714,12 @@ renderNutrition();
   const data=JSON.parse(new TextDecoder().decode(plain));
   if(data.format!=='fitness-os-encrypted-snapshot-v1'||!data.items||typeof data.items!=='object'||Array.isArray(data.items))throw Error('The decrypted backup has an unsupported format.');
   const keys=Object.keys(data.items);
-  if(keys.length>100)throw Error('The backup contains too many stored records.');
+  if(keys.length>1000)throw Error('The backup contains too many stored records.');
   for(const [k,v] of Object.entries(data.items)){
    if(!k.startsWith(PREFIX)||k===URL_KEY||typeof v!=='string'||v.length>2000000)throw Error('The backup contains an invalid stored record.');
   }
   const main=JSON.parse(data.items['fitnessOS_v1']||'null');
-  if(!main||typeof main!=='object'||!main.profile||typeof main.profile!=='object'||!Array.isArray(main.daily)||!Array.isArray(main.workouts))throw Error('The cloud backup does not contain valid Fitness OS records.');
+  if(!main||typeof main!=='object'||!main.profile||typeof main.profile!=='object'||Array.isArray(main.profile)||!Array.isArray(main.daily)||!Array.isArray(main.workouts))throw Error('The cloud backup does not contain valid Fitness OS records.');
   if(!main.daily.every(x=>x&&typeof x==='object'&&!Array.isArray(x))||!main.workouts.every(x=>x&&typeof x==='object'&&!Array.isArray(x)))throw Error('The backup contains malformed daily or workout records.');
   if(data.items['fitnessOS_nutrition_v1']!==undefined){
    const nutrition=JSON.parse(data.items['fitnessOS_nutrition_v1']);
@@ -792,7 +792,7 @@ renderNutrition();
    try{
     Object.keys(previous).forEach(k=>localStorage.removeItem(k));
     prepared.forEach(([k,v])=>localStorage.setItem(k,v));
-    db={...BASE,...nextDb,profile:{...BASE.profile,...nextDb.profile}};
+    db={...BASE,...nextDb,profile:{...BASE.profile,...nextDb.profile},daily:dedupeDailyRecords(nextDb.daily),workouts:dedupeWorkoutRecords(nextDb.workouts)};
     render();
     if(typeof renderNutrition==='function')renderNutrition();
     if(typeof renderPostureStatus==='function')renderPostureStatus();
