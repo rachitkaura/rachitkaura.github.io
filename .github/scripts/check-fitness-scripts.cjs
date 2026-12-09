@@ -16,6 +16,27 @@ blocks.forEach((match, index) => {
   }
 });
 
+const staticHtml = html.slice(0, html.indexOf("<script>"));
+for (const tag of ["div", "section"]) {
+  let depth = 0;
+  const tokens = [...staticHtml.matchAll(new RegExp("<\\\\/?"+tag+"\\\\b[^>]*>", "g"))];
+  for (const token of tokens) {
+    if (token[0].startsWith("</")) depth--;
+    else depth++;
+    if (depth < 0) {
+      failed = true;
+      console.error("FAIL unexpected closing <" + tag + "> tag");
+      break;
+    }
+  }
+  if (depth !== 0) {
+    failed = true;
+    console.error("FAIL unbalanced <" + tag + "> containers: depth " + depth);
+  } else {
+    console.log("PASS balanced <" + tag + "> containers");
+  }
+}
+
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
 const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
 if (duplicates.length) {
