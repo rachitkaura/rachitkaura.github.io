@@ -261,12 +261,22 @@ function dedupeWorkoutRecords(records){
   return bd.localeCompare(ad)||b.index-a.index;
  }).map(x=>x.record);
 }
+function dedupeDailyRecords(records){
+ const byDate=new Map();
+ (Array.isArray(records)?records:[]).forEach(x=>{
+  if(!x||typeof x!=='object'||Array.isArray(x)||typeof x.date!=='string')return;
+  const merged={...(byDate.get(x.date)||{})};
+  Object.entries(x).forEach(([key,value])=>{if(value!==null&&value!==undefined&&value!=='')merged[key]=value});
+  byDate.set(x.date,merged);
+ });
+ return [...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
 function load(){try{
  const raw=localStorage.getItem(KEY),parsed=JSON.parse(raw||'{}');
  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('Invalid Fitness OS data');
  const data={...BASE,...parsed,profile:{...BASE.profile,...(parsed.profile&&typeof parsed.profile==='object'&&!Array.isArray(parsed.profile)?parsed.profile:{})}};
- data.daily=Array.isArray(parsed.daily)?parsed.daily.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.date==='string'):[];
- data.workouts=Array.isArray(parsed.workouts)?parsed.workouts.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)):[];
+ data.daily=dedupeDailyRecords(Array.isArray(parsed.daily)?parsed.daily:[]);
+ data.workouts=Array.isArray(parsed.workouts)?parsed.workouts.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.date==='string'&&typeof x.type==='string'):[];
  const cleaned=dedupeWorkoutRecords(data.workouts);
  const changed=cleaned.length!==data.workouts.length||data.daily.length!==(Array.isArray(parsed.daily)?parsed.daily.length:0)||!Array.isArray(parsed.workouts);
  if(changed){
@@ -287,14 +297,15 @@ const templates={
 'Upper B':[['Incline chest press machine','2','10–12'],['Chest-supported row','2','10–12'],['Reverse pec deck','2','12–15'],['Seated biceps curl','2','12'],['Cable triceps extension','2','12']],
 'Upper C':[['Chest press machine','2','10–12'],['Lat pulldown','2','10–12'],['Supported seated row','2','10–12'],['Lateral raise','2','12–15'],['Biceps curl','2','12']]
 };
-function num(x){return x===''?null:Number(x)}
+function num(x){if(x==='')return null;const n=Number(x);return Number.isFinite(n)?n:null}
+function validISODate(value){if(typeof value!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value}
 function latest(){return db.daily.filter(x=>x&&typeof x.date==='string').slice().sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
 function latestMetric(key){return db.daily.filter(x=>x&&x[key]!==null&&x[key]!==undefined&&x[key]!==''&&Number.isFinite(Number(x[key]))).slice().sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
 function render(){let l=latest(),lw=latestMetric('weight'),lwa=latestMetric('waist'),w=lw?.weight??db.profile.startWeight,wa=lwa?.waist??db.profile.startWaist;document.getElementById('currentWeight').textContent=w+' lb';document.getElementById('currentWaist').textContent=wa+' in';document.getElementById('toGo').textContent=Math.max(0,w-db.profile.target).toFixed(1)+' lb';let goalRange=Number(db.profile.startWeight)-Number(db.profile.target),pct=goalRange>0?Math.max(0,Math.min(100,(Number(db.profile.startWeight)-Number(w))/goalRange*100)):0;document.getElementById('pct').textContent=pct.toFixed(0)+'%';document.getElementById('goalBar').style.width=pct+'%';document.getElementById('latestCheck').textContent=l?l.date+' · '+(l.weight??'—')+' lb · sleep '+(l.sleep??'—')+' h · protein '+(l.protein??'—')+' g':'No check-ins yet. Log today\'s metrics in Daily check-in.';document.getElementById('pWeight').textContent=w+' lb';document.getElementById('pWaist').textContent=wa+' in';document.getElementById('pWorkouts').textContent=db.workouts.length;let sleeps=db.daily.map(x=>x.sleep).filter(x=>x!=null);document.getElementById('pSleep').textContent=sleeps.length?(sleeps.reduce((a,b)=>a+b,0)/sleeps.length).toFixed(1)+' h':'—';let vals=db.daily.filter(x=>x.weight!=null).slice(-12);let chart=document.getElementById('weightChart');if(!vals.length)chart.innerHTML='<div class="empty">Log weigh-ins to see your trend.</div>';else{let min=Math.min(...vals.map(x=>x.weight))-2,max=Math.max(...vals.map(x=>x.weight))+2;chart.innerHTML=vals.map(x=>'<div class="barcol" title="'+x.date+': '+x.weight+' lb" style="height:'+Math.max(10,((x.weight-min)/(max-min||1))*125+15)+'px"><small>'+x.date.slice(5)+'</small></div>').join('')}let hist=[...db.daily].reverse().slice(0,10);document.getElementById('history').innerHTML=hist.length?'<table class="table"><tr><th>Date</th><th>Weight</th><th>Waist</th><th>Sleep</th><th>Protein</th><th>BP</th></tr>'+hist.map(x=>'<tr><td>'+x.date+'</td><td>'+(x.weight??'—')+'</td><td>'+(x.waist??'—')+'</td><td>'+(x.sleep??'—')+'</td><td>'+(x.protein??'—')+'</td><td>'+(x.sys&&x.dia?x.sys+'/'+x.dia:'—')+'</td></tr>').join('')+'</table>':'<div class="empty">No history yet.</div>';if(document.getElementById('coachText'))generateSummary();if(typeof renderFitnessExtras==='function')renderFitnessExtras()}
 function generateSummary(){let recent=[...db.daily].sort((a,b)=>a.date.localeCompare(b.date)).slice(-14),work=[...db.workouts].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10),l=latest(),bp=latestMetric('sys');let avg=key=>{let a=recent.map(x=>x[key]).filter(x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))).map(Number);return a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):'not logged'};let lines=['FITNESS COACH UPDATE','Generated: '+today(),'','BASELINE / GOAL','Starting weight: 235 lb | Starting waist: 43 in | Initial weight milestone: 180 lb','Current latest weight: '+(l?.weight??'not logged')+' lb | Latest waist: '+(l?.waist??'not logged')+' in','14-day average weight: '+avg('weight')+' lb','Average sleep: '+avg('sleep')+' h | Average protein: '+avg('protein')+' g | Average calories: '+avg('calories')+' kcal','Average resting HR: '+avg('rhr')+' bpm | Average hip discomfort: '+avg('hip')+'/10','Most recent BP: '+(bp?.sys&&bp?.dia?bp.sys+'/'+bp.dia:'not logged'),'','CURRENT CONTEXT','Vyvanse 50 mg at 9 AM; training around 7:30 PM; 5 planned days/week, 45 minutes; 2 meals/day; no red meat (chicken, fish, eggs).','Current provisional nutrition target: 2,300 kcal and 180 g protein. Sleep baseline ~6 h.','Hip stiffness: significant bilateral restriction; avoid loaded lower-body work and aggressive stretching pending physiotherapy assessment. Avoid conventional squats/deadlifts. BP previously reviewed and cleared by clinician; continue monitoring as advised.','Current block: Upper A/B/C strength + 2 easy symptom-free conditioning days. RIR 3–4; no maximal lifting or breath-holding.','', 'RECENT DAILY LOGS'];recent.slice().reverse().forEach(x=>lines.push([x.date,'wt '+(x.weight??'—'),'waist '+(x.waist??'—'),'sleep '+(x.sleep??'—'),'kcal '+(x.calories??'—'),'protein '+(x.protein??'—'),'BP '+(x.sys&&x.dia?x.sys+'/'+x.dia:'—'),'hip '+(x.hip??'—')].join(' | ')));lines.push('','RECENT WORKOUTS');work.forEach(x=>lines.push(x.date+' · '+x.type+' · '+x.exercises.map(e=>e.name+' ['+(Array.isArray(e.sets)?e.sets.map(z=>typeof z==='object'?(z.weight||'—')+' lb × '+(z.reps||'—')+' reps':z+' lb').join(' / '):'not logged')+']').join(', ')+' · '+(x.notes||'no notes')));lines.push('','Please assess trends, adherence, recovery, BP and hip symptoms. Recommend only evidence-based adjustments; do not progress lower-body loading until hip assessment and symptom tolerance support it.');document.getElementById('coachText').value=lines.join('\n')}
 async function copySummary(){generateSummary();let t=document.getElementById('coachText').value;try{await navigator.clipboard.writeText(t);document.getElementById('copyStatus').textContent='Copied. Paste this into your ChatGPT coaching conversation.'}catch(e){document.getElementById('coachText').select();document.getElementById('copyStatus').textContent='Select and copy the summary above.'}}
 function exportData(){localStorage.setItem('fitnessOS_lastExport',new Date().toISOString());renderFitnessExtras();let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fitness-os-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
-function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.daily)||!Array.isArray(d.workouts))throw Error();db={...BASE,...d};persist();alert('Backup imported.')}catch(err){alert('That file does not look like a valid Fitness OS backup.')}};r.readAsText(f)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.daily)||!Array.isArray(d.workouts))throw Error();db={...BASE,...d,profile:{...BASE.profile,...(d.profile||{})},daily:dedupeDailyRecords(d.daily),workouts:dedupeWorkoutRecords(d.workouts)};persist();alert('Backup imported.')}catch(err){alert('That file does not look like a valid Fitness OS backup.')}};r.readAsText(f)}
 function clearAll(){if(confirm('Permanently delete all Fitness OS data stored on this device, including nutrition, posture ticks and local backups? Your separate Cloudflare encrypted backup will NOT be deleted. Export a complete backup first if needed.')){const keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_'))keys.push(k)}keys.forEach(k=>localStorage.removeItem(k));db=structuredClone(BASE);render();if(typeof renderNutrition==='function')renderNutrition();if(typeof renderPostureStatus==='function')renderPostureStatus();toast('Local Fitness OS data deleted. Cloud backup remains unchanged.')}}
 render();
 </script>
@@ -323,10 +334,13 @@ function saveDaily(){
  try{
   let v=id=>document.getElementById(id).value,date=v('dDate')||today();
   let entry={date,weight:num(v('dWeight')),waist:num(v('dWaist')),sleep:num(v('dSleep')),rhr:num(v('dRhr')),sys:num(v('dSys')),dia:num(v('dDia')),hip:num(v('dHip')),energy:v('dEnergy'),notes:v('dNotes'),calories:num(v('dCalories')),protein:num(v('dProtein')),carbs:num(v('dCarbs')),fat:num(v('dFat')),water:num(v('dWater')),steps:num(v('dSteps'))};
-  if(entry.weight!==null&&(entry.weight<80||entry.weight>600)){toast('Check the weight value before saving.');return}
+  if(!validISODate(date)||date>today()){toast('Choose a valid date that is not in the future.');return}
+  const limits={weight:[80,600],waist:[10,100],sleep:[0,24],rhr:[25,240],sys:[50,300],dia:[30,200],hip:[0,10],calories:[0,10000],protein:[0,1000],carbs:[0,1500],fat:[0,500],water:[0,20],steps:[0,100000]};
+  for(const [key,[min,max]] of Object.entries(limits)){const value=entry[key];if(value!==null&&(!Number.isFinite(value)||value<min||value>max)){toast('Check the '+key+' value before saving.');return}}
+  if(entry.energy!==''&&(!Number.isInteger(Number(entry.energy))||Number(entry.energy)<1||Number(entry.energy)>5)){toast('Energy must be between 1 and 5.');return}
   if(entry.hip!==null&&(entry.hip<0||entry.hip>10)){toast('Hip discomfort must be between 0 and 10.');return}
   if((entry.sys!==null&&entry.dia===null)||(entry.sys===null&&entry.dia!==null)){toast('Enter both blood-pressure numbers, or leave both blank.');return}
-  const byDate=new Map();db.daily.forEach(x=>byDate.set(x.date,x));db.daily=[...byDate.values()];
+  db.daily=dedupeDailyRecords(db.daily);
   let ix=db.daily.findIndex(x=>x.date===date);
   if(ix>=0){db.daily[ix]={...db.daily[ix],...entry};toast('Updated check-in for '+date+'.')}
   else{db.daily.push(entry);toast('Check-in saved for '+date+'.')}
@@ -349,7 +363,7 @@ function saveWorkout(){
  if(saveWorkout._busy)return;saveWorkout._busy=true;
  try{
   const type=document.getElementById('workoutType').value,date=document.getElementById('workoutDate').value||today(),notes=document.getElementById('workoutNotes').value.trim();
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T12:00:00'))){toast('Choose a valid workout date.');return}
+  if(!validISODate(date)){toast('Choose a valid workout date.');return}
   const exercises=(templates[type]||[]).map((x,i)=>({name:x[0],sets:[1,2].map(n=>({weight:document.querySelector('[data-ex="'+i+'"][data-set="'+n+'"]')?.value||'',reps:document.querySelector('[data-reps="'+i+'"][data-rep-set="'+n+'"]')?.value||''})).filter(z=>z.weight!==''||z.reps!=='')}));
   for(const e of exercises)for(const set of e.sets){
    if(set.weight!==''&&(!Number.isFinite(Number(set.weight))||Number(set.weight)<0||Number(set.weight)>2000)){toast('Check the weight entered for '+e.name+'.');return}
@@ -513,7 +527,7 @@ function v2RestoreBackup(){
   const b=JSON.parse(localStorage.getItem(V2_BACKUP_KEY)||'null');
   if(!b||!b.db||!Array.isArray(b.db.daily)||!Array.isArray(b.db.workouts)){toast('No usable automatic backup is available yet.');return}
   if(!confirm('Restore the previous automatic snapshot from '+new Date(b.savedAt).toLocaleString()+'? Current data will be replaced. Export first if you want to keep both.'))return;
-  db={...BASE,...b.db,profile:{...BASE.profile,...(b.db.profile||{})}};if(b.nutrition!==null)localStorage.setItem(nutritionKey(),b.nutrition);else localStorage.removeItem(nutritionKey());
+  db={...BASE,...b.db,profile:{...BASE.profile,...(b.db.profile||{})},daily:dedupeDailyRecords(b.db.daily),workouts:dedupeWorkoutRecords(b.db.workouts)};if(typeof b.nutrition==='string')localStorage.setItem(nutritionKey(),b.nutrition);else localStorage.removeItem(nutritionKey());
   for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))localStorage.removeItem(k)}
   Object.entries(b.extras||{}).forEach(([k,v])=>{if(k.startsWith('fitnessOS_posture_done_'))localStorage.setItem(k,v)});
   localStorage.setItem(KEY,JSON.stringify(db));render();renderNutrition();toast('Previous local snapshot restored.');
@@ -533,10 +547,10 @@ function v2ImportAll(e){
    const x=JSON.parse(reader.result),data=x.db||x;
    if(!Array.isArray(data.daily)||!Array.isArray(data.workouts))throw Error('Invalid');
    if(!confirm('Import this backup and replace the data currently on this device?'))return;
-   db={...BASE,...data};localStorage.setItem(KEY,JSON.stringify(db));
+   if(!data||!Array.isArray(data.daily)||!Array.isArray(data.workouts)||(data.profile!==undefined&&(!data.profile||typeof data.profile!=='object'||Array.isArray(data.profile))))throw Error('Invalid data');\n   if(typeof x.nutrition==='string'){const nutritionCheck=JSON.parse(x.nutrition);if(!nutritionCheck||typeof nutritionCheck!=='object'||Array.isArray(nutritionCheck))throw Error('Invalid nutrition')}\n   db={...BASE,...data,profile:{...BASE.profile,...(data.profile||{})},daily:dedupeDailyRecords(data.daily),workouts:dedupeWorkoutRecords(data.workouts)};localStorage.setItem(KEY,JSON.stringify(db));
    if(x.nutrition!==undefined&&x.nutrition!==null)localStorage.setItem(nutritionKey(),x.nutrition);
    if(x.preferences)localStorage.setItem(V2_PREF_KEY,x.preferences);
-   Object.entries(x.extras||{}).forEach(([k,v])=>{if(k.startsWith('fitnessOS_posture_done_'))localStorage.setItem(k,v)});
+   for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))localStorage.removeItem(k)}\n   Object.entries(x.extras||{}).forEach(([k,v])=>{if(k.startsWith('fitnessOS_posture_done_')&&typeof v==='string')localStorage.setItem(k,v)});
    render();renderNutrition();v2RenderBackup();toast('Complete backup restored.');
   }catch(err){toast('This backup file is not valid or could not be read.')}
   e.target.value='';
