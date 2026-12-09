@@ -54,11 +54,21 @@
   if(changed){s.xp+=earned;saveState()}
   return earned;
  }
+ function completedWeekReview(){
+  const end=new Date(weekStart()+'T12:00:00');end.setDate(end.getDate()-1);
+  const start=new Date(end);start.setDate(start.getDate()-6);
+  const from=iso(start),to=iso(end);
+  const records=db.daily.filter(x=>x.date>=from&&x.date<=to),days=records.filter(isCheckinRecord).length;
+  const workouts=db.workouts.filter(x=>x.date>=from&&x.date<=to&&['Upper A','Upper B','Upper C'].includes(x.type)).length;
+  const nutrition=getNutritionState();let meals=0;
+  Object.keys(nutrition).forEach(k=>{const m=k.match(/^m_(\d{4}-\d{2}-\d{2})_/);if(m&&m[1]>=from&&m[1]<=to&&nutrition[k]===true)meals++});
+  const adherence=Math.min(100,Math.round((Math.min(3,workouts)/3*40)+(Math.min(7,days)/7*30)+(Math.min(28,meals)/28*30)));
+  return {from,to,days,workouts,meals,adherence};
+ }
  function weeklyBonus(){
-  const s=state(),key=weekStart();
+  const s=state(),review=completedWeekReview(),key=review.from;
   if(s.weeklyClaims[key])return false;
-  const review=typeof v2WeeklyReview==='function'?v2WeeklyReview():null;
-  if(review&&review.adherence>=80){s.weeklyClaims[key]=true;s.xp+=100;saveState();return true}
+  if(review.adherence>=80){s.weeklyClaims[key]=true;s.xp+=100;saveState();return true}
   return false;
  }
  function stats(){
@@ -165,7 +175,7 @@
   root?.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>actionFor(b.dataset.action)));
   const statsRoot=$('ariseAttributes');if(statsRoot)statsRoot.innerHTML=stats().map(([name,value,desc])=>'<div class="arise-attribute"><div class="arise-attribute-top"><b>'+name+'</b><strong>'+value+'</strong></div><div class="arise-attribute-bar"><i style="width:'+value+'%"></i></div><small>'+safe(desc)+'</small></div>').join('');
   const achievementRoot=$('ariseAchievementList');if(achievementRoot)achievementRoot.innerHTML=achievements.all.map(a=>'<div class="arise-achievement '+(state().achievements.some(x=>x.id===a.id)?'unlocked':'')+'"><b>'+(state().achievements.some(x=>x.id===a.id)?'✦':'◇')+' '+safe(a.name)+'</b><small>'+safe(a.detail)+'</small></div>').join('');
-  const week=$('ariseWeeklyGate');if(week){const review=v2WeeklyReview();week.innerHTML='<b>'+review.adherence+'% WEEKLY CONSISTENCY</b><p>'+review.workouts+'/3 strength sessions · '+review.days+'/7 check-ins · '+review.meals+'/28 meals</p><small>'+(s.weeklyClaims[weekStart()]?'Weekly bonus claimed: +100 XP':'Reach 80% consistency to clear the weekly gate and earn +100 XP.')+'</small>'}
+  const week=$('ariseWeeklyGate');if(week){const review=completedWeekReview();week.innerHTML='<b>'+review.adherence+'% LAST COMPLETED WEEK</b><p>'+review.workouts+'/3 strength sessions · '+review.days+'/7 check-ins · '+review.meals+'/28 meals</p><small>'+(s.weeklyClaims[review.from]?'Weekly bonus claimed: +100 XP':'Reach 80% consistency to clear this week’s gate; reward is issued when the week closes.')+'</small>'}
   recoveryInsight();nutritionCoach();
   const notices=[];if(achievements.fresh.length)notices.push('Achievement unlocked · '+achievements.fresh.map(a=>a.name).join(', '));if(bonus)notices.push('Weekly gate cleared · +100 XP');else if(earned)notices.push('Quest complete · +'+earned+' XP');if(notices.length)toast(notices.join(' · '));
  }
@@ -250,5 +260,5 @@
  `;
  document.head.appendChild(style);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
- window.FitnessOSArise={rankForXP,questDefs,weekStart,streakCount,render};
+ window.FitnessOSArise={rankForXP,questDefs,weekStart,streakCount,completedWeekReview,render};
 })();
