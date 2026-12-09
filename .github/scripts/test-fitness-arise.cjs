@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const source = fs.readFileSync("fitness/enhancements.js", "utf8");
 const context = {
   window: {},
-  document: { readyState: "loading", addEventListener() {} },
+  document: { readyState: "loading", addEventListener() {}, createElement() { return {}; }, head: { appendChild() {} } },
   console,
   Date,
   Math,
