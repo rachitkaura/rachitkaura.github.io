@@ -9,7 +9,7 @@ Single-owner encrypted backup/sync for Fitness OS, which remains hosted on GitHu
 - Login issues a 12-hour bearer token held in memory by the app.
 - Fitness records are encrypted in the browser with AES-256-GCM. A separate encryption passphrase is used with PBKDF2-SHA-256 (310,000 iterations); it is never sent to the Worker.
 - D1 stores one encrypted snapshot, not readable fitness records.
-- Failed logins are rate-limited by IP. The API validates authorization, payload size and salt format.
+- Failed logins are rate-limited per client IP using a keyed pseudonymous identifier; raw IP addresses are not stored in D1. The API validates authorization, payload size and salt format.
 - Uploads use optimistic concurrency: a device can only replace the exact cloud version it last read. If another device uploads first, the stale upload is rejected with HTTP 409 and the app reloads the latest cloud version for review.
 - Local storage, manual export/import and offline use remain available.
 
