@@ -1,54 +1,56 @@
 # Fitness OS private sync (Cloudflare Workers + D1)
 
-This service provides single-owner authentication and encrypted backup/sync for the Fitness OS app hosted on GitHub Pages.
+Single-owner encrypted backup/sync for Fitness OS, which remains hosted on GitHub Pages.
 
 ## Security model
 
-- The Worker accepts requests only from the Fitness OS GitHub Pages origin and the listed Capacitor development origins.
-- A server login passphrase is configured as a Cloudflare Worker secret; it is never committed to GitHub or shipped in the app.
-- Login returns a 12-hour bearer token. The app keeps it in memory only.
-- Fitness records are encrypted in the browser with AES-256-GCM using a separate encryption passphrase via PBKDF2-SHA-256 (310,000 iterations). The encryption passphrase is never sent to the Worker; the Worker and D1 only receive ciphertext and a random salt.
-- D1 stores one encrypted snapshot. The app retains its existing local-first storage and manual export/import.
-- The API rejects other origins, limits failed login attempts per IP, validates payload size and salt format, and does not expose data without a valid token.
+- Only the Fitness OS GitHub Pages origin and Capacitor app origins are allowed by CORS.
+- A server login passphrase is stored as a Cloudflare Worker secret. It is not committed to GitHub or shipped in the app.
+- Login issues a 12-hour bearer token held in memory by the app.
+- Fitness records are encrypted in the browser with AES-256-GCM. A separate encryption passphrase is used with PBKDF2-SHA-256 (310,000 iterations); it is never sent to the Worker.
+- D1 stores one encrypted snapshot, not readable fitness records.
+- Failed logins are rate-limited by IP. The API validates authorization, payload size and salt format.
+- Local storage, manual export/import and offline use remain available.
 
-Use two different, unique passphrases of at least 20 characters: one server login passphrase and one local encryption passphrase. Do not reuse your GitHub password. The encryption passphrase is never transmitted to Cloudflare. If you lose it, encrypted cloud data cannot be recovered; retain periodic exported backups.
+Use two different, unique passphrases of at least 20 characters: one server login passphrase and one local encryption passphrase. Do not reuse your GitHub password. If you lose the encryption passphrase, the cloud backup cannot be decrypted. Keep periodic independent JSON exports.
 
-## One-time Cloudflare setup
+## One-time setup
 
-1. Create/sign in to a Cloudflare account: https://dash.cloudflare.com/
-2. Open **Workers & Pages** and create a D1 database named `fitness-os-db`.
-3. In the D1 console, run the SQL in `schema.sql`.
-4. Copy the database ID and replace `REPLACE_WITH_D1_DATABASE_ID` in `wrangler.toml`.
-5. Copy the D1 database ID into `database_id` in `wrangler.toml` (commit this non-secret ID to GitHub).
-6. Create a Cloudflare API token with **Workers Scripts: Edit**, **D1: Edit**, and account-level access to your Cloudflare account. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add:
-   - `CLOUDFLARE_API_TOKEN` — the API token (secret).
-   - `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare account ID (secret).
-7. Run **Actions → Deploy Fitness OS private sync → Run workflow** in GitHub. The workflow applies the D1 schema and deploys the Worker. Later changes under `fitness-sync/` deploy automatically.
-8. Set the two Worker secrets in Cloudflare **Workers & Pages → fitness-os-sync → Settings → Variables and Secrets**:
-   - `FITNESS_LOGIN_PASSWORD` — unique server login passphrase, at least 20 characters.
+1. Create/sign in to Cloudflare: https://dash.cloudflare.com/
+2. Under **Workers & Pages → D1 SQL Database**, create a database named `fitness-os-db`.
+3. Copy its database ID into `database_id` in `fitness-sync/wrangler.toml`, replacing `REPLACE_WITH_D1_DATABASE_ID`. This ID is configuration, not a secret; commit the change to GitHub.
+4. Create a Cloudflare API token with **Workers Scripts: Edit** and **D1: Edit** permissions scoped to your account.
+5. In GitHub, open this repository's **Settings → Secrets and variables → Actions** and add:
+   - `CLOUDFLARE_API_TOKEN` — the API token.
+   - `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare account ID.
+6. In GitHub, open **Actions → Deploy Fitness OS private sync → Run workflow**. The workflow applies `schema.sql` to D1 and deploys the Worker. Later commits under `fitness-sync/` deploy automatically.
+7. In Cloudflare, open **Workers & Pages → fitness-os-sync → Settings → Variables and Secrets** and add these as encrypted secrets:
+   - `FITNESS_LOGIN_PASSWORD` — a unique server login passphrase, at least 20 characters.
    - `SESSION_SECRET` — a separate random secret, at least 32 characters.
-9. Copy the deployed Worker URL (for example, `https://fitness-os-sync.<your-subdomain>.workers.dev`). Open Fitness OS and paste it into **Private cloud sync**.
+8. Copy the Worker URL, such as `https://fitness-os-sync.<your-subdomain>.workers.dev`.
+9. Open Fitness OS, go to **Private cloud sync**, enter the Worker URL and both passphrases, then choose **Unlock**.
 
-   - If using Wrangler locally: install Node.js and Wrangler, then run:
-     ```sh
-     npm install
-     npx wrangler d1 execute fitness-os-db --remote --file=./schema.sql
-     npx wrangler secret put FITNESS_LOGIN_PASSWORD
-     npx wrangler secret put SESSION_SECRET
-     npx wrangler deploy
-     ```
-   - Set `FITNESS_LOGIN_PASSWORD` to a unique server login passphrase of at least 20 characters.
-   - Set `SESSION_SECRET` to a separate random secret of at least 32 characters.
+## Optional local deployment
+
+From the `fitness-sync/` directory, with Node.js installed and the D1 ID configured:
+
+```sh
+npm install
+npx wrangler d1 execute fitness-os-db --remote --file=./schema.sql
+npx wrangler secret put FITNESS_LOGIN_PASSWORD
+npx wrangler secret put SESSION_SECRET
+npx wrangler deploy
+```
 
 ## App behavior
 
-- First device: unlock, then upload the existing local data to create the encrypted cloud snapshot.
-- Additional device: unlock, choose **Restore cloud copy** to download and decrypt the cloud snapshot.
-- Before replacing local data, export a local backup.
-- Subsequent syncs use explicit upload/download actions. This avoids silently overwriting one device with another. Automatic background conflict resolution is intentionally not enabled in this first version.
+- First device: unlock, then choose **Upload this device** to create the encrypted cloud snapshot from existing local records.
+- Additional device: unlock, then choose **Restore cloud copy**. The browser downloads and decrypts the snapshot locally.
+- Before restoring or replacing a cloud copy, export a local backup.
+- Upload/download are explicit in this initial release. Automatic background conflict resolution is intentionally not enabled, avoiding silent overwrites between devices.
 
 ## Important
 
 - This is a private personal sync endpoint, not a multi-user service.
-- Cloudflare free-tier limits and policies can change. D1 and Workers have separate quotas.
-- Keep an independent JSON export periodically. The cloud snapshot is not a substitute for a second backup.
+- Cloudflare free-tier quotas and policies can change.
+- Keep an independent JSON export periodically; the cloud snapshot is not a substitute for a second backup.
