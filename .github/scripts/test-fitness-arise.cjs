@@ -23,6 +23,15 @@ assert.equal(api.rankForXP(3500)[0], "B", "B rank unlocks at 3,500 XP");
 assert.equal(api.rankForXP(7000)[0], "A", "A rank unlocks at 7,000 XP");
 assert.equal(api.rankForXP(12000)[0], "S", "S rank unlocks at 12,000 XP");
 
+const claims = {
+  "2026-12-09": { checkin: true },
+  "2026-12-08": { food: 2 },
+  "2026-12-07": { move: true },
+  "2026-12-05": { checkin: true }
+};
+assert.equal(api.streakCount("2026-12-09", claims), 3, "streak counts consecutive days with completed quests");
+
+
 const quests = api.questDefs({
   checkin: true, workout: false, movement: false, meals: 2,
   posture: false, day: 1
