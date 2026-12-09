@@ -196,6 +196,7 @@
     const reps=$('exerciseList')?.querySelector('[data-reps="'+i+'"][data-rep-set="'+(j+1)+'"]');
     if(weight&&set&&typeof set==='object')weight.value=set.weight??'';
     if(reps&&set&&typeof set==='object')reps.value=set.reps??'';
+    const rir=$('exerciseList')?.querySelector('[data-rir="'+i+'"][data-rir-set="'+(j+1)+'"]');if(rir&&set&&typeof set==='object')rir.value=set.rir??'';
    });
   });
   const root=$('v2Progression');
