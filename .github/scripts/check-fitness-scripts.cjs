@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const html = fs.readFileSync("fitness/index.html", "utf8");
-const blocks = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+const blocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 if (!blocks.length) {
   console.error("No inline JavaScript blocks found in fitness/index.html");
   process.exit(1);
