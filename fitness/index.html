@@ -224,7 +224,29 @@ textarea{resize:vertical}
 const KEY='fitnessOS_v1';
 const BASE={profile:{startWeight:235,startWaist:43,target:180,calories:2300,protein:180},daily:[],workouts:[]};
 let db=load();
-function load(){try{return {...BASE,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return structuredClone(BASE)}}
+function workoutRecordScore(w){
+ let score=0;
+ if(w&&Array.isArray(w.exercises))for(const e of w.exercises){
+  score+=2;
+  if(e&&Array.isArray(e.sets))for(const z of e.sets){
+   if(z&&typeof z==='object'){if(z.weight!==''&&z.weight!=null)score++;if(z.reps!==''&&z.reps!=null)score++}
+   else if(z!==''&&z!=null)score++;
+  }
+  if(e&&e.reps!==''&&e.reps!=null)score++;
+ }
+ if(w&&typeof w.notes==='string'&&w.notes.trim())score+=2;
+ return score;
+}
+function dedupeWorkoutRecords(records){
+ const byKey=new Map();
+ (Array.isArray(records)?records:[]).forEach((w,index)=>{
+  if(!w||typeof w!=='object'||!w.date||!w.type)return;
+  const key=String(w.date)+'|'+String(w.type),prior=byKey.get(key);
+  if(!prior||workoutRecordScore(w)>=workoutRecordScore(prior.record))byKey.set(key,{record:w,index});
+ });
+ return [...byKey.values()].sort((a,b)=>String(b.record.date).localeCompare(String(a.record.date))||b.index-a.index).map(x=>x.record);
+}
+function load(){try{const data={...BASE,...JSON.parse(localStorage.getItem(KEY)||'{}')};data.workouts=dedupeWorkoutRecords(data.workouts);return data}catch(e){return structuredClone(BASE)}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
 function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 document.getElementById('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
@@ -297,7 +319,7 @@ function saveWorkout(){
   let exercises=(templates[type]||[]).map((x,i)=>({name:x[0],sets:[1,2].map(n=>({weight:document.querySelector('[data-ex="'+i+'"][data-set="'+n+'"]')?.value||'',reps:document.querySelector('[data-reps="'+i+'"][data-rep-set="'+n+'"]')?.value||''}))}));
   let notes=document.getElementById('workoutNotes').value;
   if(!exercises.length&&!notes.trim()){toast('Add session notes before saving this session.');return}
-  const seen=new Map();db.workouts.forEach(x=>seen.set(x.date+'|'+x.type,x));db.workouts=[...seen.values()];
+  db.workouts=dedupeWorkoutRecords(db.workouts);
   let ix=db.workouts.findIndex(x=>x.date===date&&x.type===type);
   if(ix>=0){db.workouts[ix]={...db.workouts[ix],date,type,exercises,notes};toast('Updated '+type+' for '+date+'.')}
   else{db.workouts.unshift({date,type,exercises,notes});toast('Workout saved. Nice work.')}
@@ -518,7 +540,7 @@ function v2DeleteWorkout(index){
 }
 function v2RenderWorkoutHistory(){
  const root=document.getElementById('v2WorkoutHistory');if(!root)return;
- const items=[...db.workouts].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12);
+ const items=dedupeWorkoutRecords(db.workouts).slice(0,12);
  root.innerHTML=items.length?items.map(w=>{
   const ix=db.workouts.indexOf(w),sets=(w.exercises||[]).reduce((n,e)=>n+(e.sets||[]).length,0);
   return '<div class="v2-history-row"><div><b>'+w.type+'</b><div class="v2-muted">'+w.date+' · '+(w.exercises||[]).length+' exercises · '+sets+' sets</div></div><div class="v2-actions"><button class="btn secondary" onclick="v2LoadWorkout('+ix+')">Edit</button><button class="btn danger" onclick="v2DeleteWorkout('+ix+')">Delete</button></div></div>';
