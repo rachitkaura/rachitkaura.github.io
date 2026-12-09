@@ -782,8 +782,8 @@ function v2RenderProgression(){
  const rows=(prev.exercises||[]).map(e=>{
   const sets=Array.isArray(e.sets)?e.sets:[];
   const summary=sets.map(z=>typeof z==='object'?((z.weight||'—')+' lb × '+(z.reps||'—')):z+' lb').join(' · ');
-  const planned=(templates[type]||[]).find(x=>x[0]===e.name),rangeMatch=String(planned?.[2]||'12').match(/(\d+)\s*$/),targetReps=Number(rangeMatch?.[1]||12),top=sets.length&&sets.every(z=>typeof z==='object'&&Number(z.reps)>=targetReps&&Number(z.weight)>0);
-  return '<div class="v2-history-row"><div><b>'+escapeHTML(e.name)+'</b><div class="v2-muted">Last: '+escapeHTML(summary||'not recorded')+'</div></div><span class="v2-chip">'+(top?'Consider small increase':'Repeat and build reps')+'</span></div>';
+  const planned=(templates[type]||[]).find(x=>x[0]===e.name),rangeMatch=String(planned?.[2]||'12').match(/(\d+)\s*$/),targetReps=Number(rangeMatch?.[1]||12),reached=sets.length&&sets.every(z=>typeof z==='object'&&Number(z.reps)>=targetReps&&Number(z.weight)>0),top=reached&&sets.every(z=>Number(z.rir)>=2),guidance=top?'Small increase may be appropriate':reached?'Record RIR before increasing':'Repeat and build reps';
+  return '<div class="v2-history-row"><div><b>'+escapeHTML(e.name)+'</b><div class="v2-muted">Last: '+escapeHTML(summary||'not recorded')+'</div></div><span class="v2-chip">'+guidance+'</span></div>';
  }).join('');
  root.innerHTML='<div class="v2-muted">Previous '+escapeHTML(type)+' · '+escapeHTML(prev.date)+'. Use this as a reference, not an automatic command to increase load. Increase only when all sets reach the top of the rep range with good technique and about 2–3 reps still in reserve.</div><div class="v2-history">'+rows+'</div>';
 }
