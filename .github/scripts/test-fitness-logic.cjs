@@ -42,6 +42,12 @@ assert.deepEqual(JSON.parse(JSON.stringify(dailyMerged[0])), {
 }, "duplicate daily records merge nonblank measurements without losing fields");
 assert.equal(dailyMerged[1].weight, 229, "daily records remain sorted chronologically");
 
+const weeklyRegexSource = html.match(/k\\.match\\((\\/\\^m_.*?\\/)\\)/);
+assert.ok(weeklyRegexSource, "weekly review extracts meal dates from nutrition keys");
+const weeklyMealDateRegex = new Function("return " + weeklyRegexSource[1])();
+assert.equal("m_2026-12-09_0_0".match(weeklyMealDateRegex)[1], "2026-12-09", "weekly adherence recognizes saved meal ticks");
+
+
 
 // Exercise the real timer implementation with a deterministic clock and DOM stubs.
 const timerStart = html.indexOf("/* Reliable rest timer:");
