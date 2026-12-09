@@ -118,7 +118,7 @@ textarea{resize:vertical}
 .grocery-item{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);padding:5px 0}
 .grocery-item input{width:auto;min-height:auto;margin-top:2px}
 @media(max-width:600px){.nutrition-meals,.grocery-grid{grid-template-columns:1fr}}
-.nutrition-live{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.nutrition-live .live-cell{background:#0b1524;border:1px solid #2a3b53;border-radius:11px;padding:10px}.nutrition-live b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.nutrition-live small{color:var(--muted);font-size:10px}.live-progress{height:5px;background:#26364d;border-radius:99px;margin-top:7px;overflow:hidden}.live-progress i{display:block;height:100%;background:#55d6a0;width:0}@media(max-width:520px){.nutrition-live{grid-template-columns:repeat(2,minmax(0,1fr))}}.brand-note{display:block;color:#a9c7ff;font-size:11px;line-height:1.45;margin-top:3px}.grocery-item span{min-width:0}.metric#restClock{font-variant-numeric:tabular-nums}.barcol{min-width:14px}#todayPriorities .card{padding:12px}#todayPriorities b{font-size:14px}#adherenceScore{font-size:20px;color:var(--green)}@media(max-width:760px){#todayPriorities .span3{grid-column:span 6}}
+.nutrition-live{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.nutrition-live .live-cell{background:#0b1524;border:1px solid #2a3b53;border-radius:11px;padding:10px}.nutrition-live b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.nutrition-live small{color:var(--muted);font-size:10px}.live-progress{height:5px;background:#26364d;border-radius:99px;margin-top:7px;overflow:hidden}.live-progress i{display:block;height:100%;background:#55d6a0;width:0}@media(max-width:520px){.nutrition-live{grid-template-columns:repeat(2,minmax(0,1fr))}}.brand-note{display:block;color:#a9c7ff;font-size:11px;line-height:1.45;margin-top:3px}.grocery-item span{min-width:0}.metric#restClock{font-variant-numeric:tabular-nums}.barcol{min-width:14px}#todayPriorities .card{padding:12px}.today-priority{display:grid;gap:7px;min-width:0}#todayPriorities b{font-size:14px}#adherenceScore{font-size:20px;color:var(--green)}@media(max-width:760px){#todayPriorities .span3{grid-column:span 6}}
 /* Posture & desk-reset module */
 .posture-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .posture-item{background:#0b1524;border:1px solid var(--line);border-radius:11px;padding:12px}
@@ -605,7 +605,7 @@ function v2WeeklyReview(){
  const mealState=getNutritionState();let meals=0;Object.keys(mealState).forEach(k=>{const m=k.match(/^m_(\d{4}-\d{2}-\d{2})_/);if(m&&m[1]>=from&&m[1]<=today()&&mealState[k]===true)meals++});
  const protein=avg('protein'),sleep=avg('sleep'),weight=avg('weight'),rhr=avg('rhr');
  const adherence=Math.min(100,Math.round((Math.min(3,wk.length)/3*40)+(Math.min(7,days.length)/7*30)+(Math.min(28,meals)/28*30)));
- return {from,days:days.length,workouts:wk.length,protein,sleep,weight,rhr,adherence};
+ return {from,days:days.length,workouts:wk.length,meals,protein,sleep,weight,rhr,adherence};
 }
 function v2RenderDashboard(){
  const root=document.getElementById('v2WeeklyReview');if(!root)return;
