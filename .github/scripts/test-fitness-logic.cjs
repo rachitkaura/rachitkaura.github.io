@@ -49,6 +49,15 @@ const weeklyRegexLiteral = html.slice(html.indexOf("(", weeklyMatchStart) + 1, w
 const weeklyMealDateRegex = new Function("return " + weeklyRegexLiteral)();
 assert.equal("m_2026-12-09_0_0".match(weeklyMealDateRegex)[1], "2026-12-09", "weekly adherence recognizes saved meal ticks");
 
+const dateStart = html.indexOf("function validISODate(");
+const dateEnd = html.indexOf("function latest(", dateStart);
+assert.ok(dateStart >= 0 && dateEnd > dateStart, "date validation helper exists");
+const validISODate = new Function(html.slice(dateStart, dateEnd) + "; return validISODate;")();
+assert.equal(validISODate("2026-12-09"), true, "valid ISO dates are accepted");
+assert.equal(validISODate("2024-02-29"), true, "valid leap days are accepted");
+assert.equal(validISODate("2026-02-31"), false, "impossible calendar dates are rejected");
+
+
 
 
 // Exercise the real timer implementation with a deterministic clock and DOM stubs.
