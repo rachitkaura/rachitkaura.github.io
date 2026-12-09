@@ -52,7 +52,8 @@ for (const feature of [
   "function recoveryInsight()",
   "function adaptSchedule()",
   "function prefillLastSession()",
-  "function weeklyBonus()"
+  "function weeklyBonus()",
+  "function addMealSwapGuides()"
 ]) assert.ok(source.includes(feature), "ARISE feature is present: " + feature);
 console.log("PASS achievements, meal guidance, recovery and adaptive scheduling hooks");
 
