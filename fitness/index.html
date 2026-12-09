@@ -146,7 +146,7 @@ textarea{resize:vertical}
 <section id="nutrition" class="view hidden">
  <div class="nutrition-hero">
   <div class="row"><div><div class="meal-type">YOUR WEEKLY FOOD PLAYBOOK</div><h2>Eat like takeout. Track like an athlete.</h2><p>7 days · 28 meal blocks · fast recipes · GTA-friendly ingredients.</p></div><span class="pill">15–20 MIN</span></div>
-  <div class="nutrition-kpis"><div class="nutrition-kpi"><b>2,150–2,300</b><small>Daily kcal target</small></div><div class="nutrition-kpi"><b>180 g+</b><small>Daily protein aim</small></div><div class="nutrition-kpi"><b>25–38 g</b><small>Daily fibre aim</small></div><div class="nutrition-kpi"><b>$125–150</b><small>Weekly CAD budget*</small></div></div>
+  <div class="nutrition-kpis"><div class="nutrition-kpi"><b>2,100–2,300</b><small>Daily kcal target</small></div><div class="nutrition-kpi"><b>180 g+</b><small>Daily protein aim</small></div><div class="nutrition-kpi"><b>25–38 g</b><small>Daily fibre aim</small></div><div class="nutrition-kpi"><b>$125–150</b><small>Weekly CAD budget*</small></div></div>
   <div class="row" style="margin-top:14px"><small id="nutritionDoneCount">0 / 28 meal blocks completed</small><small>Weekly completion</small></div><div class="week-progress"><i id="nutritionWeekProgress"></i></div><div class="nutrition-toolbar" style="margin-top:15px"><h3>Live daily macro tracker</h3><small id="nutritionLogDate">This week's plan</small></div><div class="nutrition-live" id="nutritionLiveMacros"><div class="live-cell"><b id="liveKcal">0 kcal</b><small>of 2,300 kcal</small><div class="live-progress"><i id="liveKcalBar"></i></div></div><div class="live-cell"><b id="liveProtein">0 g</b><small>of 180 g protein</small><div class="live-progress"><i id="liveProteinBar"></i></div></div><div class="live-cell"><b id="liveCarbs">0 g</b><small>Carbohydrates</small></div><div class="live-cell"><b id="liveFat">0 g</b><small>Fat</small></div></div><p class="note">Mark a meal as eaten and its estimated macros are added to that calendar day's Daily check-in automatically. Uncheck it to subtract them. Manual entries in Daily check-in remain editable.</p>
  </div>
  <div class="nutrition-toolbar"><h3>Your 7-day menu</h3><button class="btn secondary" onclick="resetMeals()">Reset meal ticks</button></div>
@@ -160,7 +160,7 @@ textarea{resize:vertical}
  </div>
  <div class="card span12" style="margin-top:16px">
   <div class="section-title">Micronutrient coverage & sensible supplements</div>
-  <p class="note">Food-first coverage: dairy for calcium; fruit and peppers for vitamin C; spinach and broccoli for folate, vitamin K and carotenoids; beans, oats and potatoes for fibre and potassium; eggs and fish for choline, B12 and omega-3s. This menu does not guarantee every micronutrient target.</p>
+  <p class="note">Food-first coverage: two green kiwis daily for vitamin C, fibre and potassium; 10 g pumpkin seeds daily for magnesium, zinc and vitamin E; spinach and broccoli for folate, vitamin K and carotenoids; beans, oats and potatoes for fibre and potassium; eggs and two weekly salmon meals for B12, choline and omega-3s. Vitamin D remains a confirmed gap to correct with your clinician.</p>
   <table class="table"><tr><th>Supplement</th><th>Only consider if</th></tr><tr><td>Vitamin D3</td><td>Low sun exposure or low blood level; discuss a suitable dose with your clinician.</td></tr><tr><td>Omega-3</td><td>You rarely eat oily fish; consider a product providing 500–1,000 mg combined EPA + DHA/day.</td></tr><tr><td>Psyllium</td><td>Food fibre remains low; start around 5 g/day with plenty of water.</td></tr></table>
   <p class="note">For BP support, prioritize lower-sodium versions of sauces, canned foods and packaged snacks; rinse canned beans. Avoid stimulant fat burners and high-stimulant pre-workouts. With Vyvanse and elevated BP readings, review persistent readings around 140/90 or higher with your prescriber. Do not add potassium supplements or potassium salt substitutes without medical advice.</p>
  </div>
@@ -213,15 +213,19 @@ function clearDailyForm(){
  document.getElementById('dEnergy').value='';
 }
 function saveDaily(){
- let v=id=>document.getElementById(id).value;
- let date=v('dDate')||today();
- let entry={date,weight:num(v('dWeight')),waist:num(v('dWaist')),sleep:num(v('dSleep')),rhr:num(v('dRhr')),sys:num(v('dSys')),dia:num(v('dDia')),hip:num(v('dHip')),energy:v('dEnergy'),notes:v('dNotes'),calories:num(v('dCalories')),protein:num(v('dProtein')),carbs:num(v('dCarbs')),fat:num(v('dFat')),water:num(v('dWater')),steps:num(v('dSteps'))};
- if(entry.weight!==null&&(entry.weight<80||entry.weight>600)){toast('Check the weight value before saving.');return}
- if(entry.hip!==null&&(entry.hip<0||entry.hip>10)){toast('Hip discomfort must be between 0 and 10.');return}
- if(entry.sys!==null&&entry.dia===null||entry.sys===null&&entry.dia!==null){toast('Enter both blood-pressure numbers, or leave both blank.');return}
- let ix=db.daily.findIndex(x=>x.date===date);
- if(ix>=0){db.daily[ix]=entry;toast('Updated check-in for '+date+'.')}else{db.daily.push(entry);toast('Check-in saved for '+date+'.')}
- db.daily.sort((a,b)=>a.date.localeCompare(b.date));persist();
+ if(saveDaily._busy)return;saveDaily._busy=true;
+ try{
+  let v=id=>document.getElementById(id).value,date=v('dDate')||today();
+  let entry={date,weight:num(v('dWeight')),waist:num(v('dWaist')),sleep:num(v('dSleep')),rhr:num(v('dRhr')),sys:num(v('dSys')),dia:num(v('dDia')),hip:num(v('dHip')),energy:v('dEnergy'),notes:v('dNotes'),calories:num(v('dCalories')),protein:num(v('dProtein')),carbs:num(v('dCarbs')),fat:num(v('dFat')),water:num(v('dWater')),steps:num(v('dSteps'))};
+  if(entry.weight!==null&&(entry.weight<80||entry.weight>600)){toast('Check the weight value before saving.');return}
+  if(entry.hip!==null&&(entry.hip<0||entry.hip>10)){toast('Hip discomfort must be between 0 and 10.');return}
+  if((entry.sys!==null&&entry.dia===null)||(entry.sys===null&&entry.dia!==null)){toast('Enter both blood-pressure numbers, or leave both blank.');return}
+  const byDate=new Map();db.daily.forEach(x=>byDate.set(x.date,x));db.daily=[...byDate.values()];
+  let ix=db.daily.findIndex(x=>x.date===date);
+  if(ix>=0){db.daily[ix]={...db.daily[ix],...entry};toast('Updated check-in for '+date+'.')}
+  else{db.daily.push(entry);toast('Check-in saved for '+date+'.')}
+  db.daily.sort((a,b)=>a.date.localeCompare(b.date));persist();
+ }finally{saveDaily._busy=false}
 }
 function loadTemplate(){
  let t=document.getElementById('workoutType').value,items=templates[t]||[],root=document.getElementById('exerciseList');
@@ -230,11 +234,18 @@ function loadTemplate(){
  document.getElementById('exerciseCount').textContent=items.length+' exercises';
 }
 function saveWorkout(){
- let type=document.getElementById('workoutType').value,date=document.getElementById('workoutDate').value||today();
- let exercises=(templates[type]||[]).map((x,i)=>({name:x[0],sets:[1,2].map(n=>({weight:document.querySelector('[data-ex="'+i+'"][data-set="'+n+'"]')?.value||'',reps:document.querySelector('[data-reps="'+i+'"][data-rep-set="'+n+'"]')?.value||''}))}));
- if(!exercises.length&&!document.getElementById('workoutNotes').value.trim()){toast('Add session notes before saving this session.');return}
- db.workouts.unshift({date,type,exercises,notes:document.getElementById('workoutNotes').value});
- persist();toast('Workout saved. Nice work.');
+ if(saveWorkout._busy)return;saveWorkout._busy=true;
+ try{
+  let type=document.getElementById('workoutType').value,date=document.getElementById('workoutDate').value||today();
+  let exercises=(templates[type]||[]).map((x,i)=>({name:x[0],sets:[1,2].map(n=>({weight:document.querySelector('[data-ex="'+i+'"][data-set="'+n+'"]')?.value||'',reps:document.querySelector('[data-reps="'+i+'"][data-rep-set="'+n+'"]')?.value||''}))}));
+  let notes=document.getElementById('workoutNotes').value;
+  if(!exercises.length&&!notes.trim()){toast('Add session notes before saving this session.');return}
+  const seen=new Map();db.workouts.forEach(x=>seen.set(x.date+'|'+x.type,x));db.workouts=[...seen.values()];
+  let ix=db.workouts.findIndex(x=>x.date===date&&x.type===type);
+  if(ix>=0){db.workouts[ix]={...db.workouts[ix],date,type,exercises,notes};toast('Updated '+type+' for '+date+'.')}
+  else{db.workouts.unshift({date,type,exercises,notes});toast('Workout saved. Nice work.')}
+  persist();
+ }finally{saveWorkout._busy=false}
 }
 const oldGenerateSummary=generateSummary;
 generateSummary=function(){
@@ -248,33 +259,33 @@ document.addEventListener('DOMContentLoaded',()=>{});
 
 <script>
 const nutritionPlan=[
-{day:'Monday',meals:[['Meal 1 · Double chicken cheeseburger','2 chicken patties (150 g total), whole-wheat bun, cheese, lettuce, tomato, fries.',690,48,65,25],['Meal 2 · Buffalo chicken wrap','150 g chicken, tortilla, Greek-yogurt ranch, lettuce, black beans.',650,62,63,15],['Snack 1 · Berry protein yogurt parfait','250 g 0% Greek yogurt, whey, berries.',330,48,27,3],['Snack 2 · Peanut-butter banana overnight oats','40 g oats, 150 ml milk, banana, peanut butter, cinnamon.',500,23,68,16]]},
-{day:'Tuesday',meals:[['Meal 1 · Chicken tikka naan pizza','Naan, chicken, passata, mozzarella, peppers and onions.',720,60,75,20],['Meal 2 · Chicken Caesar wrap','Chicken, tortilla, Greek-yogurt Caesar dressing, lettuce.',590,58,50,15],['Snack 1 · Banana protein yogurt','Greek yogurt, whey and banana.',370,48,40,3],['Snack 2 · Pineapple protein yogurt crunch bowl','Greek yogurt, a little whey, pineapple chunks and crunchy granola.',350,36,43,5]]},
-{day:'Wednesday',meals:[['Meal 1 · Crispy chicken tacos','Tortillas, chicken, cheese, salsa, lettuce and avocado.',700,55,66,24],['Meal 2 · Chicken burrito bowl','Chicken, rice, black beans, peppers, salsa and Greek yogurt.',690,62,82,10],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey and berries.',330,48,27,3],['Snack 2 · Egg & cheddar breakfast muffin','2 eggs, whole-wheat English muffin and cheddar.',420,24,34,19]]},
-{day:'Thursday',meals:[['Meal 1 · Korean chicken rice bowl','Chicken, rice, broccoli, soy, honey and garlic.',710,62,78,12],['Meal 2 · Tuna sushi bowl','Tuna, rice, edamame, cucumber, Greek yogurt and sriracha.',610,48,69,13],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey and berries.',330,48,27,3],['Snack 2 · Pineapple protein yogurt crunch bowl','Greek yogurt, a little whey, pineapple chunks and crunchy granola.',350,36,43,5]]},
-{day:'Friday',meals:[['Meal 1 · Chicken tenders & mac','Chicken tenders, macaroni, cheddar and broccoli.',760,58,78,22],['Meal 2 · Loaded chicken potato','Chicken, potato, Greek yogurt, cheese and green onion.',620,64,55,14],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey and berries.',330,48,27,3],['Snack 2 · Chicken & cheese quesadilla','Chicken, small tortilla, cheddar and salsa dip.',360,30,29,13]]},
-{day:'Saturday',meals:[['Meal 1 · Chicken shawarma pita','Chicken shawarma, pita, garlic-yogurt sauce, lettuce, tomato and cucumber.',720,65,68,18],['Meal 2 · Loaded chicken nachos','Chicken, tortilla chips, black beans, cheese, salsa and lettuce.',690,60,66,20],['Snack 1 · Banana protein yogurt','Greek yogurt, whey and banana.',370,48,40,3],['Snack 2 · Turkey & cheddar snack plate','Turkey slices, cheddar, whole-grain crackers and grapes.',360,32,36,10]]},
-{day:'Sunday',meals:[['Meal 1 · Salmon burger & sweet potato fries','Salmon, whole-wheat bun, yogurt sauce, lettuce and sweet potato fries.',690,42,65,25],['Meal 2 · Chicken pesto pasta','Chicken, pasta, pesto, spinach and parmesan.',700,62,68,19],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey and berries.',330,48,27,3],['Snack 2 · Banana peanut-butter protein smoothie','Milk, whey, banana, peanut butter and ice.',390,37,42,9]]}
+{day:'Monday',meals:[['Meal 1 · Double chicken cheeseburger','2 chicken patties (150 g total), whole-wheat bun, cheese, lettuce, tomato, fries.',690,48,65,25],['Meal 2 · Buffalo chicken wrap','150 g chicken, tortilla, Greek-yogurt ranch, lettuce, 30 g baby spinach and black beans.',650,62,63,15],['Snack 1 · Berry protein yogurt parfait','250 g 0% Greek yogurt, whey, berries and 10 g pumpkin seeds.',386,51,29,8],['Snack 2 · Peanut-butter banana overnight oats','30 g oats, 150 ml milk, banana, peanut butter, cinnamon, plus 2 medium green kiwis.',552,25,83,16]]},
+{day:'Tuesday',meals:[['Meal 1 · Chicken tikka naan pizza','Naan, chicken, passata, mozzarella, peppers and onions.',720,60,75,20],['Meal 2 · Chicken Caesar wrap','Chicken, tortilla, Greek-yogurt Caesar dressing, lettuce and 30 g baby spinach.',590,58,50,15],['Snack 1 · Banana protein yogurt','Greek yogurt, whey, banana and 10 g pumpkin seeds.',426,51,42,8],['Snack 2 · Pineapple protein yogurt crunch bowl','Greek yogurt, a little whey, pineapple chunks and crunchy granola, plus 2 medium green kiwis.',440,38,65,6]]},
+{day:'Wednesday',meals:[['Meal 1 · Crispy chicken tacos','Tortillas, chicken, cheese, salsa, lettuce and avocado.',700,55,66,24],['Meal 2 · Chicken burrito bowl','Chicken, rice, black beans, peppers, salsa and Greek yogurt.',690,62,82,10],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey, berries and 10 g pumpkin seeds.',386,51,29,8],['Snack 2 · Egg & cheddar breakfast muffin','2 eggs, whole-wheat English muffin and cheddar, plus 2 medium green kiwis.',510,26,56,20]]},
+{day:'Thursday',meals:[['Meal 1 · Korean chicken rice bowl','Chicken, rice, 150 g broccoli, soy, honey and garlic.',710,62,78,12],['Meal 2 · Salmon sushi bowl','120 g salmon, rice, edamame, cucumber, Greek yogurt and sriracha.',660,46,69,20],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey, berries and 10 g pumpkin seeds.',386,51,29,8],['Snack 2 · Pineapple protein yogurt crunch bowl','Greek yogurt, a little whey, pineapple chunks and crunchy granola, plus 2 medium green kiwis.',440,38,65,6]]},
+{day:'Friday',meals:[['Meal 1 · Chicken tenders & mac','Chicken tenders, macaroni, cheddar and 150 g broccoli.',760,58,78,22],['Meal 2 · Loaded chicken potato','Chicken, potato, Greek yogurt, cheese and green onion.',620,64,55,14],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey, berries and 10 g pumpkin seeds.',386,51,29,8],['Snack 2 · Chicken & cheese quesadilla','Chicken, small tortilla, cheddar and salsa dip, plus 2 medium green kiwis.',450,32,51,14]]},
+{day:'Saturday',meals:[['Meal 1 · Chicken shawarma pita','Chicken shawarma, pita, garlic-yogurt sauce, lettuce, 30 g baby spinach, tomato and cucumber.',720,65,68,18],['Meal 2 · Loaded chicken nachos','Chicken, tortilla chips, black beans, cheese, salsa and lettuce.',690,60,66,20],['Snack 1 · Banana protein yogurt','Greek yogurt, whey, banana and 10 g pumpkin seeds.',426,51,42,8],['Snack 2 · Turkey & cheddar snack plate','Turkey slices, cheddar, whole-grain crackers and grapes, plus 2 medium green kiwis.',450,34,58,11]]},
+{day:'Sunday',meals:[['Meal 1 · Salmon burger & sweet potato fries','Salmon, whole-wheat bun, yogurt sauce, lettuce and sweet potato fries.',690,42,65,25],['Meal 2 · Chicken pesto pasta','Chicken, pasta, pesto, spinach and parmesan.',700,62,68,19],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey, berries and 10 g pumpkin seeds.',386,51,29,8],['Snack 2 · Banana peanut-butter protein smoothie','Milk, whey, banana, peanut butter and ice, plus 2 medium green kiwis on the side.',480,39,64,10]]}
 ];
 const groceries=[
-['Protein','Chicken breast','1.8–2 kg','Maple Leaf Prime, Lilydale or store brand'],['Protein','Frozen salmon','~150 g','High Liner or President’s Choice'],['Protein','Canned tuna','2 cans','Clover Leaf or Gold Seal'],['Protein','Sliced turkey breast','1 pack','Maple Leaf Natural Selections or Lilydale'],['Protein','Eggs','12','Burnbrae Farms or Gray Ridge'],
+['Protein','Chicken breast','1.8–2 kg','Maple Leaf Prime, Lilydale or store brand'],['Protein','Frozen salmon','~300 g (2 meals)','High Liner or President’s Choice'],['Protein','Canned tuna','2 cans','Clover Leaf or Gold Seal'],['Protein','Sliced turkey breast','1 pack','Maple Leaf Natural Selections or Lilydale'],['Protein','Eggs','12','Burnbrae Farms or Gray Ridge'],
 ['Dairy','Plain 0% Greek yogurt','2 kg','Oikos Plain 0%, PC Plain Greek or Astro'],['Dairy','Milk 1%','1 L','Neilson or Natrel'],['Dairy','Mozzarella, cheddar, parmesan','~350 g','Saputo; Armstrong or Black Diamond; Tre Stelle'],
 ['Carbs','Whole-wheat burger buns','1 pack','Dempster’s or Villaggio'],['Carbs','Tortillas','1 pack','Dempster’s or PC'],['Carbs','Naan','1–2','Stonefire'],['Carbs','Whole-wheat English muffins','1 pack','Dempster’s or PC'],['Carbs','Whole-grain crackers','1 box','Triscuit or Breton'],['Carbs','Rice','1 kg','Tilda basmati or Ben’s Original'],['Carbs','Pasta / macaroni','500 g','Catelli Smart or Barilla'],['Carbs','Potatoes and sweet potatoes','~1.5 kg','Fresh produce'],
-['Fruit','Bananas','5–6','Fresh produce'],['Fruit','Pineapple chunks, grapes, apples','1 tub, 1 bunch, 1–2 apples','PC pineapple in juice or fresh'],['Pantry','Granola','1 small bag','Nature’s Path or PC Blue Menu'],['Fruit','Frozen berries','600 g','PC Blue Menu or Compliments'],
-['Vegetables','Frozen broccoli','1 kg','Green Giant or PC'],['Vegetables','Spinach','1 small bag','Earthbound Farm or store brand'],['Vegetables','Lettuce, peppers, cucumber, tomatoes','1 each / 2 peppers','Fresh produce'],
-['Pantry','Black beans','2 cans','Unico or PC Blue Menu no-salt-added'],['Pantry','Tortilla chips','1 small bag','Que Pasa or Tostitos Simply'],['Pantry','Rolled oats','500 g','Quaker or PC'],['Pantry','Peanut butter','1 jar','Kraft All Natural or PC natural'],['Pantry','Passata, salsa, soy sauce','1 each','Mutti; Herdez or PC; Kikkoman less-sodium'],['Pantry','Pesto, honey, garlic, shawarma/tikka seasoning','small quantities','Classico or PC pesto; Club House seasonings'],['Pantry','Whey protein','7 servings','Leanfit or Revolution Nutrition; use existing tub']
+['Fruit','Bananas','5–6','Fresh produce'],['Fruit','Green kiwis','14 medium','Fresh produce'],['Fruit','Pineapple chunks, grapes, apples','1 tub, 1 bunch, 1–2 apples','PC pineapple in juice or fresh'],['Pantry','Granola','1 small bag','Nature’s Path or PC Blue Menu'],['Fruit','Frozen berries','600 g','PC Blue Menu or Compliments'],
+['Vegetables','Frozen broccoli','1 kg','Green Giant or PC'],['Vegetables','Baby spinach','300–350 g','Earthbound Farm or store brand'],['Vegetables','Lettuce, peppers, cucumber, tomatoes','1 each / 2 peppers','Fresh produce'],
+['Pantry','Black beans','2 cans','Unico or PC Blue Menu no-salt-added'],['Pantry','Tortilla chips','1 small bag','Que Pasa or Tostitos Simply'],['Pantry','Rolled oats','500 g','Quaker or PC'],['Pantry','Pumpkin seeds','70 g','PC or store brand'],['Pantry','Peanut butter','1 jar','Kraft All Natural or PC natural'],['Pantry','Passata, salsa, soy sauce','1 each','Mutti; Herdez or PC; Kikkoman less-sodium'],['Pantry','Pesto, honey, garlic, shawarma/tikka seasoning','small quantities','Classico or PC pesto; Club House seasonings'],['Pantry','Whey protein','7 servings','Leanfit or Revolution Nutrition; use existing tub']
 ];
 function nutritionKey(){return 'fitnessOS_nutrition_v1'}
 function getNutritionState(){try{return JSON.parse(localStorage.getItem(nutritionKey())||'{}')}catch(e){return {}}}
 function setNutritionState(s){localStorage.setItem(nutritionKey(),JSON.stringify(s))}
 const recipeSteps=[
-[['Air-fry patties to 74°C. Add cheese to melt; stack in toasted bun with lettuce and tomato. Serve with fries.'],['Toss chicken in buffalo sauce. Spread yogurt ranch on tortilla, add lettuce and beans, roll.'],['Stir whey into yogurt, fold in berries; add granola if wanted.'],['Mix oats, milk, peanut butter and cinnamon in a jar. Refrigerate overnight; add banana before eating.']],
-[['Spread passata on naan. Add cooked tikka chicken, mozzarella and peppers; bake until bubbling.'],['Mix yogurt, lemon, garlic and mustard. Toss with chicken and lettuce; wrap.'],['Stir whey into yogurt and top with banana.'],['Mix Greek yogurt with whey until smooth. Fold in pineapple and top with granola just before eating.']],
-[['Season chicken with taco seasoning and crisp in pan. Fill tortillas; add cheese, salsa, lettuce and avocado.'],['Heat rice, beans and peppers. Top with chicken, salsa and Greek yogurt.'],['Stir whey into yogurt and top with berries.'],['Toast English muffin. Cook eggs, melt cheddar on top and sandwich together.']],
-[['Glaze cooked chicken with soy, honey and garlic. Serve over rice with broccoli.'],['Mix tuna with yogurt and sriracha. Serve over rice with edamame and cucumber.'],['Stir whey into yogurt and top with berries.'],['Mix Greek yogurt with whey until smooth. Fold in pineapple and top with granola just before eating.']],
-[['Air-fry tenders. Serve with macaroni stirred with cheddar and steamed broccoli.'],['Bake potato until soft. Split and top with chicken, Greek yogurt, cheese and green onion.'],['Stir whey into yogurt and top with berries.'],['Fill tortilla with chicken and cheddar. Toast until golden; cut into wedges and dip in salsa.']],
-[['Season chicken with shawarma spice; pan-cook to 74°C. Stuff pita with chicken, vegetables and garlic-yogurt sauce.'],['Warm chicken and beans. Add to tortilla chips, top with cheese and melt; finish with salsa and lettuce.'],['Stir whey into yogurt and add banana.'],['Arrange turkey, cheddar, crackers and grapes together on a snack plate.']],
-[['Air-fry salmon to 63°C. Serve in toasted bun with yogurt sauce and lettuce; add sweet potato fries.'],['Toss hot pasta and chicken with pesto, wilt spinach and finish with parmesan.'],['Stir whey into yogurt and top with berries.'],['Blend milk, whey, banana, peanut butter and ice until smooth.']]
+[['Air-fry patties to 74°C. Add cheese to melt; stack in toasted bun with lettuce and tomato. Serve with fries.'],['Toss chicken in buffalo sauce. Spread yogurt ranch on tortilla, add lettuce and beans, roll.'],['Stir whey into yogurt, fold in berries and 10 g pumpkin seeds; add granola if wanted.'],['Mix oats, milk, peanut butter and cinnamon in a jar. Refrigerate overnight; add banana before eating; serve with two green kiwis.']],
+[['Spread passata on naan. Add cooked tikka chicken, mozzarella and peppers; bake until bubbling.'],['Mix yogurt, lemon, garlic and mustard. Toss with chicken and lettuce; wrap.'],['Stir whey into yogurt and top with banana and 10 g pumpkin seeds.'],['Mix Greek yogurt with whey until smooth. Fold in pineapple and top with granola just before eating; serve with two green kiwis.']],
+[['Season chicken with taco seasoning and crisp in pan. Fill tortillas; add cheese, salsa, lettuce and avocado.'],['Heat rice, beans and peppers. Top with chicken, salsa and Greek yogurt.'],['Stir whey into yogurt and top with berries and 10 g pumpkin seeds.'],['Toast English muffin. Cook eggs, melt cheddar on top and sandwich together; serve with two green kiwis.']],
+[['Glaze cooked chicken with soy, honey and garlic. Serve over rice with broccoli.'],['Cook salmon through; serve over rice with edamame and cucumber, yogurt and sriracha.'],['Stir whey into yogurt and top with berries and 10 g pumpkin seeds.'],['Mix Greek yogurt with whey until smooth. Fold in pineapple and top with granola just before eating; serve with two green kiwis.']],
+[['Air-fry tenders. Serve with macaroni stirred with cheddar and steamed broccoli.'],['Bake potato until soft. Split and top with chicken, Greek yogurt, cheese and green onion.'],['Stir whey into yogurt and top with berries and 10 g pumpkin seeds.'],['Fill tortilla with chicken and cheddar. Toast until golden; cut into wedges and dip in salsa; serve with two green kiwis.']],
+[['Season chicken with shawarma spice; pan-cook to 74°C. Stuff pita with chicken, vegetables and garlic-yogurt sauce.'],['Warm chicken and beans. Add to tortilla chips, top with cheese and melt; finish with salsa and lettuce.'],['Stir whey into yogurt and add banana and 10 g pumpkin seeds.'],['Arrange turkey, cheddar, crackers and grapes together on a snack plate; serve with two green kiwis.']],
+[['Air-fry salmon to 63°C. Serve in toasted bun with yogurt sauce and lettuce; add sweet potato fries.'],['Toss hot pasta and chicken with pesto, wilt spinach and finish with parmesan.'],['Stir whey into yogurt and top with berries and 10 g pumpkin seeds.'],['Blend milk, whey, banana, peanut butter and ice until smooth; serve with two green kiwis on the side.']]
 ];
 function resetMeals(){
  let s=getNutritionState();
