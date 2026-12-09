@@ -219,7 +219,7 @@
    if(!chosen){
     const missing=['Upper A','Upper B','Upper C'].filter(t=>!completed.some(w=>w.type===t));
     const strengthDay=[0,2,4].includes(day)||([5,6].includes(day)&&missing.length>0);
-    if(strengthDay&&missing.length&&daysSince>=1)chosen=missing[0];
+    if(strengthDay&&missing.length&&daysSince>=2)chosen=missing[0];
     else chosen=[1,3].includes(day)?'Easy conditioning':'Other / recovery';
    }
    $('workoutType').value=chosen;$('workoutDate').value=date;loadTemplate();showTab('workout');window.scrollTo({top:0,behavior:'smooth'});
