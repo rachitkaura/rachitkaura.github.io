@@ -528,7 +528,7 @@ function v2WeeklyReview(){
  const start=new Date();start.setDate(start.getDate()-6);const from=[start.getFullYear(),String(start.getMonth()+1).padStart(2,'0'),String(start.getDate()).padStart(2,'0')].join('-');
  const days=db.daily.filter(x=>x.date>=from&&x.date<=today()),wk=db.workouts.filter(x=>x.date>=from&&x.date<=today());
  const avg=k=>{const a=days.map(x=>Number(x[k])).filter(Number.isFinite);return a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):'—'};
- const mealState=getNutritionState();let meals=0;Object.keys(mealState).forEach(k=>{if(mealState[k]===true&&k.startsWith('m'))meals++});
+ const mealState=getNutritionState();let meals=0;Object.keys(mealState).forEach(k=>{const m=k.match(/^m_(\\d{4}-\\d{2}-\\d{2})_/);if(m&&m[1]>=from&&m[1]<=today()&&mealState[k]===true)meals++});
  const protein=avg('protein'),sleep=avg('sleep'),weight=avg('weight'),rhr=avg('rhr');
  const adherence=Math.min(100,Math.round((Math.min(3,wk.length)/3*40)+(Math.min(7,days.length)/7*30)+(Math.min(7,meals)/7*30)));
  return {from,days:days.length,workouts:wk.length,protein,sleep,weight,rhr,adherence};
@@ -564,9 +564,7 @@ function v2RenderAll(){
   const c=document.createElement('div');c.className='card span12';c.innerHTML='<div class="section-title">Workout history · edit or delete</div><div id="v2WorkoutHistory"></div>';progress.querySelector('.grid')?.appendChild(c);
   const b=document.createElement('div');b.className='card span12';b.innerHTML='<div class="section-title">Backup & restore</div><p class="v2-muted">A previous local snapshot is retained when you save changes. Export a complete backup to a separate location regularly. Automatic snapshots are on this device only and cannot protect data if the app is uninstalled, browser storage is cleared or the device is lost.</p><div class="v2-actions"><button class="btn primary" onclick="v2ExportAll()">Export complete backup</button><button class="btn secondary" onclick="v2RestoreBackup()">Restore previous snapshot</button><label class="btn secondary" for="v2ImportFile">Import complete backup</label><input id="v2ImportFile" type="file" accept="application/json" class="hidden" onchange="v2ImportAll(event)"></div><p class="v2-muted" id="v2BackupStatus"></p>';progress.querySelector('.grid')?.appendChild(b);
  }
- if(daily&&!document.getElementById('v2RecoveryInline')){
-  const c=document.createElement('div');c.className='card span12';c.id='v2RecoveryInline';c.innerHTML='<div class="section-title">Recovery notes</div><div id="v2Recovery"></div>';daily.querySelector('.grid')?.appendChild(c);
- }
+ /* Recovery review is shown on the dashboard to avoid duplicating the daily form. */
  const type=document.getElementById('workoutType');if(type)type.addEventListener('change',v2RenderProgression);
  const date=document.getElementById('workoutDate');if(date)date.addEventListener('change',v2RenderProgression);
  const oldRender=render;render=function(){oldRender();v2RenderAll()};
