@@ -1229,6 +1229,12 @@ paintRest();
  };
  window.renderTodayOverview=function(){
   if(typeof originalOverview==='function')originalOverview();
+  const weekly=v2WeeklyReview();
+  if($('adherenceScore'))$('adherenceScore').textContent=weekly.adherence+'%';
+  if($('adherenceBar'))$('adherenceBar').style.width=weekly.adherence+'%';
+  if($('adherenceDetail'))$('adherenceDetail').textContent=weekly.days+'/7 check-ins · '+weekly.workouts+'/3 strength sessions · '+weekly.meals+'/28 meal blocks over the last 7 days.';
+  const lastExport=localStorage.getItem('fitnessOS_lastExport');
+  if($('backupReminder'))$('backupReminder').textContent=lastExport?'Last complete export: '+new Date(lastExport).toLocaleString()+'.':'Remember to export a separate backup periodically.';
   const now=new Date(),day=(now.getDay()+6)%7,date=today();
   const dateEl=$('todayCommandDate');if(dateEl)dateEl.textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+' · Complete the essentials here.';
   syncQuickFields();
