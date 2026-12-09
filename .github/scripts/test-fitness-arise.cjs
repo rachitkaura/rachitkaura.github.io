@@ -1,0 +1,38 @@
+const fs = require("node:fs");
+const vm = require("node:vm");
+const assert = require("node:assert/strict");
+
+const source = fs.readFileSync("fitness/enhancements.js", "utf8");
+const context = {
+  window: {},
+  document: { readyState: "loading", addEventListener() {} },
+  console,
+  Date,
+  Math,
+  Set
+};
+vm.createContext(context);
+vm.runInContext(source, context, { filename: "fitness/enhancements.js" });
+const api = context.window.FitnessOSArise;
+assert.ok(api, "ARISE enhancement API is exposed");
+assert.equal(api.rankForXP(0)[0], "E", "new hunters start at E rank");
+assert.equal(api.rankForXP(499)[0], "E", "E rank holds below 500 XP");
+assert.equal(api.rankForXP(500)[0], "D", "D rank unlocks at 500 XP");
+assert.equal(api.rankForXP(1500)[0], "C", "C rank unlocks at 1,500 XP");
+assert.equal(api.rankForXP(3500)[0], "B", "B rank unlocks at 3,500 XP");
+assert.equal(api.rankForXP(7000)[0], "A", "A rank unlocks at 7,000 XP");
+assert.equal(api.rankForXP(12000)[0], "S", "S rank unlocks at 12,000 XP");
+
+const quests = api.questDefs({
+  checkin: true, workout: false, movement: false, meals: 2,
+  posture: false, day: 1
+});
+assert.equal(quests.length, 4, "four daily quest tracks are generated");
+assert.equal(quests.find(q => q.id === "checkin").done, true, "check-in quest follows saved data");
+assert.equal(quests.find(q => q.id === "move").done, false, "movement quest remains pending without training or steps");
+assert.equal(quests.find(q => q.id === "food").xp, 16, "meal XP scales with completed meals");
+assert.equal(quests.find(q => q.id === "food").partial, true, "partial meal completion is represented");
+assert.equal(quests.find(q => q.id === "posture").done, false, "posture quest follows completion state");
+
+console.log("PASS ARISE rank thresholds");
+console.log("PASS daily quest state and proportional meal XP");
