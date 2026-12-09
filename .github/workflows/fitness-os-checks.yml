@@ -8,6 +8,7 @@ on:
       - "fitness-sync/**"
       - ".github/scripts/check-fitness-scripts.cjs"
       - ".github/scripts/test-fitness-logic.cjs"
+      - ".github/scripts/test-fitness-sync.cjs"
       - ".github/workflows/fitness-os-checks.yml"
   pull_request:
     paths:
@@ -36,3 +37,5 @@ jobs:
         run: node .github/scripts/check-fitness-scripts.cjs
       - name: Run Fitness OS regression tests
         run: node .github/scripts/test-fitness-logic.cjs
+      - name: Run Cloudflare Worker API regression tests
+        run: node .github/scripts/test-fitness-sync.cjs
