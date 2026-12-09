@@ -602,7 +602,7 @@ function v2WeeklyReview(){
  const start=new Date();start.setDate(start.getDate()-6);const from=[start.getFullYear(),String(start.getMonth()+1).padStart(2,'0'),String(start.getDate()).padStart(2,'0')].join('-');
  const days=db.daily.filter(x=>x.date>=from&&x.date<=today()),wk=db.workouts.filter(x=>x.date>=from&&x.date<=today()&&['Upper A','Upper B','Upper C'].includes(x.type));
  const avg=k=>{const a=days.map(x=>x[k]).filter(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))).map(Number);return a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):'—'};
- const mealState=getNutritionState();let meals=0;Object.keys(mealState).forEach(k=>{const m=k.match(/^m_(\\d{4}-\\d{2}-\\d{2})_/);if(m&&m[1]>=from&&m[1]<=today()&&mealState[k]===true)meals++});
+ const mealState=getNutritionState();let meals=0;Object.keys(mealState).forEach(k=>{const m=k.match(/^m_(\d{4}-\d{2}-\d{2})_/);if(m&&m[1]>=from&&m[1]<=today()&&mealState[k]===true)meals++});
  const protein=avg('protein'),sleep=avg('sleep'),weight=avg('weight'),rhr=avg('rhr');
  const adherence=Math.min(100,Math.round((Math.min(3,wk.length)/3*40)+(Math.min(7,days.length)/7*30)+(Math.min(28,meals)/28*30)));
  return {from,days:days.length,workouts:wk.length,protein,sleep,weight,rhr,adherence};
@@ -620,7 +620,7 @@ function v2RenderRecovery(){
  if(d.rhr!=null&&base!==null&&d.rhr>base+8)notes.push('Resting HR is above your recent logged average; consider an easier session and recheck how you feel.');
  if(d.hip!=null&&d.hip>=4)notes.push('Hip discomfort is elevated in your log; avoid aggravating movements and consider clinical assessment.');
  if(!notes.length)notes.push('Log sleep, resting heart rate and hip symptoms in today’s check-in for a more useful recovery review.');
- root.innerHTML=notes.map(t=>'<div class="v2-muted">• '+t+'</div>').join('')+'<p class="v2-muted">These are conservative prompts, not diagnosis or automated clearance to train.</p>';
+ root.innerHTML=notes.map(t=>'<div class="v2-muted">• '+escapeHTML(t)+'</div>').join('')+'<p class="v2-muted">These are conservative prompts, not diagnosis or automated clearance to train.</p>';
 }
 function v2RenderAll(){
  v2RenderBackup();v2RenderWorkoutHistory();v2RenderProgression();v2RenderDashboard();v2RenderRecovery();
