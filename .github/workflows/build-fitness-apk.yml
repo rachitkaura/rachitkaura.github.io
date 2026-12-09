@@ -1,0 +1,56 @@
+name: Build Fitness OS APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "fitness/**"
+      - "fitness-android/**"
+      - ".github/workflows/build-fitness-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: fitness-android/package.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Prepare bundled app
+        run: |
+          mkdir -p fitness-android/www
+          cp fitness/index.html fitness-android/www/index.html
+
+      - name: Install Capacitor and generate Android project
+        working-directory: fitness-android
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: fitness-android/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: fitness-os-android-debug-apk
+          path: fitness-android/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
