@@ -1209,6 +1209,7 @@ paintRest();
  }
  window.saveTodayQuick=function(){
   const pairs={quickWeight:'dWeight',quickSleep:'dSleep',quickRhr:'dRhr',quickSys:'dSys',quickDia:'dDia',quickEnergy:'dEnergy'};
+  loadDailyForDate(today());
   $('dDate').value=today();
   Object.entries(pairs).forEach(([from,to])=>{$(to).value=$(from).value});
   saveDaily();
