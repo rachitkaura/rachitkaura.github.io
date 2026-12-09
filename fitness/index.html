@@ -552,7 +552,8 @@ function v2ImportAll(e){
    db={...BASE,...data,profile:{...BASE.profile,...(data.profile||{})},daily:dedupeDailyRecords(data.daily),workouts:dedupeWorkoutRecords(data.workouts)};localStorage.setItem(KEY,JSON.stringify(db));
    if(x.nutrition!==undefined&&x.nutrition!==null)localStorage.setItem(nutritionKey(),x.nutrition);
    if(x.preferences)localStorage.setItem(V2_PREF_KEY,x.preferences);
-   for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))localStorage.removeItem(k)}\n   Object.entries(x.extras||{}).forEach(([k,v])=>{if(k.startsWith('fitnessOS_posture_done_')&&typeof v==='string')localStorage.setItem(k,v)});
+   for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))localStorage.removeItem(k)}
+   Object.entries(x.extras||{}).forEach(([k,v])=>{if(k.startsWith('fitnessOS_posture_done_')&&typeof v==='string')localStorage.setItem(k,v)});
    render();renderNutrition();v2RenderBackup();toast('Complete backup restored.');
   }catch(err){toast('This backup file is not valid or could not be read.')}
   e.target.value='';
