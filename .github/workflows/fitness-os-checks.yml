@@ -16,6 +16,7 @@ on:
       - "fitness-sync/**"
       - ".github/scripts/check-fitness-scripts.cjs"
       - ".github/scripts/test-fitness-logic.cjs"
+      - ".github/scripts/test-fitness-sync.cjs"
       - ".github/workflows/fitness-os-checks.yml"
 
 permissions:
