@@ -7,7 +7,7 @@ const html = fs.readFileSync("fitness/index.html", "utf8");
 const dedupeStart = html.indexOf("function workoutRecordScore(");
 const dedupeEnd = html.indexOf("function load()", dedupeStart);
 assert.ok(dedupeStart >= 0 && dedupeEnd > dedupeStart, "workout normalization functions exist");
-const data = new Function(html.slice(dedupeStart, dedupeEnd) + "; return { dedupeWorkoutRecords, dedupeDailyRecords, workoutRecordScore };")();
+const data = new Function(html.slice(dedupeStart, dedupeEnd) + "; return { dedupeWorkoutRecords, dedupeDailyRecords, isCheckinRecord, workoutRecordScore };")();
 
 const fuller = {
   date: "2026-12-08", type: "Upper A",
@@ -41,6 +41,9 @@ assert.deepEqual(JSON.parse(JSON.stringify(dailyMerged[0])), {
   date: "2026-12-07", weight: 230, sleep: 6.5, protein: 180, waist: 42.5
 }, "duplicate daily records merge nonblank measurements without losing fields");
 assert.equal(dailyMerged[1].weight, 229, "daily records remain sorted chronologically");
+assert.equal(data.isCheckinRecord({ date: "2026-12-09", calories: 700, protein: 50, nutritionAuto: true }), false, "meal-generated totals do not masquerade as a daily check-in");
+assert.equal(data.isCheckinRecord({ date: "2026-12-09", sleep: 7 }), true, "a logged daily metric counts as a check-in");
+
 
 const weeklyMatchStart = html.indexOf("k.match(/^m_");
 const weeklyMatchEnd = html.indexOf(");", weeklyMatchStart);
