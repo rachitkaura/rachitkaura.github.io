@@ -213,6 +213,7 @@
    const day=(new Date().getDay()+6)%7,date=today(),week=mondayOf(date);
    const completed=db.workouts.filter(w=>w.date>=week&&w.date<=date&&['Upper A','Upper B','Upper C'].includes(w.type));
    const existing=db.workouts.find(w=>w.date===date);
+   if(existing&&typeof v2LoadWorkout==='function'){v2LoadWorkout(db.workouts.indexOf(existing));return}
    const lastStrength=db.workouts.filter(w=>w.date<date&&['Upper A','Upper B','Upper C'].includes(w.type)).sort((a,b)=>b.date.localeCompare(a.date))[0];
    const daysSince=lastStrength?Math.floor((new Date(date+'T12:00:00')-new Date(lastStrength.date+'T12:00:00'))/86400000):99;
    let chosen=existing?.type;
