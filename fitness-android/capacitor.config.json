@@ -1,0 +1,9 @@
+{
+  "appId": "com.rachitkaura.fitnessos",
+  "appName": "Fitness OS",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#0b1220"
+  }
+}
