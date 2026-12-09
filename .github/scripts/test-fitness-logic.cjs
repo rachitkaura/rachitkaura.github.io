@@ -35,7 +35,7 @@ assert.ok(workoutRecordScore(fuller) > workoutRecordScore(sparse), "completeness
 
 // Exercise the actual timer functions with a deterministic clock and fake interval.
 const timerStart = html.indexOf("/* Reliable rest timer:");
-const timerEndMarker = "paintRest();";
+const timerEndMarker = "\\npaintRest();";
 const timerEnd = html.indexOf(timerEndMarker, timerStart);
 assert.ok(timerStart >= 0 && timerEnd > timerStart, "timer implementation exists");
 const timerSource = html.slice(timerStart, timerEnd + timerEndMarker.length);
