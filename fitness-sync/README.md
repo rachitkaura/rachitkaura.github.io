@@ -19,7 +19,16 @@ Use two different, unique passphrases of at least 20 characters: one server logi
 2. Open **Workers & Pages** and create a D1 database named `fitness-os-db`.
 3. In the D1 console, run the SQL in `schema.sql`.
 4. Copy the database ID and replace `REPLACE_WITH_D1_DATABASE_ID` in `wrangler.toml`.
-5. Create a Worker named `fitness-os-sync`, deploy the contents of `src/index.js`, and bind the D1 database using binding name `DB`.
+5. Copy the D1 database ID into `database_id` in `wrangler.toml` (commit this non-secret ID to GitHub).
+6. Create a Cloudflare API token with **Workers Scripts: Edit**, **D1: Edit**, and account-level access to your Cloudflare account. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add:
+   - `CLOUDFLARE_API_TOKEN` — the API token (secret).
+   - `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare account ID (secret).
+7. Run **Actions → Deploy Fitness OS private sync → Run workflow** in GitHub. The workflow applies the D1 schema and deploys the Worker. Later changes under `fitness-sync/` deploy automatically.
+8. Set the two Worker secrets in Cloudflare **Workers & Pages → fitness-os-sync → Settings → Variables and Secrets**:
+   - `FITNESS_LOGIN_PASSWORD` — unique server login passphrase, at least 20 characters.
+   - `SESSION_SECRET` — a separate random secret, at least 32 characters.
+9. Copy the deployed Worker URL (for example, `https://fitness-os-sync.<your-subdomain>.workers.dev`). Open Fitness OS and paste it into **Private cloud sync**.
+
    - If using Wrangler locally: install Node.js and Wrangler, then run:
      ```sh
      npm install
@@ -30,8 +39,6 @@ Use two different, unique passphrases of at least 20 characters: one server logi
      ```
    - Set `FITNESS_LOGIN_PASSWORD` to a unique server login passphrase of at least 20 characters.
    - Set `SESSION_SECRET` to a separate random secret of at least 32 characters.
-6. Copy the deployed Worker URL (for example, `https://fitness-os-sync.<your-subdomain>.workers.dev`).
-7. In Fitness OS, open **Private cloud sync**, paste the Worker URL and enter both passphrases. The encryption passphrase stays in the browser and is never sent to the Worker.
 
 ## App behavior
 
