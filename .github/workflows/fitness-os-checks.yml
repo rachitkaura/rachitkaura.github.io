@@ -37,5 +37,5 @@ jobs:
         run: node .github/scripts/check-fitness-scripts.cjs
       - name: Run Fitness OS regression tests
         run: node .github/scripts/test-fitness-logic.cjs
-      - name: Run Cloudflare Worker API regression tests
+      - name: Check Cloudflare Worker API security and concurrency contract
         run: node .github/scripts/test-fitness-sync.cjs
