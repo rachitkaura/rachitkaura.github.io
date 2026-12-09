@@ -273,7 +273,7 @@ function dedupeDailyRecords(records){
 }
 function isCheckinRecord(x){
  if(!x||typeof x!=='object')return false;
- return ['weight','waist','sleep','rhr','sys','dia','hip','energy','notes','water','steps'].some(key=>{
+ return ['weight','sleep','rhr','sys','dia','hip','energy','notes','water','steps'].some(key=>{
   const value=x[key];return value!==null&&value!==undefined&&value!==''&&(key!=='notes'||String(value).trim()!=='');
  });
 }
