@@ -7,6 +7,7 @@ on:
       - "fitness/index.html"
       - "fitness-sync/**"
       - ".github/scripts/check-fitness-scripts.cjs"
+      - ".github/scripts/test-fitness-logic.cjs"
       - ".github/workflows/fitness-os-checks.yml"
   pull_request:
     paths:
@@ -30,5 +31,7 @@ jobs:
           node-version: "22"
       - name: Check Cloudflare Worker syntax
         run: node --check fitness-sync/src/index.js
-      - name: Check Fitness OS browser JavaScript syntax
+      - name: Check Fitness OS browser JavaScript and HTML
         run: node .github/scripts/check-fitness-scripts.cjs
+      - name: Run Fitness OS regression tests
+        run: node .github/scripts/test-fitness-logic.cjs
