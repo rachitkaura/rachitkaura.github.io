@@ -283,19 +283,15 @@ const templates={
 'Upper B':[['Incline chest press machine','2','10–12'],['Chest-supported row','2','10–12'],['Reverse pec deck','2','12–15'],['Seated biceps curl','2','12'],['Cable triceps extension','2','12']],
 'Upper C':[['Chest press machine','2','10–12'],['Lat pulldown','2','10–12'],['Supported seated row','2','10–12'],['Lateral raise','2','12–15'],['Biceps curl','2','12']]
 };
-function loadTemplate(){let t=document.getElementById('workoutType').value;let items=templates[t]||[];let root=document.getElementById('exerciseList');if(!items.length){root.innerHTML='<p class="note">For conditioning, record duration and effort in session notes. Choose only a symptom-free modality.</p>';document.getElementById('exerciseCount').textContent='0 exercises';return}root.innerHTML=items.map((x,i)=>'<div class="exercise"><h4>'+x[0]+' <span class="pill">'+x[1]+' sets · '+x[2]+' reps</span></h4><div class="sets">'+[1,2].map(n=>'<div class="field"><label>Set '+n+' · weight (lb)</label><input type="number" step="1" data-ex="'+i+'" data-set="'+n+'" placeholder="Load"></div>').join('')+'<div class="field"><label>Reps completed</label><input type="number" data-reps="'+i+'" placeholder="'+x[2]+'"></div></div></div>').join('');document.getElementById('exerciseCount').textContent=items.length+' exercises'}
-function clearWorkout(){document.getElementById('exerciseList').innerHTML='<div class="empty">Choose a workout and load its exercises.</div>';document.getElementById('workoutNotes').value='';document.getElementById('exerciseCount').textContent='0 exercises'}
-function saveWorkout(){let type=document.getElementById('workoutType').value,date=document.getElementById('workoutDate').value||today();let exercises=(templates[type]||[]).map((x,i)=>({name:x[0],sets:[...document.querySelectorAll('[data-ex="'+i+'"]')].map(a=>a.value).filter(Boolean),reps:document.querySelector('[data-reps="'+i+'"]')?.value||''}));db.workouts.unshift({date,type,exercises,notes:document.getElementById('workoutNotes').value});persist();alert('Workout saved.')}
-function saveDaily(){let v=id=>document.getElementById(id).value;let date=today(),ix=db.daily.findIndex(x=>x.date===date),old=ix>=0?db.daily[ix]:{};let entry={...old,date,weight:num(v('dWeight')),waist:num(v('dWaist')),sleep:num(v('dSleep')),rhr:num(v('dRhr')),sys:num(v('dSys')),dia:num(v('dDia')),hip:num(v('dHip')),energy:v('dEnergy'),notes:v('dNotes'),calories:v('dCalories')===''?old.calories??null:num(v('dCalories')),protein:v('dProtein')===''?old.protein??null:num(v('dProtein')),carbs:v('dCarbs')===''?old.carbs??null:num(v('dCarbs')),fat:v('dFat')===''?old.fat??null:num(v('dFat')),water:num(v('dWater')),steps:num(v('dSteps'))};if(ix>=0)db.daily[ix]=entry;else db.daily.push(entry);db.daily.sort((a,b)=>a.date.localeCompare(b.date));persist();alert('Check-in saved.')}
 function num(x){return x===''?null:Number(x)}
-function latest(){return [...db.daily].reverse().find(x=>x.weight||x.waist)||null}
-function render(){let l=latest(),w=l?.weight??db.profile.startWeight,wa=l?.waist??db.profile.startWaist;document.getElementById('currentWeight').textContent=w+' lb';document.getElementById('currentWaist').textContent=wa+' in';document.getElementById('toGo').textContent=Math.max(0,w-db.profile.target).toFixed(1)+' lb';let pct=Math.max(0,Math.min(100,(db.profile.startWeight-w)/(db.profile.startWeight-db.profile.target)*100));document.getElementById('pct').textContent=pct.toFixed(0)+'%';document.getElementById('goalBar').style.width=pct+'%';document.getElementById('latestCheck').textContent=l?l.date+' · '+(l.weight??'—')+' lb · sleep '+(l.sleep??'—')+' h · protein '+(l.protein??'—')+' g':'No check-ins yet. Log today\'s metrics in Daily check-in.';document.getElementById('pWeight').textContent=w+' lb';document.getElementById('pWaist').textContent=wa+' in';document.getElementById('pWorkouts').textContent=db.workouts.length;let sleeps=db.daily.map(x=>x.sleep).filter(x=>x!=null);document.getElementById('pSleep').textContent=sleeps.length?(sleeps.reduce((a,b)=>a+b,0)/sleeps.length).toFixed(1)+' h':'—';let vals=db.daily.filter(x=>x.weight!=null).slice(-12);let chart=document.getElementById('weightChart');if(!vals.length)chart.innerHTML='<div class="empty">Log weigh-ins to see your trend.</div>';else{let min=Math.min(...vals.map(x=>x.weight))-2,max=Math.max(...vals.map(x=>x.weight))+2;chart.innerHTML=vals.map(x=>'<div class="barcol" title="'+x.date+': '+x.weight+' lb" style="height:'+Math.max(10,((x.weight-min)/(max-min||1))*125+15)+'px"><small>'+x.date.slice(5)+'</small></div>').join('')}let hist=[...db.daily].reverse().slice(0,10);document.getElementById('history').innerHTML=hist.length?'<table class="table"><tr><th>Date</th><th>Weight</th><th>Waist</th><th>Sleep</th><th>Protein</th><th>BP</th></tr>'+hist.map(x=>'<tr><td>'+x.date+'</td><td>'+(x.weight??'—')+'</td><td>'+(x.waist??'—')+'</td><td>'+(x.sleep??'—')+'</td><td>'+(x.protein??'—')+'</td><td>'+(x.sys&&x.dia?x.sys+'/'+x.dia:'—')+'</td></tr>').join('')+'</table>':'<div class="empty">No history yet.</div>';if(document.getElementById('coachText'))generateSummary();if(typeof renderFitnessExtras==='function')renderFitnessExtras()}
-function generateSummary(){let recent=db.daily.slice(-14),work=db.workouts.slice(0,10),l=latest();let avg=key=>{let a=recent.map(x=>x[key]).filter(x=>x!=null);return a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):'not logged'};let lines=['FITNESS COACH UPDATE','Generated: '+today(),'','BASELINE / GOAL','Starting weight: 235 lb | Starting waist: 43 in | Initial weight milestone: 180 lb','Current latest weight: '+(l?.weight??'not logged')+' lb | Latest waist: '+(l?.waist??'not logged')+' in','14-day average weight: '+avg('weight')+' lb','Average sleep: '+avg('sleep')+' h | Average protein: '+avg('protein')+' g | Average calories: '+avg('calories')+' kcal','Average resting HR: '+avg('rhr')+' bpm | Average hip discomfort: '+avg('hip')+'/10','Most recent BP: '+(l?.sys&&l?.dia?l.sys+'/'+l.dia:'not logged'),'','CURRENT CONTEXT','Vyvanse 50 mg at 9 AM; training around 7:30 PM; 5 planned days/week, 45 minutes; 2 meals/day; no red meat (chicken, fish, eggs).','Current provisional nutrition target: 2,300 kcal and 180 g protein. Sleep baseline ~6 h.','Hip stiffness: significant bilateral restriction; avoid loaded lower-body work and aggressive stretching pending physiotherapy assessment. Avoid conventional squats/deadlifts. BP previously reviewed and cleared by clinician; continue monitoring as advised.','Current block: Upper A/B/C strength + 2 easy symptom-free conditioning days. RIR 3–4; no maximal lifting or breath-holding.','', 'RECENT DAILY LOGS'];recent.slice().reverse().forEach(x=>lines.push([x.date,'wt '+(x.weight??'—'),'waist '+(x.waist??'—'),'sleep '+(x.sleep??'—'),'kcal '+(x.calories??'—'),'protein '+(x.protein??'—'),'BP '+(x.sys&&x.dia?x.sys+'/'+x.dia:'—'),'hip '+(x.hip??'—')].join(' | ')));lines.push('','RECENT WORKOUTS');work.forEach(x=>lines.push(x.date+' · '+x.type+' · '+x.exercises.map(e=>e.name+' ['+(Array.isArray(e.sets)?e.sets.map(z=>typeof z==='object'?(z.weight||'—')+' lb × '+(z.reps||'—')+' reps':z+' lb').join(' / '):'not logged')+']').join(', ')+' · '+(x.notes||'no notes')));lines.push('','Please assess trends, adherence, recovery, BP and hip symptoms. Recommend only evidence-based adjustments; do not progress lower-body loading until hip assessment and symptom tolerance support it.');document.getElementById('coachText').value=lines.join('
-')}
+function latest(){return db.daily.filter(x=>x&&typeof x.date==='string').slice().sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
+function latestMetric(key){return db.daily.filter(x=>x&&x[key]!==null&&x[key]!==undefined&&Number.isFinite(Number(x[key]))).slice().sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
+function render(){let l=latest(),lw=latestMetric('weight'),lwa=latestMetric('waist'),w=lw?.weight??db.profile.startWeight,wa=lwa?.waist??db.profile.startWaist;document.getElementById('currentWeight').textContent=w+' lb';document.getElementById('currentWaist').textContent=wa+' in';document.getElementById('toGo').textContent=Math.max(0,w-db.profile.target).toFixed(1)+' lb';let pct=Math.max(0,Math.min(100,(db.profile.startWeight-w)/(db.profile.startWeight-db.profile.target)*100));document.getElementById('pct').textContent=pct.toFixed(0)+'%';document.getElementById('goalBar').style.width=pct+'%';document.getElementById('latestCheck').textContent=l?l.date+' · '+(l.weight??'—')+' lb · sleep '+(l.sleep??'—')+' h · protein '+(l.protein??'—')+' g':'No check-ins yet. Log today\'s metrics in Daily check-in.';document.getElementById('pWeight').textContent=w+' lb';document.getElementById('pWaist').textContent=wa+' in';document.getElementById('pWorkouts').textContent=db.workouts.length;let sleeps=db.daily.map(x=>x.sleep).filter(x=>x!=null);document.getElementById('pSleep').textContent=sleeps.length?(sleeps.reduce((a,b)=>a+b,0)/sleeps.length).toFixed(1)+' h':'—';let vals=db.daily.filter(x=>x.weight!=null).slice(-12);let chart=document.getElementById('weightChart');if(!vals.length)chart.innerHTML='<div class="empty">Log weigh-ins to see your trend.</div>';else{let min=Math.min(...vals.map(x=>x.weight))-2,max=Math.max(...vals.map(x=>x.weight))+2;chart.innerHTML=vals.map(x=>'<div class="barcol" title="'+x.date+': '+x.weight+' lb" style="height:'+Math.max(10,((x.weight-min)/(max-min||1))*125+15)+'px"><small>'+x.date.slice(5)+'</small></div>').join('')}let hist=[...db.daily].reverse().slice(0,10);document.getElementById('history').innerHTML=hist.length?'<table class="table"><tr><th>Date</th><th>Weight</th><th>Waist</th><th>Sleep</th><th>Protein</th><th>BP</th></tr>'+hist.map(x=>'<tr><td>'+x.date+'</td><td>'+(x.weight??'—')+'</td><td>'+(x.waist??'—')+'</td><td>'+(x.sleep??'—')+'</td><td>'+(x.protein??'—')+'</td><td>'+(x.sys&&x.dia?x.sys+'/'+x.dia:'—')+'</td></tr>').join('')+'</table>':'<div class="empty">No history yet.</div>';if(document.getElementById('coachText'))generateSummary();if(typeof renderFitnessExtras==='function')renderFitnessExtras()}
+function generateSummary(){let recent=[...db.daily].sort((a,b)=>a.date.localeCompare(b.date)).slice(-14),work=[...db.workouts].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10),l=latest();let avg=key=>{let a=recent.map(x=>x[key]).filter(x=>x!=null);return a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):'not logged'};let lines=['FITNESS COACH UPDATE','Generated: '+today(),'','BASELINE / GOAL','Starting weight: 235 lb | Starting waist: 43 in | Initial weight milestone: 180 lb','Current latest weight: '+(l?.weight??'not logged')+' lb | Latest waist: '+(l?.waist??'not logged')+' in','14-day average weight: '+avg('weight')+' lb','Average sleep: '+avg('sleep')+' h | Average protein: '+avg('protein')+' g | Average calories: '+avg('calories')+' kcal','Average resting HR: '+avg('rhr')+' bpm | Average hip discomfort: '+avg('hip')+'/10','Most recent BP: '+(l?.sys&&l?.dia?l.sys+'/'+l.dia:'not logged'),'','CURRENT CONTEXT','Vyvanse 50 mg at 9 AM; training around 7:30 PM; 5 planned days/week, 45 minutes; 2 meals/day; no red meat (chicken, fish, eggs).','Current provisional nutrition target: 2,300 kcal and 180 g protein. Sleep baseline ~6 h.','Hip stiffness: significant bilateral restriction; avoid loaded lower-body work and aggressive stretching pending physiotherapy assessment. Avoid conventional squats/deadlifts. BP previously reviewed and cleared by clinician; continue monitoring as advised.','Current block: Upper A/B/C strength + 2 easy symptom-free conditioning days. RIR 3–4; no maximal lifting or breath-holding.','', 'RECENT DAILY LOGS'];recent.slice().reverse().forEach(x=>lines.push([x.date,'wt '+(x.weight??'—'),'waist '+(x.waist??'—'),'sleep '+(x.sleep??'—'),'kcal '+(x.calories??'—'),'protein '+(x.protein??'—'),'BP '+(x.sys&&x.dia?x.sys+'/'+x.dia:'—'),'hip '+(x.hip??'—')].join(' | ')));lines.push('','RECENT WORKOUTS');work.forEach(x=>lines.push(x.date+' · '+x.type+' · '+x.exercises.map(e=>e.name+' ['+(Array.isArray(e.sets)?e.sets.map(z=>typeof z==='object'?(z.weight||'—')+' lb × '+(z.reps||'—')+' reps':z+' lb').join(' / '):'not logged')+']').join(', ')+' · '+(x.notes||'no notes')));lines.push('','Please assess trends, adherence, recovery, BP and hip symptoms. Recommend only evidence-based adjustments; do not progress lower-body loading until hip assessment and symptom tolerance support it.');document.getElementById('coachText').value=lines.join('\\n')}
 async function copySummary(){generateSummary();let t=document.getElementById('coachText').value;try{await navigator.clipboard.writeText(t);document.getElementById('copyStatus').textContent='Copied. Paste this into your ChatGPT coaching conversation.'}catch(e){document.getElementById('coachText').select();document.getElementById('copyStatus').textContent='Select and copy the summary above.'}}
 function exportData(){localStorage.setItem('fitnessOS_lastExport',new Date().toISOString());renderFitnessExtras();let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fitness-os-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.daily)||!Array.isArray(d.workouts))throw Error();db={...BASE,...d};persist();alert('Backup imported.')}catch(err){alert('That file does not look like a valid Fitness OS backup.')}};r.readAsText(f)}
-function clearAll(){if(confirm('Permanently delete all Fitness OS logs stored in this browser? Export a backup first if needed.')){localStorage.removeItem(KEY);db=structuredClone(BASE);render()}}
+function clearAll(){if(confirm('Permanently delete all Fitness OS data stored on this device, including nutrition, posture ticks and local backups? Your separate Cloudflare encrypted backup will NOT be deleted. Export a complete backup first if needed.')){const keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_'))keys.push(k)}keys.forEach(k=>localStorage.removeItem(k));db=structuredClone(BASE);render();if(typeof renderNutrition==='function')renderNutrition();if(typeof renderPostureStatus==='function')renderPostureStatus();toast('Local Fitness OS data deleted. Cloud backup remains unchanged.')}}
 render();
 </script>
 <script>
@@ -313,6 +309,7 @@ function loadDailyForDate(date){
 }
 document.getElementById('dDate').addEventListener('change',e=>loadDailyForDate(e.target.value||today()));
 loadDailyForDate(today());
+let editingWorkoutKey=null;
 function clearDailyForm(){
  ['dWeight','dWaist','dSleep','dRhr','dSys','dDia','dHip','dNotes','dCalories','dProtein','dCarbs','dFat','dWater','dSteps'].forEach(id=>document.getElementById(id).value='');
  document.getElementById('dEnergy').value='';
@@ -338,18 +335,30 @@ function loadTemplate(){
  root.innerHTML=items.map((x,i)=>'<div class="exercise"><h4>'+x[0]+' <span class="pill">'+x[1]+' sets · '+x[2]+' reps</span></h4><div class="set-row">'+[1,2].map(n=>'<div class="set-card"><b>SET '+n+'</b><div class="field"><label>Weight (lb)</label><input type="number" min="0" step="1" data-ex="'+i+'" data-set="'+n+'" inputmode="decimal" placeholder="e.g. 30"></div><div class="field" style="margin-top:6px"><label>Reps</label><input type="number" min="0" max="50" data-reps="'+i+'" data-rep-set="'+n+'" inputmode="numeric" placeholder="e.g. 10"></div></div>').join('')+'</div></div>').join('');
  document.getElementById('exerciseCount').textContent=items.length+' exercises';
 }
+function clearWorkout(){
+ editingWorkoutKey=null;
+ document.getElementById('exerciseList').innerHTML='<div class="empty">Choose a workout and load its exercises.</div>';
+ document.getElementById('workoutNotes').value='';
+ document.getElementById('exerciseCount').textContent='0 exercises';
+}
 function saveWorkout(){
  if(saveWorkout._busy)return;saveWorkout._busy=true;
  try{
-  let type=document.getElementById('workoutType').value,date=document.getElementById('workoutDate').value||today();
-  let exercises=(templates[type]||[]).map((x,i)=>({name:x[0],sets:[1,2].map(n=>({weight:document.querySelector('[data-ex="'+i+'"][data-set="'+n+'"]')?.value||'',reps:document.querySelector('[data-reps="'+i+'"][data-rep-set="'+n+'"]')?.value||''}))}));
-  let notes=document.getElementById('workoutNotes').value;
-  if(!exercises.length&&!notes.trim()){toast('Add session notes before saving this session.');return}
+  const type=document.getElementById('workoutType').value,date=document.getElementById('workoutDate').value||today(),notes=document.getElementById('workoutNotes').value.trim();
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T12:00:00'))){toast('Choose a valid workout date.');return}
+  const exercises=(templates[type]||[]).map((x,i)=>({name:x[0],sets:[1,2].map(n=>({weight:document.querySelector('[data-ex="'+i+'"][data-set="'+n+'"]')?.value||'',reps:document.querySelector('[data-reps="'+i+'"][data-rep-set="'+n+'"]')?.value||''})).filter(z=>z.weight!==''||z.reps!=='')}));
+  for(const e of exercises)for(const set of e.sets){
+   if(set.weight!==''&&(!Number.isFinite(Number(set.weight))||Number(set.weight)<0||Number(set.weight)>2000)){toast('Check the weight entered for '+e.name+'.');return}
+   if(set.reps!==''&&(!Number.isInteger(Number(set.reps))||Number(set.reps)<1||Number(set.reps)>100)){toast('Reps must be a whole number from 1 to 100.');return}
+  }
+  if(!exercises.some(e=>e.sets.length)&&!notes){toast('Log at least one set or add session notes before saving.');return}
   db.workouts=dedupeWorkoutRecords(db.workouts);
-  let ix=db.workouts.findIndex(x=>x.date===date&&x.type===type);
-  if(ix>=0){db.workouts[ix]={...db.workouts[ix],date,type,exercises,notes};toast('Updated '+type+' for '+date+'.')}
-  else{db.workouts.unshift({date,type,exercises,notes});toast('Workout saved. Nice work.')}
-  persist();
+  const key=date+'|'+type,ix=db.workouts.findIndex(x=>x.date===date&&x.type===type);
+  if(ix>=0&&editingWorkoutKey!==key){toast('This workout is already logged for that date. Use Edit in workout history to change it.');return}
+  const record={date,type,exercises,notes};
+  if(ix>=0){db.workouts[ix]=record;toast('Updated '+type+' for '+date+'.')}
+  else{db.workouts.unshift(record);toast('Workout saved. Nice work.')}
+  editingWorkoutKey=null;persist();
  }finally{saveWorkout._busy=false}
 }
 const oldGenerateSummary=generateSummary;
@@ -500,8 +509,9 @@ function v2RestoreBackup(){
   const b=JSON.parse(localStorage.getItem(V2_BACKUP_KEY)||'null');
   if(!b||!b.db||!Array.isArray(b.db.daily)||!Array.isArray(b.db.workouts)){toast('No usable automatic backup is available yet.');return}
   if(!confirm('Restore the previous automatic snapshot from '+new Date(b.savedAt).toLocaleString()+'? Current data will be replaced. Export first if you want to keep both.'))return;
-  db={...BASE,...b.db};if(b.nutrition!==null)localStorage.setItem(nutritionKey(),b.nutrition);
-  Object.entries(b.extras||{}).forEach(([k,v])=>localStorage.setItem(k,v));
+  db={...BASE,...b.db,profile:{...BASE.profile,...(b.db.profile||{})}};if(b.nutrition!==null)localStorage.setItem(nutritionKey(),b.nutrition);else localStorage.removeItem(nutritionKey());
+  for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))localStorage.removeItem(k)}
+  Object.entries(b.extras||{}).forEach(([k,v])=>{if(k.startsWith('fitnessOS_posture_done_'))localStorage.setItem(k,v)});
   localStorage.setItem(KEY,JSON.stringify(db));render();renderNutrition();toast('Previous local snapshot restored.');
  }catch(e){toast('Could not restore the automatic snapshot.')}
 }
@@ -551,6 +561,7 @@ function v2RenderProgression(){
 }
 function v2LoadWorkout(index){
  const w=db.workouts[index];if(!w)return;
+ editingWorkoutKey=w.date+'|'+w.type;
  showTab('workout');document.getElementById('workoutType').value=w.type;document.getElementById('workoutDate').value=w.date;loadTemplate();
  (w.exercises||[]).forEach((e,i)=>{
   (e.sets||[]).forEach((z,j)=>{
@@ -562,7 +573,7 @@ function v2LoadWorkout(index){
 }
 function v2DeleteWorkout(index){
  const w=db.workouts[index];if(!w||!confirm('Delete '+w.type+' on '+w.date+'?'))return;
- db.workouts.splice(index,1);persist();v2RenderWorkoutHistory();toast('Workout deleted.');
+ db.workouts.splice(index,1);if(editingWorkoutKey===w.date+'|'+w.type)editingWorkoutKey=null;persist();v2RenderWorkoutHistory();toast('Workout deleted.');
 }
 function v2RenderWorkoutHistory(){
  const root=document.getElementById('v2WorkoutHistory');if(!root)return;
@@ -574,7 +585,7 @@ function v2RenderWorkoutHistory(){
 }
 function v2WeeklyReview(){
  const start=new Date();start.setDate(start.getDate()-6);const from=[start.getFullYear(),String(start.getMonth()+1).padStart(2,'0'),String(start.getDate()).padStart(2,'0')].join('-');
- const days=db.daily.filter(x=>x.date>=from&&x.date<=today()),wk=db.workouts.filter(x=>x.date>=from&&x.date<=today());
+ const days=db.daily.filter(x=>x.date>=from&&x.date<=today()),wk=db.workouts.filter(x=>x.date>=from&&x.date<=today()&&['Upper A','Upper B','Upper C'].includes(x.type));
  const avg=k=>{const a=days.map(x=>Number(x[k])).filter(Number.isFinite);return a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):'—'};
  const mealState=getNutritionState();let meals=0;Object.keys(mealState).forEach(k=>{const m=k.match(/^m_(\\d{4}-\\d{2}-\\d{2})_/);if(m&&m[1]>=from&&m[1]<=today()&&mealState[k]===true)meals++});
  const protein=avg('protein'),sleep=avg('sleep'),weight=avg('weight'),rhr=avg('rhr');
@@ -588,7 +599,7 @@ function v2RenderDashboard(){
 }
 function v2RenderRecovery(){
  const root=document.getElementById('v2Recovery');if(!root)return;
- const d=db.daily.find(x=>x.date===today())||{},recent=db.daily.filter(x=>x.date<today()).slice(-14),rs=recent.map(x=>Number(x.rhr)).filter(Number.isFinite),base=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:null;
+ const d=db.daily.find(x=>x.date===today())||{},recent=db.daily.filter(x=>x.date<today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(-14),rs=recent.map(x=>Number(x.rhr)).filter(Number.isFinite),base=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:null;
  let notes=[];
  if(d.sleep!=null)notes.push(d.sleep<6?'Sleep was under 6 hours; consider reducing session volume if you feel fatigued.':'Sleep logged: '+d.sleep+' h.');
  if(d.rhr!=null&&base!==null&&d.rhr>base+8)notes.push('Resting HR is above your recent logged average; consider an easier session and recheck how you feel.');
