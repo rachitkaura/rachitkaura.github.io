@@ -324,19 +324,47 @@ input,select,textarea{background:#081422!important;border:1px solid #29415d!impo
 <header class="top"><div class="brand-lockup"><div class="brand-mark">A</div><div><div class="brand">ARISE<span> / FITNESS</span></div><div class="tagline">HUNTER DEVELOPMENT SYSTEM · PERSONAL PROTOCOL</div></div></div><div class="system-status"><i></i><span>SYSTEM ONLINE</span><b id="today"></b></div></header>
 <nav class="tabs" aria-label="Main sections"><button class="tab active" data-tab="overview">⌂ TODAY</button><button class="tab" data-tab="workout">⚔ TRAIN</button><button class="tab" data-tab="daily">◇ LOG</button><button class="tab" data-tab="nutrition">✧ FOOD</button><button class="tab" data-tab="progress">▥ PROGRESS</button></nav>
 <section id="overview" class="view">
-<div class="hunter-hero"><div class="hero-grid-glow"></div><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> PLAYER STATUS <span class="eyebrow-muted">// FOUNDATION ARC</span></div><h2>YOUR ASCENSION<br><em>STARTS HERE.</em></h2><p>Every session logged. Every habit completed. Every level earned.</p><div class="hero-actions"><button class="btn primary" onclick="showTab('workout')">⚔ &nbsp; START TRAINING</button><span class="hero-note"><i></i> PROTOCOL ACTIVE · WEEK 1–4</span></div></div><div class="hunter-rank"><div class="rank-orbit"><div class="rank-inner"><span>HUNTER</span><strong>E</strong><small>RANK</small></div></div><div class="rank-caption">FOUNDATION<br>INITIATION</div></div><div class="hero-bottom"><span>FITNESS DIRECTIVE <b>001</b></span><span>CONSISTENCY OVER INTENSITY</span><span>PERSONAL SYSTEM <b>v2.0</b></span></div></div>
-<div class="row"><div><div class="eyebrow"><span class="eyebrow-line"></span> CURRENT CHARACTER BUILD</div><h2>Your current block</h2><div class="tagline">Four-week foundation · upper-body emphasis while hip mobility is assessed</div></div><span class="pill">WEEK 1–4</span></div>
-<div class="grid">
-<div class="card span3"><div class="label">CURRENT WEIGHT</div><div class="metric" id="currentWeight">235 lb</div><div class="muted">Starting baseline</div></div>
-<div class="card span3"><div class="label">WAIST</div><div class="metric" id="currentWaist">43 in</div><div class="muted">Measure weekly</div></div>
-<div class="card span3"><div class="label">TARGET</div><div class="metric">180 lb</div><div class="muted">Initial milestone</div></div>
-<div class="card span3"><div class="label">TO GO</div><div class="metric" id="toGo">55 lb</div><div class="muted">From latest logged weight</div></div>
-<div class="card span8"><div class="row"><div class="section-title">Progress to first milestone</div><span class="pill" id="pct">0%</span></div><div class="progress"><i id="goalBar"></i></div><p class="note">Scale weight is one measure. Waist trend, strength, consistency and photos (if you choose) matter too. Visible abs cannot be guaranteed at a specific weight.</p></div>
-<div class="card span4"><div class="section-title">Daily targets</div><div class="row"><span class="muted">Calories</span><b>2,300 kcal</b></div><div class="row"><span class="muted">Protein</span><b>180 g</b></div><div class="row"><span class="muted">Sleep goal</span><b>7–9 h</b></div><div class="row"><span class="muted">Aerobic target</span><b>Build toward 150 min/week</b></div><div class="row"><span class="muted">Strength</span><b>3 moderate sessions</b></div><div class="row"><span class="muted">Sodium</span><b>Under 2,300 mg/day</b></div></div>
-<div class="card span6"><div class="section-title">This week's plan</div><table class="table"><tr><td>Mon</td><td>Upper A</td><td class="status">Strength</td></tr><tr><td>Tue</td><td>Easy conditioning 20–30 min</td><td>Optional</td></tr><tr><td>Wed</td><td>Upper B</td><td class="status">Strength</td></tr><tr><td>Thu</td><td>Easy conditioning 20–30 min</td><td>Optional</td></tr><tr><td>Fri</td><td>Upper C</td><td class="status">Strength</td></tr><tr><td>Sat/Sun</td><td>Comfortable walk / rest</td><td>Recovery</td></tr></table></div>
-<div class="card span6"><div class="section-title">Latest check-in</div><div id="latestCheck" class="empty">No check-ins yet. Log today's metrics in Daily check-in.</div><div class="actions"><button class="btn primary" onclick="showTab('daily')">Log today</button><button class="btn secondary" onclick="showTab('workout')">Start workout</button></div></div>
-<div class="card span12"><div class="section-title">Today at a glance</div><div id="todayPriorities" class="grid"></div><div class="row" style="margin-top:12px"><b>Weekly consistency</b><strong id="adherenceScore">—</strong></div><div class="progress"><i id="adherenceBar"></i></div><p class="note" id="adherenceDetail">Calculated from daily check-ins, planned strength sessions and meal check-offs.</p><div class="actions"><button class="btn primary" onclick="showTab('daily')">Daily check-in</button><button class="btn secondary" onclick="showTab('nutrition')">Open meals</button><button class="btn secondary" onclick="showTab('workout')">Log workout</button></div><p class="note" id="backupReminder"></p></div></div></section>
-<section id="workout" class="view hidden"><h2>Workout logger</h2><div class="grid"><div class="card span12"><div class="rest-head"><div><div class="section-title">Rest timer</div><div class="note">Stay on top of your recovery between sets.</div></div><span class="pill" id="restMode">READY</span></div><div class="rest-main"><div class="rest-time-wrap"><div class="metric" id="restClock" aria-live="off">01:30</div><div class="note" id="restStatus" role="status">Ready for your next set</div></div><div class="rest-progress"><i id="restProgress"></i></div><div class="rest-presets"><button class="btn secondary" onclick="startRest(60)">60 sec</button><button class="btn primary" onclick="startRest(90)">90 sec</button><button class="btn secondary" onclick="startRest(120)">2 min</button><button class="btn secondary" onclick="startRest(180)">3 min</button></div><div class="rest-controls"><button class="btn primary" id="restPauseBtn" onclick="pauseRest()" disabled>Pause</button><button class="btn secondary" id="restResetBtn" onclick="resetRest()">Reset</button><button class="btn secondary" onclick="stopRest()">Stop</button></div></div></div><div class="card span4"><div class="field"><label>Workout</label><select id="workoutType"><option>Upper A</option><option>Upper B</option><option>Upper C</option><option>Easy conditioning</option><option>Other / recovery</option></select></div><div class="field" style="margin-top:10px"><label>Date</label><input type="date" id="workoutDate"></div><p class="note" style="margin-top:12px">Start light. Choose loads that leave 3–4 reps in reserve. Rest 60–120 seconds. Breathe continuously; do not strain or hold your breath.</p><div class="actions"><button class="btn primary" onclick="loadTemplate()">Load exercises</button></div></div><div class="card span8"><div class="row"><div class="section-title">Session exercises</div><span class="pill" id="exerciseCount">0 exercises</span></div><div id="exerciseList"><div class="empty">Choose a workout and load its exercises.</div></div><div class="field"><label>Session notes / discomfort / effort</label><textarea id="workoutNotes" rows="2" placeholder="How did it feel? Any symptoms?"></textarea></div><div class="actions"><button class="btn primary" onclick="saveWorkout()">Save workout</button><button class="btn secondary" onclick="clearWorkout()">Clear</button></div>
+<div class="hunter-hero compact-hero"><div class="hero-grid-glow"></div><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> PLAYER STATUS <span class="eyebrow-muted">// FOUNDATION ARC</span></div><h2>YOUR ASCENSION<br><em>STARTS HERE.</em></h2><p>One daily command centre. Complete the essentials without jumping between screens.</p><div class="hero-actions"><button class="btn primary" onclick="startTodayWorkout()">⚔ &nbsp; START TODAY'S SESSION</button><span class="hero-note"><i></i> SYSTEM ONLINE</span></div></div><div class="hunter-rank"><div class="rank-orbit"><div class="rank-inner"><span>HUNTER</span><strong>E</strong><small>RANK</small></div></div><div class="rank-caption">FOUNDATION<br>INITIATION</div></div><div class="hero-bottom"><span>FITNESS DIRECTIVE <b>001</b></span><span>CONSISTENCY OVER INTENSITY</span><span>PERSONAL SYSTEM <b>v2.0</b></span></div></div>
+<div class="today-command">
+ <div class="row"><div><div class="eyebrow"><span class="eyebrow-line"></span> DAILY COMMAND CENTRE</div><h2 style="margin:4px 0">Today's actions</h2><p class="note" id="todayCommandDate">Your daily checklist and quick logging.</p></div><span class="pill" id="todayCompletionPill">0 / 4 COMPLETE</span></div>
+ <div class="today-action-grid">
+  <div class="card today-action-card">
+   <div class="row"><div><div class="section-title">Quick check-in</div><p class="note">Only the essentials. Optional fields can stay blank.</p></div><span class="pill">1 MIN</span></div>
+   <div class="formgrid quick-check-grid">
+    <div class="field"><label for="quickWeight">Weight · lb</label><input id="quickWeight" type="number" step=".1" inputmode="decimal" placeholder="Today's weight"></div>
+    <div class="field"><label for="quickSleep">Sleep · hours</label><input id="quickSleep" type="number" step=".25" inputmode="decimal" placeholder="e.g. 7"></div>
+    <div class="field"><label for="quickRhr">Resting HR · bpm</label><input id="quickRhr" type="number" inputmode="numeric" placeholder="Optional"></div>
+    <div class="field"><label for="quickEnergy">Energy</label><select id="quickEnergy"><option value="">Not recorded</option><option value="1">1 · Very low</option><option value="2">2 · Low</option><option value="3">3 · Moderate</option><option value="4">4 · Good</option><option value="5">5 · High</option></select></div>
+    <div class="field"><label for="quickSys">BP systolic</label><input id="quickSys" type="number" inputmode="numeric" placeholder="Optional"></div>
+    <div class="field"><label for="quickDia">BP diastolic</label><input id="quickDia" type="number" inputmode="numeric" placeholder="Optional"></div>
+   </div>
+   <div class="actions"><button class="btn primary" onclick="saveTodayQuick()">SAVE CHECK-IN</button><button class="btn secondary" onclick="showTab('daily')">MORE METRICS</button></div>
+   <p class="note" id="quickCheckinStatus">Weight and sleep are the minimum useful daily inputs; BP is optional unless you're in a monitoring week.</p>
+  </div>
+  <div class="card today-action-card">
+   <div class="row"><div><div class="section-title">Today's nutrition</div><p class="note">Tick meals as you eat. Macros sync to your daily record automatically.</p></div><button class="btn secondary" onclick="showTab('nutrition')">FULL PLAN</button></div>
+   <div id="todayMealQuickList" class="today-meal-list"></div>
+   <div class="today-live-macros"><span id="todayQuickKcal">0 kcal</span><span id="todayQuickProtein">0 g protein</span></div>
+  </div>
+  <div class="card today-action-card today-workout-card">
+   <div class="row"><div><div class="section-title">Training protocol</div><p class="note" id="todayWorkoutLabel">Today's planned session</p></div><span class="pill" id="todayWorkoutStatus">READY</span></div>
+   <div class="actions"><button class="btn primary" onclick="startTodayWorkout()">OPEN WORKOUT</button><button class="btn secondary" onclick="showTab('workout')">CHOOSE SESSION</button></div>
+  </div>
+  <div class="card today-action-card">
+   <div class="row"><div><div class="section-title">Posture reset</div><p class="note">6–8 minutes · desk and mobility routine</p></div><span class="pill" id="todayPostureStatus">PENDING</span></div>
+   <button class="btn secondary" id="todayPostureButton" onclick="togglePostureDone()">MARK COMPLETE</button>
+  </div>
+ </div>
+</div>
+<div class="card" style="margin-top:14px"><div class="row"><div><div class="section-title">Weekly consistency</div><p class="note" id="adherenceDetail">Check-ins, strength sessions and completed meals.</p></div><strong class="metric" id="adherenceScore">—</strong></div><div class="progress"><i id="adherenceBar"></i></div><div class="row" style="margin-top:10px"><span class="muted">Current weight</span><b id="currentWeight">—</b><span class="muted">Waist</span><b id="currentWaist">—</b><span class="muted">To target</span><b id="toGo">—</b></div></div>
+<details class="workflow-details dashboard-more"><summary>PROGRESS, GOALS & WEEKLY PLAN</summary><div class="details-body"><div class="grid">
+ <div class="card span8"><div class="row"><div class="section-title">Progress to first milestone</div><span class="pill" id="pct">0%</span></div><div class="progress"><i id="goalBar"></i></div><p class="note">Scale weight is one measure. Waist trend, strength, consistency and photos (if you choose) matter too.</p></div>
+ <div class="card span4"><div class="section-title">Daily targets</div><div class="row"><span class="muted">Calories</span><b>2,300 kcal</b></div><div class="row"><span class="muted">Protein</span><b>180 g</b></div><div class="row"><span class="muted">Sleep</span><b>7–9 h</b></div><div class="row"><span class="muted">Aerobic</span><b>Build toward 150 min/week</b></div><div class="row"><span class="muted">Sodium</span><b>Under 2,300 mg/day</b></div></div>
+ <div class="card span6"><div class="section-title">Weekly training plan</div><table class="table"><tr><td>Mon</td><td>Upper A</td><td>Strength</td></tr><tr><td>Tue</td><td>Easy conditioning 20–30 min</td><td>Optional</td></tr><tr><td>Wed</td><td>Upper B</td><td>Strength</td></tr><tr><td>Thu</td><td>Easy conditioning 20–30 min</td><td>Optional</td></tr><tr><td>Fri</td><td>Upper C</td><td>Strength</td></tr><tr><td>Sat/Sun</td><td>Walk / rest</td><td>Recovery</td></tr></table></div>
+ <div class="card span6"><div class="section-title">Latest check-in</div><div id="latestCheck" class="empty">No check-ins yet.</div><p class="note" id="backupReminder"></p></div>
+ <div class="card span12"><div class="section-title">Recovery review</div><div id="v2Recovery"></div></div>
+ </div></div></details>
+</section><section id="workout" class="view hidden"><h2>Workout logger</h2><div class="grid"><div class="card span12"><div class="rest-head"><div><div class="section-title">Rest timer</div><div class="note">Stay on top of your recovery between sets.</div></div><span class="pill" id="restMode">READY</span></div><div class="rest-main"><div class="rest-time-wrap"><div class="metric" id="restClock" aria-live="off">01:30</div><div class="note" id="restStatus" role="status">Ready for your next set</div></div><div class="rest-progress"><i id="restProgress"></i></div><div class="rest-presets"><button class="btn secondary" onclick="startRest(60)">60 sec</button><button class="btn primary" onclick="startRest(90)">90 sec</button><button class="btn secondary" onclick="startRest(120)">2 min</button><button class="btn secondary" onclick="startRest(180)">3 min</button></div><div class="rest-controls"><button class="btn primary" id="restPauseBtn" onclick="pauseRest()" disabled>Pause</button><button class="btn secondary" id="restResetBtn" onclick="resetRest()">Reset</button><button class="btn secondary" onclick="stopRest()">Stop</button></div></div></div><div class="card span4"><div class="field"><label>Workout</label><select id="workoutType"><option>Upper A</option><option>Upper B</option><option>Upper C</option><option>Easy conditioning</option><option>Other / recovery</option></select></div><div class="field" style="margin-top:10px"><label>Date</label><input type="date" id="workoutDate"></div><p class="note" style="margin-top:12px">Start light. Choose loads that leave 3–4 reps in reserve. Rest 60–120 seconds. Breathe continuously; do not strain or hold your breath.</p><div class="actions"><button class="btn primary" onclick="loadTemplate()">Load exercises</button></div></div><div class="card span8"><div class="row"><div class="section-title">Session exercises</div><span class="pill" id="exerciseCount">0 exercises</span></div><div id="exerciseList"><div class="empty">Choose a workout and load its exercises.</div></div><div class="field"><label>Session notes / discomfort / effort</label><textarea id="workoutNotes" rows="2" placeholder="How did it feel? Any symptoms?"></textarea></div><div class="actions"><button class="btn primary" onclick="saveWorkout()">Save workout</button><button class="btn secondary" onclick="clearWorkout()">Clear</button></div>
 <div class="card span12" id="posturePlan">
  <div class="row"><div><div class="section-title">Posture & desk-reset</div><p class="note">A short daily mobility routine plus trunk-strength work to address forward-head posture, rounded shoulders and lower-back stiffness.</p></div><span class="pill">6–8 MIN DAILY</span></div>
  <div class="posture-grid">
@@ -1144,6 +1172,90 @@ paintRest();
  }})(window.showTab);
  const coachDetails=progress?.querySelector('[data-coach]');
  if(coachDetails)coachDetails.addEventListener('toggle',()=>{if(coachDetails.open&&typeof generateSummary==='function')generateSummary()});
+})();
+</script>
+
+
+<style>
+/* Dashboard: daily actions first, detail on demand */
+.today-command{margin:16px 0}
+.today-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.today-action-card{min-width:0}
+.today-action-card .section-title{margin-bottom:4px}
+.quick-check-grid{gap:9px}
+.quick-check-grid input,.quick-check-grid select{min-height:42px}
+.today-meal-list{display:grid;gap:7px;margin:12px 0}
+.today-meal-row{display:flex;align-items:center;gap:10px;padding:9px 10px;background:#0b1524;border:1px solid #29405a;border-radius:9px}
+.today-meal-row input{width:19px;height:19px;min-height:19px;accent-color:#55d6a0}
+.today-meal-row span{font-size:12px;line-height:1.3;flex:1}
+.today-meal-row small{color:#9fb4ce;font-size:10px}
+.today-meal-row.done{border-color:#398e70;background:#10251f}
+.today-live-macros{display:flex;gap:8px;flex-wrap:wrap}
+.today-live-macros span{font-size:11px;color:#b9d8ff;border:1px solid #345071;border-radius:99px;padding:6px 9px}
+.today-workout-card{background:linear-gradient(145deg,#132b43,#101a2a)}
+.dashboard-more{margin-top:14px}
+.compact-hero{margin-bottom:14px}
+@media(max-width:650px){.today-action-grid{grid-template-columns:1fr}.quick-check-grid{grid-template-columns:1fr 1fr}.today-command .row{align-items:flex-start}.today-command .metric{font-size:22px}}
+@media(max-width:380px){.quick-check-grid{grid-template-columns:1fr}}
+</style>
+<script>
+(function todayFirstDashboard(){
+ const $=id=>document.getElementById(id);
+ const originalOverview=window.renderTodayOverview;
+ function syncQuickFields(){
+  const x=db.daily.find(v=>v.date===today())||{};
+  const map={quickWeight:'weight',quickSleep:'sleep',quickRhr:'rhr',quickSys:'sys',quickDia:'dia',quickEnergy:'energy'};
+  Object.entries(map).forEach(([id,key])=>{const el=$(id);if(el&&document.activeElement!==el)el.value=x[key]??''});
+ }
+ window.saveTodayQuick=function(){
+  const pairs={quickWeight:'dWeight',quickSleep:'dSleep',quickRhr:'dRhr',quickSys:'dSys',quickDia:'dDia',quickEnergy:'dEnergy'};
+  $('dDate').value=today();
+  Object.entries(pairs).forEach(([from,to])=>{$(to).value=$(from).value});
+  saveDaily();
+  syncQuickFields();
+  if(typeof render==='function')render();
+  renderTodayOverview();
+ };
+ window.startTodayWorkout=function(){
+  const day=(new Date().getDay()+6)%7;
+  const planned=['Upper A','Easy conditioning','Upper B','Easy conditioning','Upper C','Other / recovery','Other / recovery'][day];
+  const existing=db.workouts.find(w=>w.date===today());
+  $('workoutType').value=existing?.type||planned;
+  $('workoutDate').value=today();
+  loadTemplate();
+  showTab('workout');
+  window.scrollTo({top:0,behavior:'smooth'});
+ };
+ window.renderTodayOverview=function(){
+  if(typeof originalOverview==='function')originalOverview();
+  const now=new Date(),day=(now.getDay()+6)%7,date=today();
+  const dateEl=$('todayCommandDate');if(dateEl)dateEl.textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+' · Complete the essentials here.';
+  syncQuickFields();
+  const doneCheck=db.daily.some(x=>x.date===date&&isCheckinRecord(x));
+  const doneWorkout=db.workouts.some(x=>x.date===date);
+  const posture=localStorage.getItem(postureStorageKey())==='1';
+  const state=getNutritionState(),mealDate=nutritionWeekDate(day);
+  const meals=nutritionPlan[day].meals;
+  const count=meals.filter((m,i)=>state[nutritionMealKey(mealDate,day,i)]===true).length;
+  const all=count===4,doneCount=[doneCheck,doneWorkout,all,posture].filter(Boolean).length;
+  if($('todayCompletionPill'))$('todayCompletionPill').textContent=doneCount+' / 4 COMPLETE';
+  const mealRoot=$('todayMealQuickList');
+  if(mealRoot)mealRoot.innerHTML=meals.map((m,i)=>{const key=nutritionMealKey(mealDate,day,i),checked=state[key]===true;return '<label class="today-meal-row '+(checked?'done':'')+'"><input type="checkbox" '+(checked?'checked':'')+' onchange="toggleMeal(\''+key+'\',this.checked)"><span><b>'+['Meal 1','Meal 2','Snack 1','Snack 2'][i]+'</b><br>'+escapeHTML(m[0].replace(/^Meal [12] · |^Snack [12] · /,''))+'</span><small>'+m[2]+' kcal</small></label>'}).join('');
+  let totals={k:0,p:0};meals.forEach((m,i)=>{if(state[nutritionMealKey(mealDate,day,i)]===true){totals.k+=m[2];totals.p+=m[3]}});
+  if($('todayQuickKcal'))$('todayQuickKcal').textContent=totals.k+' kcal logged';
+  if($('todayQuickProtein'))$('todayQuickProtein').textContent=totals.p+' g protein';
+  if($('todayWorkoutLabel'))$('todayWorkoutLabel').textContent=['Upper A','Easy conditioning','Upper B','Easy conditioning','Upper C','Recovery / walk','Recovery / walk'][day];
+  if($('todayWorkoutStatus'))$('todayWorkoutStatus').textContent=doneWorkout?'COMPLETED':'READY';
+  if($('todayPostureStatus'))$('todayPostureStatus').textContent=posture?'COMPLETE':'PENDING';
+  if($('todayPostureButton'))$('todayPostureButton').textContent=posture?'UNDO POSTURE RESET':'MARK COMPLETE';
+  if($('quickCheckinStatus'))$('quickCheckinStatus').textContent=doneCheck?'Today’s check-in is saved. Update any values above and save again.':'Save weight, sleep and any optional readings once. You can add more detail later.';
+ };
+ const oldToggle=window.toggleMeal;
+ window.toggleMeal=function(id,checked){oldToggle(id,checked);window.renderTodayOverview()};
+ const oldPosture=window.togglePostureDone;
+ window.togglePostureDone=function(){oldPosture();window.renderTodayOverview()};
+ syncQuickFields();
+ window.renderTodayOverview();
 })();
 </script>
 
