@@ -2,10 +2,6 @@ name: Deploy Fitness OS private sync
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "fitness-sync/**"
-      - ".github/workflows/deploy-fitness-sync.yml"
 
 permissions:
   contents: read
