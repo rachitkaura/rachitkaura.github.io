@@ -167,8 +167,8 @@ input,select,textarea{border:1px solid #344a66!important;background:#0d192a!impo
 <div class="card span4"><div class="section-title">Daily targets</div><div class="row"><span class="muted">Calories</span><b>2,300 kcal</b></div><div class="row"><span class="muted">Protein</span><b>180 g</b></div><div class="row"><span class="muted">Sleep goal</span><b>7–9 h</b></div><div class="row"><span class="muted">Aerobic target</span><b>Build toward 150 min/week</b></div><div class="row"><span class="muted">Strength</span><b>3 moderate sessions</b></div><div class="row"><span class="muted">Sodium</span><b>Under 2,300 mg/day</b></div></div>
 <div class="card span6"><div class="section-title">This week's plan</div><table class="table"><tr><td>Mon</td><td>Upper A</td><td class="status">Strength</td></tr><tr><td>Tue</td><td>Easy conditioning 20–30 min</td><td>Optional</td></tr><tr><td>Wed</td><td>Upper B</td><td class="status">Strength</td></tr><tr><td>Thu</td><td>Easy conditioning 20–30 min</td><td>Optional</td></tr><tr><td>Fri</td><td>Upper C</td><td class="status">Strength</td></tr><tr><td>Sat/Sun</td><td>Comfortable walk / rest</td><td>Recovery</td></tr></table></div>
 <div class="card span6"><div class="section-title">Latest check-in</div><div id="latestCheck" class="empty">No check-ins yet. Log today's metrics in Daily check-in.</div><div class="actions"><button class="btn primary" onclick="showTab('daily')">Log today</button><button class="btn secondary" onclick="showTab('workout')">Start workout</button></div></div>
-</div></section>
-<div class="card span12"><div class="section-title">Today at a glance</div><div id="todayPriorities" class="grid"></div><div class="row" style="margin-top:12px"><b>Weekly consistency</b><strong id="adherenceScore">—</strong></div><div class="progress"><i id="adherenceBar"></i></div><p class="note" id="adherenceDetail">Calculated from daily check-ins, planned strength sessions and meal check-offs.</p><div class="actions"><button class="btn primary" onclick="showTab('daily')">Daily check-in</button><button class="btn secondary" onclick="showTab('nutrition')">Open meals</button><button class="btn secondary" onclick="showTab('workout')">Log workout</button></div><p class="note" id="backupReminder"></p></div>
+</div>
+<div class="card span12"><div class="section-title">Today at a glance</div><div id="todayPriorities" class="grid"></div><div class="row" style="margin-top:12px"><b>Weekly consistency</b><strong id="adherenceScore">—</strong></div><div class="progress"><i id="adherenceBar"></i></div><p class="note" id="adherenceDetail">Calculated from daily check-ins, planned strength sessions and meal check-offs.</p><div class="actions"><button class="btn primary" onclick="showTab('daily')">Daily check-in</button><button class="btn secondary" onclick="showTab('nutrition')">Open meals</button><button class="btn secondary" onclick="showTab('workout')">Log workout</button></div><p class="note" id="backupReminder"></p></div></div></section>
 <section id="workout" class="view hidden"><h2>Workout logger</h2><div class="grid"><div class="card span12"><div class="rest-head"><div><div class="section-title">Rest timer</div><div class="note">Stay on top of your recovery between sets.</div></div><span class="pill" id="restMode">READY</span></div><div class="rest-main"><div class="rest-time-wrap"><div class="metric" id="restClock" aria-live="off">01:30</div><div class="note" id="restStatus" role="status">Ready for your next set</div></div><div class="rest-progress"><i id="restProgress"></i></div><div class="rest-presets"><button class="btn secondary" onclick="startRest(60)">60 sec</button><button class="btn primary" onclick="startRest(90)">90 sec</button><button class="btn secondary" onclick="startRest(120)">2 min</button><button class="btn secondary" onclick="startRest(180)">3 min</button></div><div class="rest-controls"><button class="btn primary" id="restPauseBtn" onclick="pauseRest()" disabled>Pause</button><button class="btn secondary" id="restResetBtn" onclick="resetRest()">Reset</button><button class="btn secondary" onclick="stopRest()">Stop</button></div></div></div><div class="card span4"><div class="field"><label>Workout</label><select id="workoutType"><option>Upper A</option><option>Upper B</option><option>Upper C</option><option>Easy conditioning</option><option>Other / recovery</option></select></div><div class="field" style="margin-top:10px"><label>Date</label><input type="date" id="workoutDate"></div><p class="note" style="margin-top:12px">Start light. Choose loads that leave 3–4 reps in reserve. Rest 60–120 seconds. Breathe continuously; do not strain or hold your breath.</p><div class="actions"><button class="btn primary" onclick="loadTemplate()">Load exercises</button></div></div><div class="card span8"><div class="row"><div class="section-title">Session exercises</div><span class="pill" id="exerciseCount">0 exercises</span></div><div id="exerciseList"><div class="empty">Choose a workout and load its exercises.</div></div><div class="field"><label>Session notes / discomfort / effort</label><textarea id="workoutNotes" rows="2" placeholder="How did it feel? Any symptoms?"></textarea></div><div class="actions"><button class="btn primary" onclick="saveWorkout()">Save workout</button><button class="btn secondary" onclick="clearWorkout()">Clear</button></div>
 <div class="card span12" id="posturePlan">
  <div class="row"><div><div class="section-title">Posture & desk-reset</div><p class="note">A short daily mobility routine plus trunk-strength work to address forward-head posture, rounded shoulders and lower-back stiffness.</p></div><span class="pill">6–8 MIN DAILY</span></div>
@@ -490,7 +490,7 @@ function renderPostureStatus(){
 function togglePostureDone(){
  const key=postureStorageKey(),done=localStorage.getItem(key)==='1';
  if(done)localStorage.removeItem(key);else localStorage.setItem(key,'1');
- renderPostureStatus();
+ renderPostureStatus();if(typeof renderTodayOverview==='function')renderTodayOverview();
  if(typeof toast==='function')toast(done?"Today's posture reset unmarked.":"Today's posture reset logged.");
 }
 
@@ -622,8 +622,27 @@ function v2RenderRecovery(){
  if(!notes.length)notes.push('Log sleep, resting heart rate and hip symptoms in today’s check-in for a more useful recovery review.');
  root.innerHTML=notes.map(t=>'<div class="v2-muted">• '+escapeHTML(t)+'</div>').join('')+'<p class="v2-muted">These are conservative prompts, not diagnosis or automated clearance to train.</p>';
 }
+function renderTodayOverview(){
+ const root=document.getElementById('todayPriorities');if(!root)return;
+ const date=today(),dailyDone=db.daily.some(x=>x.date===date),workoutDone=db.workouts.some(x=>x.date===date),postureDone=localStorage.getItem(postureStorageKey())==='1';
+ const di=(new Date().getDay()+6)%7,state=getNutritionState(),mealDate=nutritionWeekDate(di);
+ const meals=nutritionPlan[di].meals.filter((m,mi)=>state[nutritionMealKey(mealDate,di,mi)]===true).length;
+ const items=[
+  ['Daily check-in',dailyDone?'Completed':'Not logged',dailyDone],
+  ['Workout',workoutDone?'Session logged':'Not logged',workoutDone],
+  ['Nutrition',meals+'/4 meals logged',meals===4],
+  ['Posture reset',postureDone?'Completed':'Not logged',postureDone]
+ ];
+ root.innerHTML=items.map(([label,value,done])=>'<div class="card span3 today-priority"><div class="label">'+label+'</div><b>'+value+'</b><span class="v2-chip '+(done?'v2-good':'v2-warn')+'">'+(done?'Done':'Pending')+'</span></div>').join('');
+ const weekly=v2WeeklyReview(),score=document.getElementById('adherenceScore'),bar=document.getElementById('adherenceBar'),detail=document.getElementById('adherenceDetail');
+ if(score)score.textContent=weekly.adherence+'%';
+ if(bar)bar.style.width=weekly.adherence+'%';
+ if(detail)detail.textContent=weekly.days+'/7 check-ins · '+weekly.workouts+'/3 strength sessions · '+weekly.meals+'/28 meals completed over the last 7 days.';
+ const reminder=document.getElementById('backupReminder'),last=localStorage.getItem('fitnessOS_lastExport');
+ if(reminder)reminder.textContent=last?'Last complete export: '+new Date(last).toLocaleString()+'. Keep an independent copy before changing devices.':'No complete export recorded on this device yet. Use Export complete backup periodically.';
+}
 function v2RenderAll(){
- v2RenderBackup();v2RenderWorkoutHistory();v2RenderProgression();v2RenderDashboard();v2RenderRecovery();
+ v2RenderBackup();v2RenderWorkoutHistory();v2RenderProgression();v2RenderDashboard();v2RenderRecovery();renderTodayOverview();
 }
 (function v2Init(){
  const overview=document.getElementById('overview'),workout=document.getElementById('workout'),progress=document.getElementById('progress'),daily=document.getElementById('daily');
