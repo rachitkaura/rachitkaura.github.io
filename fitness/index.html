@@ -552,7 +552,7 @@ function saveDaily(){
 function loadTemplate(){
  let t=document.getElementById('workoutType').value,items=templates[t]||[],root=document.getElementById('exerciseList');
  if(!items.length){root.innerHTML='<p class="note">For conditioning, record duration, modality and effort in session notes. Keep it easy and symptom-free.</p>';document.getElementById('exerciseCount').textContent='No exercise list';return}
- root.innerHTML=items.map((x,i)=>'<div class="exercise"><h4>'+x[0]+' <span class="pill">'+x[1]+' sets · '+x[2]+' reps</span></h4><div class="set-row">'+[1,2].map(n=>'<div class="set-card"><b>SET '+n+'</b><div class="field"><label>Weight (lb)</label><input type="number" min="0" step="1" data-ex="'+i+'" data-set="'+n+'" inputmode="decimal" placeholder="e.g. 30"></div><div class="field" style="margin-top:6px"><label>Reps</label><input type="number" min="0" max="50" data-reps="'+i+'" data-rep-set="'+n+'" inputmode="numeric" placeholder="e.g. 10"></div></div>').join('')+'</div></div>').join('');
+ root.innerHTML=items.map((x,i)=>'<div class="exercise"><h4>'+x[0]+' <span class="pill">'+x[1]+' sets · '+x[2]+' reps</span></h4><div class="set-row">'+[1,2].map(n=>'<div class="set-card"><b>SET '+n+'</b><div class="field"><label>Weight (lb)</label><input type="number" min="0" step="1" data-ex="'+i+'" data-set="'+n+'" inputmode="decimal" placeholder="e.g. 30"></div><div class="field" style="margin-top:6px"><label>Reps</label><input type="number" min="0" max="50" data-reps="'+i+'" data-rep-set="'+n+'" inputmode="numeric" placeholder="e.g. 10"></div><div class="field" style="margin-top:6px"><label>Reps in reserve (RIR)</label><select data-rir="'+i+'" data-rir-set="'+n+'"><option value="">Not logged</option><option value="0">0 · Failure</option><option value="1">1 · Very hard</option><option value="2">2 · Hard</option><option value="3">3 · Moderate</option><option value="4">4 · Easy</option><option value="5">5+ · Very easy</option></select></div></div>').join('')+'</div></div>').join('');
  document.getElementById('exerciseCount').textContent=items.length+' exercises';
 }
 function clearWorkout(){
@@ -566,10 +566,11 @@ function saveWorkout(){
  try{
   const type=document.getElementById('workoutType').value,date=document.getElementById('workoutDate').value||today(),notes=document.getElementById('workoutNotes').value.trim();
   if(!validISODate(date)){toast('Choose a valid workout date.');return}
-  const exercises=(templates[type]||[]).map((x,i)=>({name:x[0],sets:[1,2].map(n=>({weight:document.querySelector('[data-ex="'+i+'"][data-set="'+n+'"]')?.value||'',reps:document.querySelector('[data-reps="'+i+'"][data-rep-set="'+n+'"]')?.value||''})).filter(z=>z.weight!==''||z.reps!=='')}));
+  const exercises=(templates[type]||[]).map((x,i)=>({name:x[0],sets:[1,2].map(n=>({weight:document.querySelector('[data-ex="'+i+'"][data-set="'+n+'"]')?.value||'',reps:document.querySelector('[data-reps="'+i+'"][data-rep-set="'+n+'"]')?.value||'',rir:document.querySelector('[data-rir="'+i+'"][data-rir-set="'+n+'"]')?.value||''})).filter(z=>z.weight!==''||z.reps!=='')}));
   for(const e of exercises)for(const set of e.sets){
    if(set.weight!==''&&(!Number.isFinite(Number(set.weight))||Number(set.weight)<0||Number(set.weight)>2000)){toast('Check the weight entered for '+e.name+'.');return}
    if(set.reps!==''&&(!Number.isInteger(Number(set.reps))||Number(set.reps)<1||Number(set.reps)>100)){toast('Reps must be a whole number from 1 to 100.');return}
+   if(set.rir!==''&&(!Number.isInteger(Number(set.rir))||Number(set.rir)<0||Number(set.rir)>5)){toast('RIR must be a whole number from 0 to 5.');return}
   }
   if(!exercises.some(e=>e.sets.length)&&!notes){toast('Log at least one set or add session notes before saving.');return}
   db.workouts=dedupeWorkoutRecords(db.workouts);
@@ -793,7 +794,7 @@ function v2LoadWorkout(index){
  (w.exercises||[]).forEach((e,i)=>{
   (e.sets||[]).forEach((z,j)=>{
    const weight=document.querySelector('[data-ex="'+i+'"][data-set="'+(j+1)+'"]'),reps=document.querySelector('[data-reps="'+i+'"][data-rep-set="'+(j+1)+'"]');
-   if(weight)weight.value=typeof z==='object'?z.weight:z;if(reps&&typeof z==='object')reps.value=z.reps;
+   if(weight)weight.value=typeof z==='object'?z.weight:z;if(reps&&typeof z==='object')reps.value=z.reps;const rir=document.querySelector('[data-rir="'+i+'"][data-rir-set="'+(j+1)+'"]');if(rir&&typeof z==='object')rir.value=z.rir??'';
   });
  });
  document.getElementById('workoutNotes').value=w.notes||'';v2RenderProgression();toast('Loaded session for editing. Save to update it.');
