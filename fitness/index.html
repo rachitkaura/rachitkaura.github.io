@@ -322,7 +322,7 @@ input,select,textarea{background:#081422!important;border:1px solid #29415d!impo
 
 </style></head><body><div class="wrap">
 <header class="top"><div class="brand-lockup"><div class="brand-mark">A</div><div><div class="brand">ARISE<span> / FITNESS</span></div><div class="tagline">HUNTER DEVELOPMENT SYSTEM · PERSONAL PROTOCOL</div></div></div><div class="system-status"><i></i><span>SYSTEM ONLINE</span><b id="today"></b></div></header>
-<nav class="tabs" aria-label="Sections"><button class="tab active" data-tab="overview">◈ STATUS</button><button class="tab" data-tab="workout">⚔ TRAIN</button><button class="tab" data-tab="daily">◇ DAILY</button><button class="tab" data-tab="progress">▥ STATS</button><button class="tab" data-tab="nutrition">✧ NUTRITION</button><button class="tab" data-tab="coach">⌘ INTEL</button></nav>
+<nav class="tabs" aria-label="Main sections"><button class="tab active" data-tab="overview">⌂ TODAY</button><button class="tab" data-tab="workout">⚔ TRAIN</button><button class="tab" data-tab="daily">◇ LOG</button><button class="tab" data-tab="nutrition">✧ FOOD</button><button class="tab" data-tab="progress">▥ PROGRESS</button></nav>
 <section id="overview" class="view">
 <div class="hunter-hero"><div class="hero-grid-glow"></div><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> PLAYER STATUS <span class="eyebrow-muted">// FOUNDATION ARC</span></div><h2>YOUR ASCENSION<br><em>STARTS HERE.</em></h2><p>Every session logged. Every habit completed. Every level earned.</p><div class="hero-actions"><button class="btn primary" onclick="showTab('workout')">⚔ &nbsp; START TRAINING</button><span class="hero-note"><i></i> PROTOCOL ACTIVE · WEEK 1–4</span></div></div><div class="hunter-rank"><div class="rank-orbit"><div class="rank-inner"><span>HUNTER</span><strong>E</strong><small>RANK</small></div></div><div class="rank-caption">FOUNDATION<br>INITIATION</div></div><div class="hero-bottom"><span>FITNESS DIRECTIVE <b>001</b></span><span>CONSISTENCY OVER INTENSITY</span><span>PERSONAL SYSTEM <b>v2.0</b></span></div></div>
 <div class="row"><div><div class="eyebrow"><span class="eyebrow-line"></span> CURRENT CHARACTER BUILD</div><h2>Your current block</h2><div class="tagline">Four-week foundation · upper-body emphasis while hip mobility is assessed</div></div><span class="pill">WEEK 1–4</span></div>
@@ -1062,6 +1062,89 @@ function stopRest(){stopRestInterval();restTimer.duration=90;restTimer.remaining
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&restTimer.running)tickRest()});
 paintRest();
 
+</script>
+
+
+<style>
+/* ARISE workflow redesign */
+@media(max-width:760px){.tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.tab{font-size:9px;min-height:46px}.hunter-hero{min-height:220px;padding-top:17px}.hunter-hero h2{font-size:27px}.hero-bottom{margin-top:14px}}
+.workflow-details{border:1px solid #28445f;background:#091625;border-radius:4px;margin:10px 0;overflow:hidden}
+.workflow-details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;color:#bceaff;font-size:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+.workflow-details>summary::-webkit-details-marker{display:none}
+.workflow-details>summary:after{content:"＋";font-size:17px;color:#69cfff}
+.workflow-details[open]>summary:after{content:"−"}
+.workflow-details>.details-body{padding:0 12px 12px}
+#daily .card,#progress .card{min-width:0}
+#nutritionDays .nutrition-day{margin:9px 0}
+@media(max-width:600px){#progress .table{display:block;overflow-x:auto}#posturePlan .posture-grid{grid-template-columns:1fr 1fr}}
+</style>
+<script>
+(function ariseWorkflowRedesign(){
+ const $=id=>document.getElementById(id);
+ const daily=$('daily'),workout=$('workout'),progress=$('progress');
+ const posture=$('posturePlan');
+ if(posture&&daily&&!posture.dataset.relocated){
+  const summary=document.createElement('summary');summary.textContent='POSTURE RESET · 6–8 MIN';
+  const body=document.createElement('div');body.className='details-body';
+  while(posture.firstChild)body.appendChild(posture.firstChild);
+  const details=document.createElement('details');details.className='workflow-details';details.append(summary,body);
+  posture.appendChild(details);posture.dataset.relocated='1';daily.appendChild(posture);
+ }
+ const timer=workout?.querySelector('.rest-head')?.parentElement;
+ if(timer&&!timer.dataset.compacted){
+  const summary=document.createElement('summary');summary.textContent='REST TIMER · 60–180 SEC';
+  const body=document.createElement('div');body.className='details-body';
+  [...timer.children].forEach(n=>body.appendChild(n));
+  const details=document.createElement('details');details.className='workflow-details';details.append(summary,body);
+  timer.appendChild(details);timer.dataset.compacted='1';
+ }
+ const bpCard=[...(daily?.querySelectorAll('.card')||[])].find(c=>c.textContent.includes('Blood pressure & cardiovascular focus'));
+ if(bpCard&&!bpCard.dataset.compacted){
+  const summary=document.createElement('summary');summary.textContent='HEALTH GUIDANCE · BLOOD PRESSURE, CARDIO & FOOD';
+  const body=document.createElement('div');body.className='details-body';
+  while(bpCard.firstChild)body.appendChild(bpCard.firstChild);
+  const details=document.createElement('details');details.className='workflow-details';details.append(summary,body);
+  bpCard.appendChild(details);bpCard.dataset.compacted='1';
+ }
+ const coach=$('coach');
+ if(coach&&progress&&!coach.dataset.relocated){
+  const summary=document.createElement('summary');summary.textContent='COACH INTEL · GENERATE A REVIEW SUMMARY';
+  const body=document.createElement('div');body.className='details-body';
+  [...coach.children].forEach(n=>body.appendChild(n));
+  const details=document.createElement('details');details.className='workflow-details';details.append(summary,body);
+  progress.appendChild(details);coach.remove();details.dataset.coach='1';
+ }
+ const sync=$('fitnessPrivateSync');
+ if(sync&&progress&&!sync.dataset.relocated){
+  const summary=document.createElement('summary');summary.textContent='PRIVATE CLOUD SYNC · BACKUP & RESTORE';
+  const body=document.createElement('div');body.className='details-body';
+  [...sync.children].forEach(n=>body.appendChild(n));
+  const details=document.createElement('details');details.className='workflow-details';details.append(summary,body);
+  progress.appendChild(details);sync.remove();sync.dataset.relocated='1';
+ }
+ function compactMealDays(){
+  const root=$('nutritionDays');if(!root)return;
+  const todayIndex=(new Date().getDay()+6)%7;
+  [...root.querySelectorAll(':scope > article.nutrition-day')].forEach((article,index)=>{
+   if(article.dataset.compacted)return;
+   const header=article.querySelector('.nutrition-day-head');if(!header)return;
+   const summary=document.createElement('summary');summary.className='nutrition-day-head';summary.innerHTML=header.innerHTML;
+   const details=document.createElement('details');details.className='workflow-details nutrition-day nutrition-day-accordion';details.open=index===todayIndex;
+   const body=document.createElement('div');body.className='details-body';
+   [...article.children].filter(n=>n!==header).forEach(n=>body.appendChild(n));
+   details.append(summary,body);article.replaceWith(details);details.dataset.compacted='1';
+  });
+ }
+ compactMealDays();
+ const mealRoot=$('nutritionDays');
+ if(mealRoot&&window.MutationObserver)new MutationObserver(compactMealDays).observe(mealRoot,{childList:true});
+ window.showTab=(function(original){return function(id){
+  if(id==='coach'){const d=progress?.querySelector('[data-coach]');if(d){d.open=true;original('progress');return;}}
+  original(id);
+ }})(window.showTab);
+ const coachDetails=progress?.querySelector('[data-coach]');
+ if(coachDetails)coachDetails.addEventListener('toggle',()=>{if(coachDetails.open&&typeof generateSummary==='function')generateSummary()});
+})();
 </script>
 
 </body></html>
