@@ -860,7 +860,6 @@ function v2RenderAll(){
  const overview=document.getElementById('overview'),workout=document.getElementById('workout'),progress=document.getElementById('progress'),daily=document.getElementById('daily');
  if(overview&&!document.getElementById('v2WeeklyReview')){
   const c=document.createElement('div');c.className='card span6';c.innerHTML='<div class="section-title">Weekly review</div><div id="v2WeeklyReview"></div>';overview.querySelector('.grid')?.appendChild(c);
-  const r=document.createElement('div');r.className='card span6';r.innerHTML='<div class="section-title">Recovery check</div><div id="v2Recovery"></div>';overview.querySelector('.grid')?.appendChild(r);
  }
  if(workout&&!document.getElementById('v2Progression')){
   const c=document.createElement('div');c.className='card span12';c.innerHTML='<div class="section-title">Progression guide</div><div id="v2Progression"></div><p class="v2-muted">Only progress when reps are controlled, symptoms are absent and you retain roughly 2–3 reps in reserve. Otherwise repeat the load or reduce it.</p>';workout.insertBefore(c,workout.children[1]||null);
