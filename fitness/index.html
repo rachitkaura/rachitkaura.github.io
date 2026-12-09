@@ -546,15 +546,25 @@ function v2ImportAll(e){
    const x=JSON.parse(reader.result),data=x.db||x;
    if(!data||!Array.isArray(data.daily)||!Array.isArray(data.workouts)||(data.profile!==undefined&&(!data.profile||typeof data.profile!=='object'||Array.isArray(data.profile))))throw Error('Invalid data');
    if(!data.daily.every(v=>v&&typeof v==='object'&&!Array.isArray(v)&&typeof v.date==='string')||!data.workouts.every(v=>v&&typeof v==='object'&&!Array.isArray(v)&&typeof v.date==='string'&&typeof v.type==='string'))throw Error('Malformed records');
+   if(Object.prototype.hasOwnProperty.call(x,'nutrition')&&x.nutrition!==null&&typeof x.nutrition!=='string')throw Error('Invalid nutrition type');
    if(typeof x.nutrition==='string'){const nutritionCheck=JSON.parse(x.nutrition);if(!nutritionCheck||typeof nutritionCheck!=='object'||Array.isArray(nutritionCheck))throw Error('Invalid nutrition')}
    if(Object.prototype.hasOwnProperty.call(x,'preferences')&&x.preferences!==null&&typeof x.preferences!=='string')throw Error('Invalid preferences');
    if(Object.prototype.hasOwnProperty.call(x,'extras')&&(!x.extras||typeof x.extras!=='object'||Array.isArray(x.extras)))throw Error('Invalid extra records');
    if(!confirm('Import this backup and replace the data currently on this device?'))return;
-   db={...BASE,...data,profile:{...BASE.profile,...(data.profile||{})},daily:dedupeDailyRecords(data.daily),workouts:dedupeWorkoutRecords(data.workouts)};localStorage.setItem(KEY,JSON.stringify(db));
-   if(Object.prototype.hasOwnProperty.call(x,'nutrition')){if(typeof x.nutrition==='string')localStorage.setItem(nutritionKey(),x.nutrition);else if(x.nutrition===null)localStorage.removeItem(nutritionKey());else throw Error('Invalid nutrition backup')}
-   if(Object.prototype.hasOwnProperty.call(x,'preferences')){if(typeof x.preferences==='string')localStorage.setItem(V2_PREF_KEY,x.preferences);else if(x.preferences===null)localStorage.removeItem(V2_PREF_KEY);else throw Error('Invalid preferences backup')}
-   if(Object.prototype.hasOwnProperty.call(x,'extras')){for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))localStorage.removeItem(k)}Object.entries(x.extras||{}).forEach(([k,v])=>{if(k.startsWith('fitnessOS_posture_done_')&&typeof v==='string')localStorage.setItem(k,v)})}
-   render();renderNutrition();v2RenderBackup();toast('Complete backup restored.');
+   const previous={},previousDb=db;
+   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_'))previous[k]=localStorage.getItem(k)}
+   try{
+    db={...BASE,...data,profile:{...BASE.profile,...(data.profile||{})},daily:dedupeDailyRecords(data.daily),workouts:dedupeWorkoutRecords(data.workouts)};localStorage.setItem(KEY,JSON.stringify(db));
+    if(Object.prototype.hasOwnProperty.call(x,'nutrition')){if(typeof x.nutrition==='string')localStorage.setItem(nutritionKey(),x.nutrition);else if(x.nutrition===null)localStorage.removeItem(nutritionKey())}
+    if(Object.prototype.hasOwnProperty.call(x,'preferences')){if(typeof x.preferences==='string')localStorage.setItem(V2_PREF_KEY,x.preferences);else if(x.preferences===null)localStorage.removeItem(V2_PREF_KEY)}
+    if(Object.prototype.hasOwnProperty.call(x,'extras')){for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))localStorage.removeItem(k)}Object.entries(x.extras||{}).forEach(([k,v])=>{if(k.startsWith('fitnessOS_posture_done_')&&typeof v==='string')localStorage.setItem(k,v)})}
+    render();renderNutrition();v2RenderBackup();toast('Complete backup restored.');
+   }catch(applyError){
+    for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_'))localStorage.removeItem(k)}
+    Object.entries(previous).forEach(([k,v])=>localStorage.setItem(k,v));
+    db=previousDb;render();renderNutrition();
+    throw applyError;
+   }
   }catch(err){toast('This backup file is not valid or could not be read.')}
   e.target.value='';
  };reader.readAsText(file);
