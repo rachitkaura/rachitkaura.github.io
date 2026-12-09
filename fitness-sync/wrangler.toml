@@ -5,4 +5,4 @@ compatibility_date = "2026-12-09"
 [[d1_databases]]
 binding = "DB"
 database_name = "fitness-os-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "d378807c-eb30-460f-a0fa-126695eb5df7"
