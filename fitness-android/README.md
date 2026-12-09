@@ -1,6 +1,6 @@
 # Fitness OS for Android
 
-This folder packages the existing Fitness OS web app as a native Android application using Capacitor.
+This folder packages the existing Fitness OS web app as a native Android application using Capacitor. The Android build generates a custom Fitness OS launcher icon and branded splash screen from the SVG assets in `fitness-android/assets/`.
 
 ## Build an APK
 
