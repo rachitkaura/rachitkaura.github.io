@@ -1,0 +1,197 @@
+/* ARISE Fitness OS progression + adaptive training layer.
+   All progression state lives inside db.profile.arise, so it follows existing
+   local backup, import/export and encrypted cloud-sync paths. */
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const rankTable=[['E',0],['D',500],['C',1500],['B',3500],['A',7000],['S',12000]];
+ const rankForXP=xp=>rankTable.slice().reverse().find(r=>xp>=r[1])||rankTable[0];
+ const nextRank=xp=>rankTable.find(r=>xp<r[1])||null;
+ const safe=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+ const mondayOf=date=>{const d=new Date(date+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)};
+ const weekStart=()=>mondayOf(today());
+ function state(){
+  db.profile=db.profile&&typeof db.profile==='object'?db.profile:{};
+  let s=db.profile.arise;
+  if(!s||typeof s!=='object'||Array.isArray(s))s={xp:0,claimed:{},weeklyClaims:{},achievements:[],createdAt:new Date().toISOString()};
+  s.xp=Number.isFinite(Number(s.xp))?Math.max(0,Math.floor(Number(s.xp))):0;
+  s.claimed=s.claimed&&typeof s.claimed==='object'?s.claimed:{};
+  s.weeklyClaims=s.weeklyClaims&&typeof s.weeklyClaims==='object'?s.weeklyClaims:{};
+  s.achievements=Array.isArray(s.achievements)?s.achievements:[];
+  db.profile.arise=s;
+  return s;
+ }
+ function saveState(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){console.warn('ARISE progression could not be saved',e)}}
+ function dayFacts(){
+  const date=today(),day=(new Date().getDay()+6)%7;
+  const checkin=db.daily.some(x=>x.date===date&&isCheckinRecord(x));
+  const workout=db.workouts.some(x=>x.date===date);
+  const posture=localStorage.getItem(postureStorageKey())==='1';
+  const nutrition=getNutritionState(),mealDate=nutritionWeekDate(day);
+  const meals=nutritionPlan[day].meals.filter((m,i)=>nutrition[nutritionMealKey(mealDate,day,i)]===true).length;
+  const daily=db.daily.find(x=>x.date===date)||{};
+  const movement=Number(daily.steps)>=8000;
+  return {date,day,checkin,workout,posture,meals,movement};
+ }
+ function questDefs(f){
+  return [
+   {id:'checkin',title:'Hunter status report',detail:'Log today’s key check-in',xp:20,done:f.checkin,action:'daily',actionLabel:'LOG'},
+   {id:'move',title:'Train or move',detail:'Complete a session or log 8,000+ steps',xp:35,done:f.workout||f.movement,action:f.workout?'workout':(f.day===0||f.day===2||f.day===4?'workout':'daily'),actionLabel:f.workout?'VIEW':'START'},
+   {id:'food',title:'Fuel the hunter',detail:f.meals+'/4 planned meals completed',xp:f.meals*8,done:f.meals===4,partial:f.meals>0,action:'nutrition',actionLabel:'FOOD'},
+   {id:'posture',title:'Desk-reset protocol',detail:'Complete today’s posture reset',xp:15,done:f.posture,action:'posture',actionLabel:'RESET'}
+  ];
+ }
+ function awardCompleted(f,defs){
+  const s=state(),day=s.claimed[f.date]||(s.claimed[f.date]={});
+  let changed=false,earned=0;
+  defs.forEach(q=>{
+   if(q.id==='food'){
+    day.food=day.food||0;
+    for(let i=1;i<=f.meals;i++)if(!(day.food&(1<<(i-1)))){day.food|=1<<(i-1);earned+=8;changed=true}
+   }else if(q.done&&!day[q.id]){day[q.id]=true;earned+=q.xp;changed=true}
+  });
+  if(changed){s.xp+=earned;saveState()}
+  return earned;
+ }
+ function weeklyBonus(){
+  const s=state(),key=weekStart();
+  if(s.weeklyClaims[key])return false;
+  const review=typeof v2WeeklyReview==='function'?v2WeeklyReview():null;
+  if(review&&review.adherence>=80){s.weeklyClaims[key]=true;s.xp+=100;saveState();return true}
+  return false;
+ }
+ function stats(){
+  const strength=db.workouts.filter(w=>['Upper A','Upper B','Upper C'].includes(w.type));
+  const conditioning=db.workouts.filter(w=>/conditioning/i.test(w.type));
+  const sets=strength.reduce((n,w)=>n+(w.exercises||[]).reduce((a,e)=>a+(e.sets||[]).length,0),0);
+  const activeDays=new Set(Object.keys(state().claimed).filter(d=>Object.values(state().claimed[d]||{}).some(Boolean))).size;
+  return [
+   ['MIGHT',Math.min(99,Math.floor(strength.length*2+sets/3)),'Strength sessions & logged sets'],
+   ['ENDURANCE',Math.min(99,conditioning.length*4+Math.floor((db.daily.reduce((n,d)=>n+(Number(d.steps)||0),0))/10000)),'Conditioning & recorded movement'],
+   ['VITALITY',Math.min(99,Math.floor(db.daily.filter(d=>d.sleep!==''&&d.sleep!=null).length*1.5)),'Recovery check-in consistency'],
+   ['DISCIPLINE',Math.min(99,activeDays*2),'Days with completed quests']
+  ];
+ }
+ function nyxLine(defs,rank,bonus){
+  if(bonus)return 'Weekly gate cleared. Your consistency is becoming your strongest attribute.';
+  const pending=defs.find(q=>!q.done);
+  if(rank[0]==='S')return 'S-rank hunter. Protect recovery and keep your execution precise.';
+  if(!pending)return 'All daily quests cleared. Recover well; tomorrow is another opportunity.';
+  const lines={
+   checkin:'A hunter who measures progress can adapt. Submit your status report.',
+   move:'Movement builds capacity. Complete the planned session or record your walk.',
+   food:'Fuel is part of the protocol. Complete the next planned meal when ready.',
+   posture:'Reset your position. A few focused minutes count.'
+  };
+  return lines[pending.id]||'One deliberate action at a time.';
+ }
+ function actionFor(action){
+  if(action==='posture'){showTab('daily');$('posturePlan')?.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(action==='workout'){if(typeof startTodayWorkout==='function')startTodayWorkout();return}
+  showTab(action==='nutrition'?'nutrition':'daily');
+  if(action==='nutrition'){
+   const index=(new Date().getDay()+6)%7;
+   const days=$('nutritionDays');
+   const target=days?.querySelectorAll('.nutrition-day-accordion')[index];
+   if(target)target.open=true;
+  }
+ }
+ function render(){
+  const root=$('ariseQuests'),f=dayFacts(),defs=questDefs(f);
+  const earned=awardCompleted(f,defs),bonus=weeklyBonus(),s=state(),rank=rankForXP(s.xp),next=nextRank(s.xp);
+  const within=next?((s.xp-rank[1])/(next[1]-rank[1]))*100:100;
+  const heroRank=document.querySelector('.rank-inner strong'),caption=document.querySelector('.rank-caption');
+  if(heroRank)heroRank.textContent=rank[0];
+  if(caption)caption.innerHTML=rank[0]==='S'?'SHADOW<br>MONARCH':rank[0]==='A'?'ELITE<br>HUNTER':rank[0]==='B'?'ADVANCED<br>HUNTER':rank[0]==='C'?'RISING<br>HUNTER':rank[0]==='D'?'AWAKENED<br>HUNTER':'FOUNDATION<br>INITIATION';
+  const rankText=$('ariseRankLabel');if(rankText)rankText.textContent=rank[0]+' RANK';
+  const xpText=$('ariseXP');if(xpText)xpText.textContent=s.xp.toLocaleString()+' XP';
+  const progress=$('ariseRankProgress');if(progress)progress.style.width=within+'%';
+  const nextText=$('ariseNextRank');if(nextText)nextText.textContent=next?(next[1]-s.xp).toLocaleString()+' XP TO '+next[0]:'MAXIMUM RANK';
+  const nyx=$('ariseNyxLine');if(nyx)nyx.textContent=nyxLine(defs,rank,bonus);
+  if(root)root.innerHTML='<div class="arise-quest-head"><div><span class="arise-kicker">DAILY QUESTS</span><div class="arise-quest-count">'+defs.filter(q=>q.done).length+'/4 CLEARED</div></div><span class="arise-xp-pill">+'+(earned+(bonus?100:0))+' XP TODAY</span></div>'+defs.map(q=>'<div class="arise-quest '+(q.done?'is-done':q.partial?'is-partial':'')+'"><div class="arise-quest-mark">'+(q.done?'✓':q.partial?'◐':'◇')+'</div><div class="arise-quest-copy"><b>'+safe(q.title)+'</b><small>'+safe(q.detail)+'</small></div><span class="arise-quest-xp">+'+q.xp+' XP</span><button class="btn secondary arise-quest-action" data-action="'+q.action+'">'+q.actionLabel+'</button></div>').join('')+'<div class="arise-quest-foot">XP is awarded once per completed daily objective. Meal XP is earned once per meal block; editing a log cannot repeatedly farm points.</div>';
+  root?.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>actionFor(b.dataset.action)));
+  const statsRoot=$('ariseAttributes');if(statsRoot)statsRoot.innerHTML=stats().map(([name,value,desc])=>'<div class="arise-attribute"><div class="arise-attribute-top"><b>'+name+'</b><strong>'+value+'</strong></div><div class="arise-attribute-bar"><i style="width:'+value+'%"></i></div><small>'+safe(desc)+'</small></div>').join('');
+  const week=$('ariseWeeklyGate');if(week){const review=v2WeeklyReview();week.innerHTML='<b>'+review.adherence+'% WEEKLY CONSISTENCY</b><p>'+review.workouts+'/3 strength sessions · '+review.days+'/7 check-ins · '+review.meals+'/28 meals</p><small>'+(s.weeklyClaims[weekStart()]?'Weekly bonus claimed: +100 XP':'Reach 80% consistency to clear the weekly gate and earn +100 XP.')+'</small>'}
+  if(earned||bonus)toast(bonus?'Weekly gate cleared · +100 XP':('Quest complete · +'+earned+' XP'));
+ }
+ function inject(){
+  const overview=$('overview'),progress=$('progress');
+  if(overview&&!$('ariseQuestPanel')){
+   const card=document.createElement('section');card.id='ariseQuestPanel';card.className='arise-panel';
+   card.innerHTML='<div class="arise-panel-head"><div><div class="arise-kicker">SYSTEM DIRECTIVE // 01</div><h3>Hunter progression</h3><p>Consistency earns experience. Recovery remains part of the mission.</p></div><div class="arise-rank-badge"><b id="ariseRankLabel">E RANK</b><small id="ariseXP">0 XP</small></div></div><div class="arise-xp-track"><i id="ariseRankProgress"></i></div><div class="arise-xp-next" id="ariseNextRank"></div><div class="arise-nyx"><span class="arise-nyx-icon">N</span><div><b>NYX · SHADOW COMPANION</b><p id="ariseNyxLine">Your next action awaits.</p></div></div><div id="ariseQuests"></div>';
+   const command=overview.querySelector('.today-command');if(command)command.appendChild(card);
+  }
+  if(progress&&!$('ariseProgressPanel')){
+   const card=document.createElement('section');card.id='ariseProgressPanel';card.className='card span12 arise-panel arise-progress-panel';
+   card.innerHTML='<div class="arise-panel-head"><div><div class="arise-kicker">HUNTER PROFILE</div><h3>Attributes & weekly gate</h3><p>Attributes are activity-derived indicators, not physiological measurements.</p></div></div><div id="ariseAttributes" class="arise-attributes"></div><div id="ariseWeeklyGate" class="arise-weekly-gate"></div>';
+   progress.querySelector('.grid')?.appendChild(card);
+  }
+ }
+ function prefillLastSession(){
+  const type=$('workoutType')?.value,date=$('workoutDate')?.value||today();
+  if(!type||!['Upper A','Upper B','Upper C'].includes(type)||typeof v2PreviousWorkout!=='function')return;
+  const previous=v2PreviousWorkout(type,date);if(!previous)return;
+  const exercises=previous.exercises||[];
+  exercises.forEach((exercise,i)=>{
+   const sets=exercise.sets||[];
+   sets.forEach((set,j)=>{
+    if(j>1)return;
+    const weight=$('exerciseList')?.querySelector('[data-ex="'+i+'"][data-set="'+(j+1)+'"]');
+    const reps=$('exerciseList')?.querySelector('[data-reps="'+i+'"][data-rep-set="'+(j+1)+'"]');
+    if(weight&&set&&typeof set==='object')weight.value=set.weight??'';
+    if(reps&&set&&typeof set==='object')reps.value=set.reps??'';
+   });
+  });
+  const root=$('v2Progression');
+  if(root&&!root.dataset.arisePrefill){
+   const note=document.createElement('p');note.className='v2-muted arise-adaptive-note';
+   note.textContent='Adaptive load suggestion: previous-session weights and reps are prefilled. Repeat the load and add a rep where controlled. Increase by the smallest available increment only when every set reaches the top of its rep range with good technique and about 2–3 reps in reserve. You can edit every field.';
+   root.appendChild(note);root.dataset.arisePrefill='1';
+  }
+ }
+ function adaptSchedule(){
+  const original=window.startTodayWorkout;
+  if(typeof original!=='function'||original._ariseWrapped)return;
+  const wrapped=function(){
+   const day=(new Date().getDay()+6)%7,date=today(),week=mondayOf(date);
+   const completed=db.workouts.filter(w=>w.date>=week&&w.date<=date&&['Upper A','Upper B','Upper C'].includes(w.type));
+   const existing=db.workouts.find(w=>w.date===date);
+   const lastStrength=db.workouts.filter(w=>w.date<date&&['Upper A','Upper B','Upper C'].includes(w.type)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+   const daysSince=lastStrength?Math.floor((new Date(date+'T12:00:00')-new Date(lastStrength.date+'T12:00:00'))/86400000):99;
+   let chosen=existing?.type;
+   if(!chosen){
+    const missing=['Upper A','Upper B','Upper C'].filter(t=>!completed.some(w=>w.type===t));
+    const strengthDay=[0,2,4].includes(day)||([5,6].includes(day)&&missing.length>0);
+    if(strengthDay&&missing.length&&daysSince>=1)chosen=missing[0];
+    else chosen=[1,3].includes(day)?'Easy conditioning':'Other / recovery';
+   }
+   $('workoutType').value=chosen;$('workoutDate').value=date;loadTemplate();showTab('workout');window.scrollTo({top:0,behavior:'smooth'});
+  };
+  wrapped._ariseWrapped=true;window.startTodayWorkout=wrapped;
+ }
+ function install(){
+  inject();
+  const originalLoad=window.loadTemplate;
+  if(typeof originalLoad==='function'&&!originalLoad._ariseWrapped){
+   const wrapped=function(){const result=originalLoad.apply(this,arguments);prefillLastSession();return result};
+   wrapped._ariseWrapped=true;window.loadTemplate=wrapped;
+  }
+  adaptSchedule();
+  const originalRender=window.render;
+  if(typeof originalRender==='function'&&!originalRender._ariseWrapped){
+   const wrapped=function(){const result=originalRender.apply(this,arguments);render();return result};
+   wrapped._ariseWrapped=true;window.render=wrapped;
+  }
+  render();
+ }
+ const style=document.createElement('style');
+ style.textContent=`
+ .arise-panel{margin:14px 0;padding:17px;border:1px solid #315071;background:radial-gradient(ellipse at 100% 0%,#24507844,transparent 52%),linear-gradient(145deg,#12243a,#0b1726);border-radius:16px;box-shadow:0 14px 34px #0003}
+ .arise-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.arise-panel h3{margin:4px 0;font-size:19px;letter-spacing:-.4px}.arise-panel-head p{margin:3px 0;color:#a7b9cf;font-size:12px}.arise-kicker{font-size:9px;letter-spacing:.16em;font-weight:850;color:#83baff}.arise-rank-badge{border:1px solid #52769a;background:#0b1929;padding:9px 12px;border-radius:10px;text-align:right;white-space:nowrap}.arise-rank-badge b,.arise-rank-badge small{display:block}.arise-rank-badge b{font-size:11px;color:#a9d4ff}.arise-rank-badge small{font-size:10px;color:#9eafc4;margin-top:3px}.arise-xp-track{height:7px;border-radius:99px;background:#263b54;overflow:hidden;margin-top:14px}.arise-xp-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#579bff,#62ddb0);transition:width .25s}.arise-xp-next{text-align:right;font-size:10px;color:#9fb4ce;margin-top:5px}.arise-nyx{display:flex;align-items:center;gap:10px;padding:11px;margin:13px 0;background:#0a1726;border:1px solid #29435f;border-radius:11px}.arise-nyx-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:linear-gradient(145deg,#65baff,#254c7b);color:#061425;font-weight:900}.arise-nyx b{font-size:10px;letter-spacing:.1em;color:#a9d4ff}.arise-nyx p{margin:2px 0 0;color:#c4d1e1;font-size:12px;line-height:1.45}.arise-quest-head{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px}.arise-quest-count{font-size:15px;font-weight:850}.arise-xp-pill{font-size:10px;color:#72e2b8;border:1px solid #35795f;padding:5px 8px;border-radius:99px}.arise-quest{display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid #ffffff12}.arise-quest-mark{width:23px;height:23px;display:grid;place-items:center;border:1px solid #47617e;border-radius:7px;color:#9fc8ff;flex:0 0 23px}.arise-quest.is-done .arise-quest-mark{background:#123a30;border-color:#39866a;color:#76e3b8}.arise-quest-copy{min-width:0;flex:1}.arise-quest-copy b,.arise-quest-copy small{display:block}.arise-quest-copy b{font-size:12px}.arise-quest-copy small{font-size:10px;color:#9eafc4;line-height:1.35;margin-top:2px}.arise-quest-xp{font-size:10px;color:#a8c8ef;white-space:nowrap}.arise-quest-action{padding:6px 8px;min-height:31px;font-size:9px}.arise-quest-foot{margin-top:9px;color:#8195ae;font-size:10px;line-height:1.45}.arise-attributes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.arise-attribute{background:#0b1726;border:1px solid #263e59;border-radius:11px;padding:11px}.arise-attribute-top{display:flex;justify-content:space-between;font-size:11px}.arise-attribute-top b{letter-spacing:.1em;color:#a9cfff}.arise-attribute-top strong{font-size:17px}.arise-attribute-bar{height:5px;background:#263b54;border-radius:99px;overflow:hidden;margin:8px 0 5px}.arise-attribute-bar i{display:block;height:100%;background:linear-gradient(90deg,#579bff,#62ddb0)}.arise-attribute small{font-size:9px;color:#91a5bd}.arise-weekly-gate{margin-top:12px;padding:12px;background:#0a1726;border:1px solid #315071;border-radius:11px}.arise-weekly-gate b{font-size:12px;color:#a9d4ff}.arise-weekly-gate p{margin:4px 0;font-size:11px;color:#bdcadb}.arise-weekly-gate small{font-size:10px;color:#8fa5bf}.arise-adaptive-note{border-left:2px solid #66b9ff;padding-left:9px}.arise-progress-panel{margin-top:14px}
+ @media(max-width:520px){.arise-panel{padding:13px}.arise-quest{gap:6px}.arise-quest-copy b{font-size:11px}.arise-quest-xp{font-size:9px}.arise-quest-action{padding:5px 6px;font-size:8px}.arise-attributes{gap:7px}.arise-attribute{padding:9px}}
+ `;
+ document.head.appendChild(style);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+ window.FitnessOSArise={rankForXP,questDefs,weekStart,render};
+})();
