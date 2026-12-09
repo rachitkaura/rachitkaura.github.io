@@ -19,7 +19,7 @@ blocks.forEach((match, index) => {
 const staticHtml = html.slice(0, html.indexOf("<script>"));
 for (const tag of ["div", "section"]) {
   let depth = 0;
-  const tokens = [...staticHtml.matchAll(new RegExp("<\\\\/?"+tag+"\\\\b[^>]*>", "g"))];
+  const tokens = [...staticHtml.matchAll(new RegExp("<\\/?"+tag+"\\b[^>]*>", "g"))];
   for (const token of tokens) {
     if (token[0].startsWith("</")) depth--;
     else depth++;
