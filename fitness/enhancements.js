@@ -87,7 +87,7 @@
   return lines[pending.id]||'One deliberate action at a time.';
  }
  function actionFor(action){
-  if(action==='posture'){showTab('daily');$('posturePlan')?.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(action==='posture'){showTab('daily');const p=$('posturePlan');const d=p?.querySelector('details');if(d)d.open=true;p?.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(action==='workout'){if(typeof startTodayWorkout==='function')startTodayWorkout();return}
   showTab(action==='nutrition'?'nutrition':'daily');
   if(action==='nutrition'){
@@ -98,7 +98,7 @@
   }
  }
  function recoveryInsight(){
-  const root=$('v2Recovery');if(!root||root.querySelector('.arise-recovery-signal'))return;
+  const root=$('v2Recovery');if(!root)return;const existing=root.querySelector('.arise-recovery-signal');
   const d=db.daily.find(x=>x.date===today())||{};
   const recent=db.daily.filter(x=>x.date<today()).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14);
   const hr=recent.map(x=>Number(x.rhr)).filter(x=>Number.isFinite(x)&&x>0);
@@ -108,10 +108,10 @@
   if(Number(d.energy)>0&&Number(d.energy)<=2)flags.push('Energy is low today.');
   if(Number(d.hip)>=4)flags.push('Hip discomfort is elevated; avoid aggravating movements.');
   if(Number(d.rhr)>0&&baseline!==null&&Number(d.rhr)>baseline+8)flags.push('Resting heart rate is more than 8 bpm above your recent logged baseline.');
-  const panel=document.createElement('div');panel.className='arise-recovery-signal';
+  const panel=existing||document.createElement('div');panel.className='arise-recovery-signal';
   const status=flags.length>=2?'RECOVERY PRIORITY':flags.length===1?'USE CAUTION':'NO FLAGGED INPUTS';
   panel.innerHTML='<div class="arise-kicker">ADAPTIVE RECOVERY CHECK · '+status+'</div><p>'+(flags.length?flags.map(safe).join(' '):'No recovery flags detected in the values logged today. Missing data is not assumed to be normal.')+'</p><small>'+(flags.length>=2?'Consider a lighter session or recovery day; do not push through symptoms.':flags.length===1?'Keep effort conservative and reassess how you feel during warm-up.':'Use symptoms, technique and clinician guidance alongside this check.')+' This is a training prompt, not medical advice or clearance to exercise.</small>';
-  root.appendChild(panel);
+  if(!existing)root.appendChild(panel);
  }
  function render(){
   const root=$('ariseQuests'),f=dayFacts(),defs=questDefs(f);
