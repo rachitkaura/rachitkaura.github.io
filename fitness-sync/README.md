@@ -31,6 +31,10 @@ Use two different, unique passphrases of at least 20 characters: one server logi
 8. Copy the Worker URL, such as `https://fitness-os-sync.<your-subdomain>.workers.dev`.
 9. Open Fitness OS, go to **Private cloud sync**, enter the Worker URL and both passphrases, then choose **Unlock**.
 
+## Validation
+
+The repository includes a credential-free **Fitness OS code checks** workflow. Run it from GitHub **Actions → Fitness OS code checks → Run workflow** to check the Cloudflare Worker and all inline browser JavaScript for syntax errors. This does not deploy the Worker or require Cloudflare secrets.
+
 ## Optional local deployment
 
 From the `fitness-sync/` directory, with Node.js installed and the D1 ID configured:
