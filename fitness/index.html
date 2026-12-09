@@ -218,7 +218,7 @@ textarea{resize:vertical}
 <section id="progress" class="view hidden"><h2>Progress & history</h2><div class="grid"><div class="card span8"><div class="section-title">Weight trend</div><div id="weightChart" class="bar"><div class="empty">Log weigh-ins to see your trend.</div></div><div class="muted" id="chartCaption">Daily entries shown; compare 7-day averages for decisions.</div></div><div class="card span4"><div class="section-title">Recent stats</div><div class="row"><span class="muted">Latest weight</span><b id="pWeight">—</b></div><div class="row"><span class="muted">Latest waist</span><b id="pWaist">—</b></div><div class="row"><span class="muted">Workouts logged</span><b id="pWorkouts">0</b></div><div class="row"><span class="muted">Average sleep</span><b id="pSleep">—</b></div></div>
 <div class="card span12"><div class="section-title">Blood pressure trend</div><p class="note">Recent logged readings. Use properly measured averages for clinical decisions; this chart is a tracking aid, not a diagnosis.</p><div id="bpTrend" class="bar"><div class="empty">Log blood-pressure readings to see your trend.</div></div></div><div class="card span12"><div class="row"><div class="section-title">Recent check-ins</div><button class="btn secondary" onclick="exportData()">Export data (JSON)</button></div><div id="history"></div><div class="actions"><label class="btn secondary" for="importFile">Import backup</label><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"><button class="btn danger" onclick="clearAll()">Delete all local data</button></div></div></div></section>
 <section id="coach" class="view hidden"><h2>ChatGPT coach hand-off</h2><div class="grid"><div class="card span8"><div class="section-title">Your coaching summary</div><p class="note">Generate a concise update from your saved logs, then copy it into this ChatGPT conversation. I'll use it to review your trend and adjust the plan.</p><textarea id="coachText" rows="18" readonly></textarea><div class="actions"><button class="btn primary" onclick="generateSummary()">Generate summary</button><button class="btn secondary" onclick="copySummary()">Copy for ChatGPT</button></div><p id="copyStatus" class="note"></p></div><div class="card span4"><div class="section-title">How the hand-off works</div><ol class="note" style="padding-left:18px;line-height:1.8"><li>Log your workout and daily check-ins here.</li><li>Open Coach summary and generate an update.</li><li>Copy the text and paste it into this ChatGPT thread.</li><li>I'll review weight, waist, nutrition, recovery, BP, symptoms and performance before recommending changes.</li></ol><p class="note">This version does not connect to ChatGPT automatically. It creates a user-controlled summary. No API key or separate AI billing required.</p><p class="note">Your logs are stored in this browser on this device. They are not synced to ChatGPT or a cloud account. Export backups regularly and avoid shared/public devices.</p></div></div></section>
-<footer class="footer">Fitness OS · Personal tracking tool · Not medical care. Data is stored in this browser using local storage. Clearing browser data can erase logs. Export a backup periodically.</footer>
+<footer class="footer">Fitness OS · Personal tracking tool · Not medical care. Records are stored locally; optional private cloud sync stores browser-encrypted snapshots. Export independent backups periodically.</footer>
 </div>
 <script>
 const KEY='fitnessOS_v1';
@@ -589,10 +589,10 @@ renderNutrition();
   <div class="row"><div><div class="section-title">Private cloud sync</div><div class="note">Encrypted personal backup · Cloudflare · single-user access</div></div><span class="pill" id="syncState">Not connected</span></div>
   <div class="formgrid" style="margin-top:12px">
    <div class="field"><label for="syncWorkerUrl">Cloudflare Worker URL</label><input id="syncWorkerUrl" type="url" placeholder="https://fitness-os-sync.yourname.workers.dev" autocomplete="url"></div>
-   <div class="field"><label for="syncPassphrase">Private sync passphrase</label><input id="syncPassphrase" type="password" placeholder="Your unique 20+ character passphrase" autocomplete="current-password"></div>
+   <div class="field"><label for="syncLoginPassword">Server login passphrase</label><input id="syncLoginPassword" type="password" placeholder="20+ characters · sent only to Worker" autocomplete="current-password"></div><div class="field"><label for="syncEncryptionPassword">Encryption passphrase</label><input id="syncEncryptionPassword" type="password" placeholder="Different 20+ characters · never sent" autocomplete="new-password"></div>
   </div>
   <div class="actions"><button class="btn primary" id="syncUnlock">Unlock</button><button class="btn secondary" id="syncUpload" disabled>Upload this device</button><button class="btn secondary" id="syncRestore" disabled>Restore cloud copy</button><button class="btn danger" id="syncLock" disabled>Lock</button></div>
-  <p class="note" id="syncMessage" aria-live="polite">Your records remain local until you configure and unlock your private sync service. The cloud copy is encrypted in your browser before upload.</p>
+  <p class="note" id="syncMessage" aria-live="polite">Your records remain local until you configure and unlock private sync. Use separate server-login and encryption passphrases; encryption happens in your browser before upload.</p>
  `;
  const grid=overview.querySelector('.grid');
  if(grid)grid.appendChild(panel);else overview.appendChild(panel);
@@ -641,13 +641,13 @@ renderNutrition();
   return data;
  }
  async function unlock(){
-  const url=baseUrl(),pw=$('syncPassphrase').value;
+  const url=baseUrl(),loginPassword=$('syncLoginPassword').value,encPassword=$('syncEncryptionPassword').value;
   if(!url.startsWith('https://')){message('Enter your deployed HTTPS Worker URL first.');return}
-  if(pw.length<20){message('Use your unique sync passphrase (at least 20 characters).');return}
-  localStorage.setItem(URL_KEY,url);passphrase=pw;
+  if(loginPassword.length<20||encPassword.length<20||loginPassword===encPassword){message('Enter two different passphrases, each at least 20 characters.');return}
+  localStorage.setItem(URL_KEY,url);passphrase=encPassword;
   $('syncUnlock').disabled=true;message('Authenticating…');
   try{
-   const login=await fetch(url+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw}),mode:'cors',cache:'no-store'});
+   const login=await fetch(url+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:loginPassword}),mode:'cors',cache:'no-store'});
    const result=await login.json();if(!login.ok)throw Error(result.error||'Authentication failed.');
    token=result.token;
    const response=await api('/api/state');
@@ -686,7 +686,7 @@ renderNutrition();
   finally{$('syncRestore').disabled=!remote}
  }
  function lock(){
-  token=null;passphrase=null;remote=null;remoteUpdated=null;$('syncPassphrase').value='';
+  token=null;passphrase=null;remote=null;remoteUpdated=null;$('syncLoginPassword').value='';$('syncEncryptionPassword').value='';
   status('Locked');setButtons(false,false);message('Locked. Your local Fitness OS records are unchanged.');
  }
  $('syncUnlock').addEventListener('click',unlock);
