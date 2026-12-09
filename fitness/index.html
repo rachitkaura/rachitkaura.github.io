@@ -780,10 +780,14 @@ renderNutrition();
   finally{$('syncUpload').disabled=!token}
  }
  async function restore(){
-  if(!remote||!token||!passphrase)return;
-  if(!confirm('Replace the Fitness OS data on this device with the encrypted cloud copy? Export a local backup first if you need to keep both.'))return;
-  $('syncRestore').disabled=true;message('Downloading and decrypting in this browser…');
+  if(!token||!passphrase)return;
+  if(!confirm('Replace the Fitness OS data on this device with the latest encrypted cloud copy? Export a local backup first if you need to keep both.'))return;
+  $('syncRestore').disabled=true;message('Checking the latest cloud copy…');
   try{
+   const latest=await api('/api/state');
+   if(!latest.state)throw Error('There is no cloud backup to restore.');
+   remote=latest.state;remoteUpdated=remote.updatedAt||null;
+   message('Downloading and decrypting the latest cloud copy in this browser…');
    const data=await decryptSnapshot(remote);
    // Validate everything before modifying local storage.
    const nextDb=JSON.parse(data.items['fitnessOS_v1']);
@@ -806,8 +810,8 @@ renderNutrition();
     throw applyError;
    }
    message('Cloud copy restored successfully. This device now has the downloaded records.');
-  }catch(e){message('Restore failed: '+(e.message||'wrong passphrase or damaged backup. Local records were preserved if validation or restore failed.'))}
-  finally{$('syncRestore').disabled=!remote}
+  }catch(e){message('Restore failed: '+(e.message||'wrong passphrase or damaged backup. Local records were preserved if validation or restore failed.'));if(e.status===401)lock()}
+  finally{$('syncRestore').disabled=!token||!remote}
  }
  function lock(){
   token=null;passphrase=null;remote=null;remoteUpdated=null;$('syncLoginPassword').value='';$('syncEncryptionPassword').value='';
