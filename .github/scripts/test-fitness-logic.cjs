@@ -1,16 +1,13 @@
 const fs = require("node:fs");
-const vm = require("node:vm");
 const assert = require("node:assert/strict");
 
 const html = fs.readFileSync("fitness/index.html", "utf8");
 
-// Exercise the exact production duplicate-normalization functions.
+// Run the production duplicate-normalization functions against representative records.
 const dedupeStart = html.indexOf("function workoutRecordScore(");
 const dedupeEnd = html.indexOf("function load()", dedupeStart);
 assert.ok(dedupeStart >= 0 && dedupeEnd > dedupeStart, "workout normalization functions exist");
-const dataContext = {};
-vm.runInNewContext(html.slice(dedupeStart, dedupeEnd), dataContext);
-const { dedupeWorkoutRecords, workoutRecordScore } = dataContext;
+const data = new Function(html.slice(dedupeStart, dedupeEnd) + "; return { dedupeWorkoutRecords, workoutRecordScore };")();
 
 const fuller = {
   date: "2026-12-08", type: "Upper A",
@@ -25,22 +22,21 @@ const sparse = {
 const otherType = { date: "2026-12-08", type: "Upper B", exercises: [], notes: "Recovery" };
 const nextDay = { date: "2026-12-09", type: "Upper A", exercises: [], notes: "Session" };
 const input = [sparse, otherType, fuller, nextDay];
-const cleaned = dedupeWorkoutRecords(input);
+const cleaned = data.dedupeWorkoutRecords(input);
 assert.equal(cleaned.length, 3, "same date and workout type collapses to one record");
 assert.ok(cleaned.includes(fuller), "most complete duplicate is retained");
 assert.ok(cleaned.includes(otherType), "different workout types are retained");
 assert.ok(cleaned.includes(nextDay), "different dates are retained");
 assert.equal(input.length, 4, "dedupe does not mutate the source array");
-assert.ok(workoutRecordScore(fuller) > workoutRecordScore(sparse), "completeness score ranks filled sessions higher");
+assert.ok(data.workoutRecordScore(fuller) > data.workoutRecordScore(sparse), "completeness score ranks filled sessions higher");
 
-// Exercise the actual timer functions with a deterministic clock and fake interval.
+// Exercise the real timer implementation with a deterministic clock and DOM stubs.
 const timerStart = html.indexOf("/* Reliable rest timer:");
-const timerEndMarker = "\\npaintRest();";
+const timerEndMarker = "\npaintRest();";
 const timerEnd = html.indexOf(timerEndMarker, timerStart);
 assert.ok(timerStart >= 0 && timerEnd > timerStart, "timer implementation exists");
 const timerSource = html.slice(timerStart, timerEnd + timerEndMarker.length);
 let now = 1_000_000;
-let intervalFn = null;
 let vibrated = false;
 const elements = new Map();
 const document = {
@@ -51,36 +47,38 @@ const document = {
   addEventListener() {}
 };
 class FakeDate extends Date { static now() { return now; } }
-const timerContext = {
-  Date: FakeDate,
+const timer = new Function(
+  "document", "navigator", "setInterval", "clearInterval", "toast", "Date",
+  timerSource + "; return { startRest, pauseRest, resumeRest, resetRest, stopRest, tickRest };"
+)(
   document,
-  navigator: { vibrate() { vibrated = true; } },
-  setInterval(fn) { intervalFn = fn; return 7; },
-  clearInterval() { intervalFn = null; },
-  toast(message) { timerContext.lastToast = message; }
-};
-vm.runInNewContext(timerSource, timerContext);
+  { vibrate() { vibrated = true; } },
+  () => 7,
+  () => {},
+  message => { timer.lastToast = message; },
+  FakeDate
+);
 
-timerContext.startRest(60);
+timer.startRest(60);
 assert.equal(elements.get("restClock").textContent, "01:00", "start displays the selected duration");
 now += 30_000;
-timerContext.tickRest();
+timer.tickRest();
 assert.equal(elements.get("restClock").textContent, "00:30", "countdown follows elapsed wall-clock time");
-timerContext.pauseRest();
+timer.pauseRest();
 assert.equal(elements.get("restMode").textContent, "PAUSED", "pause state is reflected");
 now += 10_000;
-timerContext.resumeRest();
+timer.resumeRest();
 now += 30_000;
-timerContext.tickRest();
+timer.tickRest();
 assert.equal(elements.get("restClock").textContent, "00:00", "timer reaches zero after remaining duration");
 assert.equal(elements.get("restMode").textContent, "DONE", "completion state is reflected");
-assert.match(timerContext.lastToast, /Rest complete/, "completion notification is emitted");
+assert.match(timer.lastToast, /Rest complete/, "completion notification is emitted");
 assert.equal(vibrated, true, "completion vibration is requested where supported");
 
-timerContext.startRest(120);
-timerContext.resetRest();
+timer.startRest(120);
+timer.resetRest();
 assert.equal(elements.get("restClock").textContent, "02:00", "reset restores the selected duration");
-timerContext.stopRest();
+timer.stopRest();
 assert.equal(elements.get("restClock").textContent, "01:30", "stop returns to the 90-second ready state");
 
 console.log("PASS workout duplicate normalization");
