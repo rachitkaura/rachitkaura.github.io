@@ -545,10 +545,12 @@ function v2ImportAll(e){
  const reader=new FileReader();reader.onload=()=>{
   try{
    const x=JSON.parse(reader.result),data=x.db||x;
-   if(!Array.isArray(data.daily)||!Array.isArray(data.workouts))throw Error('Invalid');
-   if(!confirm('Import this backup and replace the data currently on this device?'))return;
    if(!data||!Array.isArray(data.daily)||!Array.isArray(data.workouts)||(data.profile!==undefined&&(!data.profile||typeof data.profile!=='object'||Array.isArray(data.profile))))throw Error('Invalid data');
+   if(!data.daily.every(v=>v&&typeof v==='object'&&!Array.isArray(v)&&typeof v.date==='string')||!data.workouts.every(v=>v&&typeof v==='object'&&!Array.isArray(v)&&typeof v.date==='string'&&typeof v.type==='string'))throw Error('Malformed records');
    if(typeof x.nutrition==='string'){const nutritionCheck=JSON.parse(x.nutrition);if(!nutritionCheck||typeof nutritionCheck!=='object'||Array.isArray(nutritionCheck))throw Error('Invalid nutrition')}
+   if(Object.prototype.hasOwnProperty.call(x,'preferences')&&x.preferences!==null&&typeof x.preferences!=='string')throw Error('Invalid preferences');
+   if(Object.prototype.hasOwnProperty.call(x,'extras')&&(!x.extras||typeof x.extras!=='object'||Array.isArray(x.extras)))throw Error('Invalid extra records');
+   if(!confirm('Import this backup and replace the data currently on this device?'))return;
    db={...BASE,...data,profile:{...BASE.profile,...(data.profile||{})},daily:dedupeDailyRecords(data.daily),workouts:dedupeWorkoutRecords(data.workouts)};localStorage.setItem(KEY,JSON.stringify(db));
    if(Object.prototype.hasOwnProperty.call(x,'nutrition')){if(typeof x.nutrition==='string')localStorage.setItem(nutritionKey(),x.nutrition);else if(x.nutrition===null)localStorage.removeItem(nutritionKey());else throw Error('Invalid nutrition backup')}
    if(Object.prototype.hasOwnProperty.call(x,'preferences')){if(typeof x.preferences==='string')localStorage.setItem(V2_PREF_KEY,x.preferences);else if(x.preferences===null)localStorage.removeItem(V2_PREF_KEY);else throw Error('Invalid preferences backup')}
