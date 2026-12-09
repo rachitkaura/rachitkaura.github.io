@@ -238,15 +238,28 @@ function workoutRecordScore(w){
  return score;
 }
 function dedupeWorkoutRecords(records){
- const byKey=new Map();
+ const byKey=new Map(),unkeyed=[];
  (Array.isArray(records)?records:[]).forEach((w,index)=>{
-  if(!w||typeof w!=='object'||!w.date||!w.type)return;
+  if(!w||typeof w!=='object'||!w.date||!w.type){unkeyed.push({record:w,index});return}
   const key=String(w.date)+'|'+String(w.type),prior=byKey.get(key);
   if(!prior||workoutRecordScore(w)>=workoutRecordScore(prior.record))byKey.set(key,{record:w,index});
  });
- return [...byKey.values()].sort((a,b)=>String(b.record.date).localeCompare(String(a.record.date))||b.index-a.index).map(x=>x.record);
+ return [...byKey.values(),...unkeyed].sort((a,b)=>{
+  const ad=String(a.record?.date||''),bd=String(b.record?.date||'');
+  return bd.localeCompare(ad)||b.index-a.index;
+ }).map(x=>x.record);
 }
-function load(){try{const data={...BASE,...JSON.parse(localStorage.getItem(KEY)||'{}')};data.workouts=dedupeWorkoutRecords(data.workouts);return data}catch(e){return structuredClone(BASE)}}
+function load(){try{
+ const raw=localStorage.getItem(KEY),data={...BASE,...JSON.parse(raw||'{}')},cleaned=dedupeWorkoutRecords(data.workouts);
+ if(cleaned.length!==data.workouts.length){
+  try{
+   const backupKey='fitnessOS_workout_dedupe_backup_v1';
+   if(!localStorage.getItem(backupKey)&&raw)localStorage.setItem(backupKey,raw);
+   data.workouts=cleaned;localStorage.setItem(KEY,JSON.stringify(data));
+  }catch(e){data.workouts=cleaned;console.warn('Workout cleanup backup could not be written',e)}
+ }else data.workouts=cleaned;
+ return data;
+ }catch(e){return structuredClone(BASE)}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
 function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 document.getElementById('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
