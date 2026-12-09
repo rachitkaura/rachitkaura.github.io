@@ -128,6 +128,20 @@ textarea{resize:vertical}
 .posture-check input{width:18px;height:18px;min-height:18px;flex:0 0 auto;margin-top:1px;accent-color:var(--green)}
 .posture-callout{border-left:3px solid var(--blue);background:#78a9ff0d;border-radius:0 9px 9px 0;padding:10px 12px;color:#c4d2e4;font-size:12px;line-height:1.55}
 @media(max-width:600px){.posture-grid{grid-template-columns:1fr}}
+
+/* FITNESS_OS_V2_SMART_UPGRADES */
+.v2-panel{background:#0b1524;border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:10px}
+.v2-muted{color:var(--muted);font-size:12px;line-height:1.55}
+.v2-stat{font-size:22px;font-weight:800}
+.v2-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.v2-actions button{font-size:12px;padding:8px 10px}
+.v2-table{width:100%;border-collapse:collapse;font-size:12px}
+.v2-table th,.v2-table td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.v2-chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 7px;font-size:11px;color:var(--muted)}
+.v2-good{color:var(--green)}.v2-warn{color:var(--amber)}
+.v2-history{display:grid;gap:8px}
+.v2-history-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px}
+@media(max-width:600px){.v2-history-row{align-items:flex-start;flex-direction:column}.v2-table{font-size:11px}}
 </style></head><body><div class="wrap">
 <header class="top"><div><div class="brand">FITNESS<span>OS</span></div><div class="tagline">Your training log · fat-loss dashboard · coach hand-off</div></div><div class="sub" id="today"></div></header>
 <nav class="tabs" aria-label="Sections"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="workout">Workout</button><button class="tab" data-tab="daily">Daily check-in</button><button class="tab" data-tab="progress">Progress</button><button class="tab" data-tab="nutrition">Nutrition</button><button class="tab" data-tab="coach">Coach summary</button></nav>
@@ -410,6 +424,156 @@ function togglePostureDone(){
  renderPostureStatus();
  if(typeof toast==='function')toast(done?"Today's posture reset unmarked.":"Today's posture reset logged.");
 }
+
+/* FITNESS_OS_V2_SMART_UPGRADES */
+const V2_BACKUP_KEY='fitnessOS_auto_backup_v2';
+const V2_PREF_KEY='fitnessOS_preferences_v2';
+function v2Snapshot(){
+ const extras={};
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))extras[k]=localStorage.getItem(k)}
+ return {version:2,savedAt:new Date().toISOString(),db:JSON.parse(JSON.stringify(db)),nutrition:localStorage.getItem(nutritionKey()),extras};
+}
+const v2OriginalPersist=persist;
+persist=function(){
+ try{
+  const previous=localStorage.getItem(KEY);
+  if(previous){let old;try{old=JSON.parse(previous)}catch(e){}
+   if(old&&Array.isArray(old.daily)&&Array.isArray(old.workouts)){
+    const prior={version:2,savedAt:new Date().toISOString(),db:old,nutrition:localStorage.getItem(nutritionKey()),extras:{}};
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))prior.extras[k]=localStorage.getItem(k)}
+    localStorage.setItem(V2_BACKUP_KEY,JSON.stringify(prior));
+   }
+  }
+ }catch(e){console.warn('Local safety snapshot unavailable',e)}
+ return v2OriginalPersist();
+};
+function v2RestoreBackup(){
+ try{
+  const b=JSON.parse(localStorage.getItem(V2_BACKUP_KEY)||'null');
+  if(!b||!b.db||!Array.isArray(b.db.daily)||!Array.isArray(b.db.workouts)){toast('No usable automatic backup is available yet.');return}
+  if(!confirm('Restore the previous automatic snapshot from '+new Date(b.savedAt).toLocaleString()+'? Current data will be replaced. Export first if you want to keep both.'))return;
+  db={...BASE,...b.db};if(b.nutrition!==null)localStorage.setItem(nutritionKey(),b.nutrition);
+  Object.entries(b.extras||{}).forEach(([k,v])=>localStorage.setItem(k,v));
+  localStorage.setItem(KEY,JSON.stringify(db));render();renderNutrition();toast('Previous local snapshot restored.');
+ }catch(e){toast('Could not restore the automatic snapshot.')}
+}
+function v2ExportAll(){
+ const payload={app:'Fitness OS',version:2,exportedAt:new Date().toISOString(),db, nutrition:localStorage.getItem(nutritionKey()),preferences:localStorage.getItem(V2_PREF_KEY),extras:{}};
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))payload.extras[k]=localStorage.getItem(k)}
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='fitness-os-complete-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ localStorage.setItem('fitnessOS_lastExport',new Date().toISOString());v2RenderBackup();toast('Complete backup exported.');
+}
+function v2ImportAll(e){
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ const reader=new FileReader();reader.onload=()=>{
+  try{
+   const x=JSON.parse(reader.result),data=x.db||x;
+   if(!Array.isArray(data.daily)||!Array.isArray(data.workouts))throw Error('Invalid');
+   if(!confirm('Import this backup and replace the data currently on this device?'))return;
+   db={...BASE,...data};localStorage.setItem(KEY,JSON.stringify(db));
+   if(x.nutrition!==undefined&&x.nutrition!==null)localStorage.setItem(nutritionKey(),x.nutrition);
+   if(x.preferences)localStorage.setItem(V2_PREF_KEY,x.preferences);
+   Object.entries(x.extras||{}).forEach(([k,v])=>{if(k.startsWith('fitnessOS_posture_done_'))localStorage.setItem(k,v)});
+   render();renderNutrition();v2RenderBackup();toast('Complete backup restored.');
+  }catch(err){toast('This backup file is not valid or could not be read.')}
+  e.target.value='';
+ };reader.readAsText(file);
+}
+function v2RenderBackup(){
+ const el=document.getElementById('v2BackupStatus');if(!el)return;
+ let b;try{b=JSON.parse(localStorage.getItem(V2_BACKUP_KEY)||'null')}catch(e){}
+ const last=localStorage.getItem('fitnessOS_lastExport');
+ el.textContent='Automatic previous-version snapshot: '+(b?new Date(b.savedAt).toLocaleString():'will be created after your next saved change')+'. Last full export: '+(last?new Date(last).toLocaleString():'not yet exported')+'. Backups remain on this device; export to a separate location before reinstalling or changing phones.';
+}
+function v2PreviousWorkout(type,date){
+ return db.workouts.filter(w=>w.type===type&&w.date<date).sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
+}
+function v2RenderProgression(){
+ const root=document.getElementById('v2Progression');if(!root)return;
+ const type=document.getElementById('workoutType')?.value||'Upper A',date=document.getElementById('workoutDate')?.value||today(),prev=v2PreviousWorkout(type,date);
+ if(!prev){root.innerHTML='<div class="v2-muted">No previous '+type+' session found. Log this session to establish your baseline.</div>';return}
+ const rows=(prev.exercises||[]).map(e=>{
+  const sets=Array.isArray(e.sets)?e.sets:[];
+  const summary=sets.map(z=>typeof z==='object'?((z.weight||'—')+' lb × '+(z.reps||'—')):z+' lb').join(' · ');
+  const top=sets.length&&sets.every(z=>typeof z==='object'&&Number(z.reps)>=12&&Number(z.weight)>0);
+  return '<div class="v2-history-row"><div><b>'+e.name+'</b><div class="v2-muted">Last: '+(summary||'not recorded')+'</div></div><span class="v2-chip">'+(top?'Consider small increase':'Repeat and build reps')+'</span></div>';
+ }).join('');
+ root.innerHTML='<div class="v2-muted">Previous '+type+' · '+prev.date+'. Use this as a reference, not an automatic command to increase load. Increase only when all sets reach the top of the rep range with good technique and about 2–3 reps still in reserve.</div><div class="v2-history">'+rows+'</div>';
+}
+function v2LoadWorkout(index){
+ const w=db.workouts[index];if(!w)return;
+ showTab('workout');document.getElementById('workoutType').value=w.type;document.getElementById('workoutDate').value=w.date;loadTemplate();
+ (w.exercises||[]).forEach((e,i)=>{
+  (e.sets||[]).forEach((z,j)=>{
+   const weight=document.querySelector('[data-ex="'+i+'"][data-set="'+(j+1)+'"]'),reps=document.querySelector('[data-reps="'+i+'"][data-rep-set="'+(j+1)+'"]');
+   if(weight)weight.value=typeof z==='object'?z.weight:z;if(reps&&typeof z==='object')reps.value=z.reps;
+  });
+ });
+ document.getElementById('workoutNotes').value=w.notes||'';v2RenderProgression();toast('Loaded session for editing. Save to update it.');
+}
+function v2DeleteWorkout(index){
+ const w=db.workouts[index];if(!w||!confirm('Delete '+w.type+' on '+w.date+'?'))return;
+ db.workouts.splice(index,1);persist();v2RenderWorkoutHistory();toast('Workout deleted.');
+}
+function v2RenderWorkoutHistory(){
+ const root=document.getElementById('v2WorkoutHistory');if(!root)return;
+ const items=[...db.workouts].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12);
+ root.innerHTML=items.length?items.map(w=>{
+  const ix=db.workouts.indexOf(w),sets=(w.exercises||[]).reduce((n,e)=>n+(e.sets||[]).length,0);
+  return '<div class="v2-history-row"><div><b>'+w.type+'</b><div class="v2-muted">'+w.date+' · '+(w.exercises||[]).length+' exercises · '+sets+' sets</div></div><div class="v2-actions"><button class="btn secondary" onclick="v2LoadWorkout('+ix+')">Edit</button><button class="btn danger" onclick="v2DeleteWorkout('+ix+')">Delete</button></div></div>';
+ }).join(''):'<div class="empty">No workouts logged yet.</div>';
+}
+function v2WeeklyReview(){
+ const start=new Date();start.setDate(start.getDate()-6);const from=[start.getFullYear(),String(start.getMonth()+1).padStart(2,'0'),String(start.getDate()).padStart(2,'0')].join('-');
+ const days=db.daily.filter(x=>x.date>=from&&x.date<=today()),wk=db.workouts.filter(x=>x.date>=from&&x.date<=today());
+ const avg=k=>{const a=days.map(x=>Number(x[k])).filter(Number.isFinite);return a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):'—'};
+ const mealState=getNutritionState();let meals=0;Object.keys(mealState).forEach(k=>{if(mealState[k]===true&&k.startsWith('m'))meals++});
+ const protein=avg('protein'),sleep=avg('sleep'),weight=avg('weight'),rhr=avg('rhr');
+ const adherence=Math.min(100,Math.round((Math.min(3,wk.length)/3*40)+(Math.min(7,days.length)/7*30)+(Math.min(7,meals)/7*30)));
+ return {from,days:days.length,workouts:wk.length,protein,sleep,weight,rhr,adherence};
+}
+function v2RenderDashboard(){
+ const root=document.getElementById('v2WeeklyReview');if(!root)return;
+ const x=v2WeeklyReview();
+ root.innerHTML='<div class="row"><div><div class="v2-stat">'+x.adherence+'%</div><div class="v2-muted">Weekly consistency indicator</div></div><span class="v2-chip">'+x.workouts+'/3 strength sessions</span></div><div class="progress"><i style="width:'+x.adherence+'%"></i></div><div class="v2-history-row"><span>Daily check-ins</span><b>'+x.days+'/7</b></div><div class="v2-history-row"><span>Average logged protein</span><b>'+(x.protein==='—'?'—':x.protein+' g')+'</b></div><div class="v2-history-row"><span>Average sleep</span><b>'+(x.sleep==='—'?'—':x.sleep+' h')+'</b></div><div class="v2-history-row"><span>Average resting HR</span><b>'+(x.rhr==='—'?'—':x.rhr+' bpm')+'</b></div><p class="v2-muted">This is a consistency summary, not a medical readiness score. Use your symptoms, energy and clinician guidance when deciding how hard to train.</p>';
+}
+function v2RenderRecovery(){
+ const root=document.getElementById('v2Recovery');if(!root)return;
+ const d=db.daily.find(x=>x.date===today())||{},recent=db.daily.filter(x=>x.date<today()).slice(-14),rs=recent.map(x=>Number(x.rhr)).filter(Number.isFinite),base=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:null;
+ let notes=[];
+ if(d.sleep!=null)notes.push(d.sleep<6?'Sleep was under 6 hours; consider reducing session volume if you feel fatigued.':'Sleep logged: '+d.sleep+' h.');
+ if(d.rhr!=null&&base!==null&&d.rhr>base+8)notes.push('Resting HR is above your recent logged average; consider an easier session and recheck how you feel.');
+ if(d.hip!=null&&d.hip>=4)notes.push('Hip discomfort is elevated in your log; avoid aggravating movements and consider clinical assessment.');
+ if(!notes.length)notes.push('Log sleep, resting heart rate and hip symptoms in today’s check-in for a more useful recovery review.');
+ root.innerHTML=notes.map(t=>'<div class="v2-muted">• '+t+'</div>').join('')+'<p class="v2-muted">These are conservative prompts, not diagnosis or automated clearance to train.</p>';
+}
+function v2RenderAll(){
+ v2RenderBackup();v2RenderWorkoutHistory();v2RenderProgression();v2RenderDashboard();v2RenderRecovery();
+}
+(function v2Init(){
+ const overview=document.getElementById('overview'),workout=document.getElementById('workout'),progress=document.getElementById('progress'),daily=document.getElementById('daily');
+ if(overview&&!document.getElementById('v2WeeklyReview')){
+  const c=document.createElement('div');c.className='card span6';c.innerHTML='<div class="section-title">Weekly review</div><div id="v2WeeklyReview"></div>';overview.querySelector('.grid')?.appendChild(c);
+  const r=document.createElement('div');r.className='card span6';r.innerHTML='<div class="section-title">Recovery check</div><div id="v2Recovery"></div>';overview.querySelector('.grid')?.appendChild(r);
+ }
+ if(workout&&!document.getElementById('v2Progression')){
+  const c=document.createElement('div');c.className='card span12';c.innerHTML='<div class="section-title">Progression guide</div><div id="v2Progression"></div><p class="v2-muted">Only progress when reps are controlled, symptoms are absent and you retain roughly 2–3 reps in reserve. Otherwise repeat the load or reduce it.</p>';workout.insertBefore(c,workout.children[1]||null);
+ }
+ if(progress&&!document.getElementById('v2WorkoutHistory')){
+  const c=document.createElement('div');c.className='card span12';c.innerHTML='<div class="section-title">Workout history · edit or delete</div><div id="v2WorkoutHistory"></div>';progress.querySelector('.grid')?.appendChild(c);
+  const b=document.createElement('div');b.className='card span12';b.innerHTML='<div class="section-title">Backup & restore</div><p class="v2-muted">A previous local snapshot is retained when you save changes. Export a complete backup to a separate location regularly. Automatic snapshots are on this device only and cannot protect data if the app is uninstalled, browser storage is cleared or the device is lost.</p><div class="v2-actions"><button class="btn primary" onclick="v2ExportAll()">Export complete backup</button><button class="btn secondary" onclick="v2RestoreBackup()">Restore previous snapshot</button><label class="btn secondary" for="v2ImportFile">Import complete backup</label><input id="v2ImportFile" type="file" accept="application/json" class="hidden" onchange="v2ImportAll(event)"></div><p class="v2-muted" id="v2BackupStatus"></p>';progress.querySelector('.grid')?.appendChild(b);
+ }
+ if(daily&&!document.getElementById('v2RecoveryInline')){
+  const c=document.createElement('div');c.className='card span12';c.id='v2RecoveryInline';c.innerHTML='<div class="section-title">Recovery notes</div><div id="v2Recovery"></div>';daily.querySelector('.grid')?.appendChild(c);
+ }
+ const type=document.getElementById('workoutType');if(type)type.addEventListener('change',v2RenderProgression);
+ const date=document.getElementById('workoutDate');if(date)date.addEventListener('change',v2RenderProgression);
+ const oldRender=render;render=function(){oldRender();v2RenderAll()};
+ v2RenderAll();
+ if(!localStorage.getItem(V2_BACKUP_KEY)){try{localStorage.setItem(V2_BACKUP_KEY,JSON.stringify(v2Snapshot()))}catch(e){}}
+})();
+
 renderNutrition();
 </script>
 </body></html>
