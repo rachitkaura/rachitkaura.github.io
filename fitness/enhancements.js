@@ -159,9 +159,9 @@
  }
  function render(){
   const root=$('ariseQuests'),f=dayFacts(),defs=questDefs(f);
-  const earned=awardCompleted(f,defs),bonus=weeklyBonus(),achievements=checkAchievements(),s=state(),rank=rankForXP(s.xp),next=nextRank(s.xp);
+  const earned=awardCompleted(f,defs),bonus=weeklyBonus(),achievements=checkAchievements(),s=state(),rank=rankForXP(s.xp),next=nextRank(s.xp),completedWeek=completedWeekReview();
   const within=next?((s.xp-rank[1])/(next[1]-rank[1]))*100:100;
-  const claim=s.claimed[f.date]||{},foodBits=Number(claim.food)||0;let mealXp=0;for(let i=0;i<4;i++)if(foodBits&(1<<i))mealXp+=8;const dailyXp=(claim.checkin?20:0)+(claim.move?35:0)+(claim.posture?15:0)+mealXp+(s.weeklyClaims[weekStart()]?100:0);
+  const claim=s.claimed[f.date]||{},foodBits=Number(claim.food)||0;let mealXp=0;for(let i=0;i<4;i++)if(foodBits&(1<<i))mealXp+=8;const dailyXp=(claim.checkin?20:0)+(claim.move?35:0)+(claim.posture?15:0)+mealXp+(s.weeklyClaims[completedWeek.from]?100:0);
   const heroRank=document.querySelector('.rank-inner strong'),caption=document.querySelector('.rank-caption');
   if(heroRank)heroRank.textContent=rank[0];
   if(caption)caption.innerHTML=rank[0]==='S'?'SHADOW<br>MONARCH':rank[0]==='A'?'ELITE<br>HUNTER':rank[0]==='B'?'ADVANCED<br>HUNTER':rank[0]==='C'?'RISING<br>HUNTER':rank[0]==='D'?'AWAKENED<br>HUNTER':'FOUNDATION<br>INITIATION';
@@ -175,7 +175,7 @@
   root?.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>actionFor(b.dataset.action)));
   const statsRoot=$('ariseAttributes');if(statsRoot)statsRoot.innerHTML=stats().map(([name,value,desc])=>'<div class="arise-attribute"><div class="arise-attribute-top"><b>'+name+'</b><strong>'+value+'</strong></div><div class="arise-attribute-bar"><i style="width:'+value+'%"></i></div><small>'+safe(desc)+'</small></div>').join('');
   const achievementRoot=$('ariseAchievementList');if(achievementRoot)achievementRoot.innerHTML=achievements.all.map(a=>'<div class="arise-achievement '+(state().achievements.some(x=>x.id===a.id)?'unlocked':'')+'"><b>'+(state().achievements.some(x=>x.id===a.id)?'✦':'◇')+' '+safe(a.name)+'</b><small>'+safe(a.detail)+'</small></div>').join('');
-  const week=$('ariseWeeklyGate');if(week){const review=completedWeekReview();week.innerHTML='<b>'+review.adherence+'% LAST COMPLETED WEEK</b><p>'+review.workouts+'/3 strength sessions · '+review.days+'/7 check-ins · '+review.meals+'/28 meals</p><small>'+(s.weeklyClaims[review.from]?'Weekly bonus claimed: +100 XP':'Reach 80% consistency to clear this week’s gate; reward is issued when the week closes.')+'</small>'}
+  const week=$('ariseWeeklyGate');if(week){const review=completedWeek;week.innerHTML='<b>'+review.adherence+'% LAST COMPLETED WEEK</b><p>'+review.workouts+'/3 strength sessions · '+review.days+'/7 check-ins · '+review.meals+'/28 meals</p><small>'+(s.weeklyClaims[review.from]?'Weekly bonus claimed: +100 XP':'Reach 80% consistency to clear this week’s gate; reward is issued when the week closes.')+'</small>'}
   recoveryInsight();nutritionCoach();
   const notices=[];if(achievements.fresh.length)notices.push('Achievement unlocked · '+achievements.fresh.map(a=>a.name).join(', '));if(bonus)notices.push('Weekly gate cleared · +100 XP');else if(earned)notices.push('Quest complete · +'+earned+' XP');if(notices.length)toast(notices.join(' · '));
  }
