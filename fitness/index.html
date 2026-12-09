@@ -271,6 +271,12 @@ function dedupeDailyRecords(records){
  });
  return [...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
+function isCheckinRecord(x){
+ if(!x||typeof x!=='object')return false;
+ return ['weight','waist','sleep','rhr','sys','dia','hip','energy','notes','water','steps'].some(key=>{
+  const value=x[key];return value!==null&&value!==undefined&&value!==''&&(key!=='notes'||String(value).trim()!=='');
+ });
+}
 function load(){try{
  const raw=localStorage.getItem(KEY),parsed=JSON.parse(raw||'{}');
  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('Invalid Fitness OS data');
@@ -600,8 +606,8 @@ function v2RenderWorkoutHistory(){
 }
 function v2WeeklyReview(){
  const start=new Date();start.setDate(start.getDate()-6);const from=[start.getFullYear(),String(start.getMonth()+1).padStart(2,'0'),String(start.getDate()).padStart(2,'0')].join('-');
- const days=db.daily.filter(x=>x.date>=from&&x.date<=today()),wk=db.workouts.filter(x=>x.date>=from&&x.date<=today()&&['Upper A','Upper B','Upper C'].includes(x.type));
- const avg=k=>{const a=days.map(x=>x[k]).filter(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))).map(Number);return a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):'—'};
+ const records=db.daily.filter(x=>x.date>=from&&x.date<=today()),days=records.filter(isCheckinRecord),wk=db.workouts.filter(x=>x.date>=from&&x.date<=today()&&['Upper A','Upper B','Upper C'].includes(x.type));
+ const avg=k=>{const source=['protein','calories','carbs','fat'].includes(k)?records:days,a=source.map(x=>x[k]).filter(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))).map(Number);return a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):'—'};
  const mealState=getNutritionState();let meals=0;Object.keys(mealState).forEach(k=>{const m=k.match(/^m_(\d{4}-\d{2}-\d{2})_/);if(m&&m[1]>=from&&m[1]<=today()&&mealState[k]===true)meals++});
  const protein=avg('protein'),sleep=avg('sleep'),weight=avg('weight'),rhr=avg('rhr');
  const adherence=Math.min(100,Math.round((Math.min(3,wk.length)/3*40)+(Math.min(7,days.length)/7*30)+(Math.min(28,meals)/28*30)));
@@ -624,7 +630,7 @@ function v2RenderRecovery(){
 }
 function renderTodayOverview(){
  const root=document.getElementById('todayPriorities');if(!root)return;
- const date=today(),dailyDone=db.daily.some(x=>x.date===date),workoutDone=db.workouts.some(x=>x.date===date),postureDone=localStorage.getItem(postureStorageKey())==='1';
+ const date=today(),dailyDone=db.daily.some(x=>x.date===date&&isCheckinRecord(x)),workoutDone=db.workouts.some(x=>x.date===date),postureDone=localStorage.getItem(postureStorageKey())==='1';
  const di=(new Date().getDay()+6)%7,state=getNutritionState(),mealDate=nutritionWeekDate(di);
  const meals=nutritionPlan[di].meals.filter((m,mi)=>state[nutritionMealKey(mealDate,di,mi)]===true).length;
  const items=[
