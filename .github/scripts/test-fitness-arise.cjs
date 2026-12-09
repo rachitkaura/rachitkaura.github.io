@@ -45,3 +45,14 @@ assert.equal(quests.find(q => q.id === "posture").done, false, "posture quest fo
 
 console.log("PASS ARISE rank thresholds");
 console.log("PASS daily quest state and proportional meal XP");
+
+for (const feature of [
+  "function checkAchievements()",
+  "function nutritionCoach()",
+  "function recoveryInsight()",
+  "function adaptSchedule()",
+  "function prefillLastSession()",
+  "function weeklyBonus()"
+]) assert.ok(source.includes(feature), "ARISE feature is present: " + feature);
+console.log("PASS achievements, meal guidance, recovery and adaptive scheduling hooks");
+
