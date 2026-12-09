@@ -33,6 +33,7 @@ jobs:
         run: |
           mkdir -p fitness-android/www
           cp fitness/index.html fitness-android/www/index.html
+          cp fitness/enhancements.js fitness-android/www/enhancements.js
 
       - name: Install Capacitor and generate Android project
         working-directory: fitness-android
