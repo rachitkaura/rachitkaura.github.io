@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const html = fs.readFileSync("fitness/index.html", "utf8");
-const blocks = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+const blocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 if (!blocks.length) throw new Error("No inline JavaScript blocks found in fitness/index.html");
 
 let failed = false;
@@ -16,7 +16,7 @@ blocks.forEach((match, index) => {
   }
 });
 
-const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
 const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
 if (duplicates.length) {
   failed = true;
@@ -26,7 +26,7 @@ if (duplicates.length) {
 }
 
 const tabs = [...html.matchAll(/data-tab="([^"]+)"/g)].map(match => match[1]);
-const missingViews = tabs.filter(tab => !new RegExp('<section\\\\b[^>]*\\\\bid="' + tab + '"').test(html));
+const missingViews = tabs.filter(tab => !new RegExp('<section\\b[^>]*\\bid="' + tab + '"').test(html));
 if (missingViews.length) {
   failed = true;
   console.error("FAIL navigation tabs without matching sections: " + missingViews.join(", "));
