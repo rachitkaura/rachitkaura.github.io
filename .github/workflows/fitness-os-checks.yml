@@ -5,10 +5,12 @@ on:
   push:
     paths:
       - "fitness/index.html"
+      - "fitness/enhancements.js"
       - "fitness-sync/**"
       - ".github/scripts/check-fitness-scripts.cjs"
       - ".github/scripts/test-fitness-logic.cjs"
       - ".github/scripts/test-fitness-sync.cjs"
+      - ".github/scripts/test-fitness-arise.cjs"
       - ".github/workflows/fitness-os-checks.yml"
   pull_request:
     paths:
@@ -40,3 +42,5 @@ jobs:
         run: node .github/scripts/test-fitness-logic.cjs
       - name: Check Cloudflare Worker API security and concurrency contract
         run: node .github/scripts/test-fitness-sync.cjs
+      - name: Test ARISE progression and daily quests
+        run: node .github/scripts/test-fitness-arise.cjs
