@@ -23,3 +23,8 @@ The app works offline because the HTML app is bundled into the APK. It does not 
 ## Release signing
 
 The workflow creates a debug APK for personal installation. A Play Store release or a distributable signed release APK requires a private signing key and protected GitHub secrets; do not commit signing keys to this repository.
+
+## Health Connect and reminders
+
+- **Health Connect (read-only):** in the app, open **Coach → Phone, reminders & BP week** and turn on auto-fill. Fitness OS reads daily steps, sleep, resting heart rate and weight when the app opens. It never writes to Health Connect, and anything you typed yourself is never overwritten. Requires Android 8.0+ with the Health Connect app installed.
+- **Smart reminders:** morning check-in, training days, evening fuel check and blood-pressure week readings. They are scheduled on the phone for the next 7 days and skipped once you have logged the item.

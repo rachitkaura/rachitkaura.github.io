@@ -1,0 +1,21 @@
+{
+  "name": "Fitness OS",
+  "short_name": "Fitness OS",
+  "description": "Personal training, food and recovery tracker with a daily Claude coach.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090e15",
+  "theme_color": "#090e15",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Quick check-in", "url": "./?go=checkin" },
+    { "name": "Train", "url": "./?go=train" }
+  ]
+}

@@ -49,4 +49,6 @@ jobs:
       - name: Coach channel functional test
         run: node .github/scripts/test-fitness-coach-worker.cjs
       - name: App shell syntax
-        run: node --check fitness/app.js && node --check fitness/demos.js
+        run: node --check fitness/app.js && node --check fitness/demos.js && node --check fitness/device.js && node --check fitness/sw.js
+      - name: Device features test
+        run: node .github/scripts/test-fitness-device.cjs

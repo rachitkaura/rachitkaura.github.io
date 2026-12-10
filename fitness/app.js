@@ -58,7 +58,7 @@
   nutritionPlan[di].meals.forEach((m,mi)=>{if(mealDone(state,di,mi)){meals++;kcal+=m[2];protein+=m[3]}});
   const steps=N(rec.steps)||0,workout=db.workouts.find(w=>w.date===date)||null;
   let posture=false;try{posture=localStorage.getItem(postureStorageKey())==='1'}catch(e){}
-  return {date,di,rec,checkin:isCheckinRecord(rec),steps,workout,meals,kcal,protein,posture};
+  return {date,di,rec,checkin:N(rec.weight)!==null||N(rec.sleep)!==null,steps,workout,meals,kcal,protein,posture};
  }
  function plannedType(date){return WEEK_PLAN[dayIdx(date)]}
  function sessionExercises(type){return (templates[type]||[]).map(([name,sets,reps])=>({name,sets:Number(sets)||2,reps}))}
@@ -726,6 +726,7 @@
   document.body.classList.add('shell');
   wire();
   let start='home';try{const s=sessionStorage.getItem('fos_screen');if(SCREENS[s])start=s}catch(e){}
+  try{const go=new URLSearchParams(location.search).get('go');if(go==='train')start='train';if(go==='checkin')setTimeout(openQuickLog,400)}catch(e){}
   show(start);
   coachCycle();
   setInterval(()=>{if(!document.hidden&&current==='home')renderers.home()},60000);

@@ -33,7 +33,9 @@ jobs:
         run: |
           mkdir -p fitness-android/www
           cp fitness/index.html fitness-android/www/index.html
-          cp fitness/*.js fitness/*.css fitness-android/www/
+          cp fitness/*.js fitness/*.css fitness/manifest.webmanifest fitness-android/www/
+          cp -r fitness/icons fitness-android/www/icons
+          rm -f fitness-android/www/sw.js
 
       - name: Verify bundled web app
         run: |
