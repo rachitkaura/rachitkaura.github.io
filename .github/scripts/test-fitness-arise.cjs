@@ -95,5 +95,9 @@ console.log("PASS achievements, meal guidance, recovery and adaptive scheduling 
 assert.ok(!source.includes("s.weeklyClaims[completedWeek.from]?100:0"),
   "a previous week's reward is not counted as XP earned today");
 console.log("PASS current-day streak grace and daily XP accounting");
+assert.ok(source.includes("aria-valuenow"), "rank progress exposes accessible progress values");
+assert.ok(source.includes("prefers-reduced-motion:reduce"), "ARISE animations respect reduced-motion preferences");
+console.log("PASS ARISE accessibility and motion preferences");
+
 
 
