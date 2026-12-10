@@ -374,10 +374,12 @@ input,select,textarea{background:#0b1526;border-color:#30425d;border-radius:11px
     <div class="field"><label for="quickWeight">Weight · lb</label><input id="quickWeight" type="number" step=".1" inputmode="decimal" placeholder="Today's weight"></div>
     <div class="field"><label for="quickSleep">Sleep · hours</label><input id="quickSleep" type="number" step=".25" inputmode="decimal" placeholder="e.g. 7"></div>
     <div class="field"><label for="quickRhr">Resting HR · bpm</label><input id="quickRhr" type="number" inputmode="numeric" placeholder="Optional"></div>
-    <div class="field"><label for="quickEnergy">Energy</label><select id="quickEnergy"><option value="">Not recorded</option><option value="1">1 · Very low</option><option value="2">2 · Low</option><option value="3">3 · Moderate</option><option value="4">4 · Good</option><option value="5">5 · High</option></select></div>
     <div class="field"><label for="quickSteps">Steps</label><input id="quickSteps" type="number" min="0" max="100000" step="100" inputmode="numeric" placeholder="e.g. 8,000"></div>
-    <div class="field"><label for="quickSys">BP systolic</label><input id="quickSys" type="number" inputmode="numeric" placeholder="Optional"></div>
-    <div class="field"><label for="quickDia">BP diastolic</label><input id="quickDia" type="number" inputmode="numeric" placeholder="Optional"></div>
+    <details class="quick-extra"><summary>MORE READINGS · ENERGY & BLOOD PRESSURE</summary><div class="formgrid">
+     <div class="field"><label for="quickEnergy">Energy</label><select id="quickEnergy"><option value="">Not recorded</option><option value="1">1 · Very low</option><option value="2">2 · Low</option><option value="3">3 · Moderate</option><option value="4">4 · Good</option><option value="5">5 · High</option></select></div>
+     <div class="field"><label for="quickSys">BP systolic</label><input id="quickSys" type="number" inputmode="numeric" placeholder="Optional"></div>
+     <div class="field"><label for="quickDia">BP diastolic</label><input id="quickDia" type="number" inputmode="numeric" placeholder="Optional"></div>
+    </div></details>
    </div>
    <div class="actions"><button class="btn primary" onclick="saveTodayQuick()">SAVE CHECK-IN</button><button class="btn secondary" onclick="showTab('daily')">MORE METRICS</button></div>
    <p class="note" id="quickCheckinStatus">Weight and sleep are the minimum useful daily inputs; BP is optional unless you're in a monitoring week.</p>
@@ -1352,7 +1354,7 @@ paintRest();
    '<article class="viz-kpi" style="--glow:#69e0b233"><small>Steps · latest</small><strong>'+(num(steps&&steps.steps)===null?'—':Math.round(num(steps.steps)).toLocaleString())+'</strong><span>'+(num(steps&&steps.steps)===null?'Log steps in quick check-in':Math.round(num(steps.steps)/8000*100)+'% of 8,000-step goal')+'</span><div class="viz-spark">'+spark(last7.map(function(x){return num(x.steps)}),'#69e0b2')+'</div></article>'+
    '<article class="viz-kpi" style="--glow:#b5a0ff33"><small>Resting heart rate</small><strong>'+(num(rhr&&rhr.rhr)===null?'—':Math.round(num(rhr.rhr))+' bpm')+'</strong><span>'+(rhr?'Latest logged':'Log a resting HR reading')+'</span><div class="viz-spark">'+spark(hrs.map(function(x){return num(x.rhr)}),'#b5a0ff')+'</div></article>'+
    '<article class="viz-kpi" style="--glow:#ffc87933"><small>Training · 7 days</small><strong>'+weekSessions+'</strong><span>Sessions recorded this week'+(waist?' · waist '+fmt(num(waist.waist),1)+' in':'')+'</span><div class="viz-spark">'+spark(last7.map(function(d){return sessions().some(function(x){return x.date===d.date})?1:0}),'#ffc879')+'</div></article></div>'+
-   '<div class="viz-duo"><article class="viz-panel"><div class="viz-panel-head"><div><h3>Weight trajectory</h3><p>Last 14 recorded weigh-ins · trend, not daily judgement</p></div><span class="viz-chip">GOAL '+target+' LB</span></div>'+lineChart(weights,'weight','#8eaaff','lb')+'</article>'+
+   '<details class="viz-details"><summary>VIEW TRENDS & HEALTH ANALYTICS</summary><div class="viz-details-body"><div class="viz-duo"><article class="viz-panel"><div class="viz-panel-head"><div><h3>Weight trajectory</h3><p>Last 14 recorded weigh-ins · trend, not daily judgement</p></div><span class="viz-chip">GOAL '+target+' LB</span></div>'+lineChart(weights,'weight','#8eaaff','lb')+'</article>'+
    '<article class="viz-panel"><div class="viz-panel-head"><div><h3>Daily movement</h3><p>Last seven calendar days</p></div><span class="viz-chip">8K TARGET</span></div>'+bars(last7,8000)+'</article></div>'+
    '<div class="viz-duo"><article class="viz-panel"><div class="viz-panel-head"><div><h3>Recovery signals</h3><p>Resting heart rate · latest 14 logged readings</p></div><span class="viz-chip">TRACK</span></div>'+lineChart(hrs,'rhr','#b5a0ff','bpm')+'<p class="viz-footnote">Use repeated measurements and how you feel; this chart does not assess medical risk.</p></article>'+
    '<article class="viz-panel"><div class="viz-panel-head"><div><h3>Today&#39;s focus</h3><p>Targets at a glance</p></div><span class="viz-chip">DAILY</span></div><div class="viz-ring-wrap"><div class="viz-ring"><div class="viz-ring-center"><strong>'+(sleep&&num(sleep.sleep)!==null?fmt(num(sleep.sleep),1):'—')+'</strong><small>SLEEP · HRS</small></div></div><div class="viz-ring-legend"><span><i style="background:#8eaaff"></i>Protein · 180 g</span><span><i style="background:#69e0b2"></i>Steps · 8,000</span><span><i style="background:#b5a0ff"></i>Sleep · 7–9 h</span><span><i style="background:#ffc879"></i>Strength · 3 days/wk</span></div></div><p class="viz-footnote">Latest logged sleep is shown in the centre. Targets are coaching guides.</p></article></div>';
@@ -1364,4 +1366,65 @@ paintRest();
  refresh();
 })();
 </script>
+
+<style>
+/* ONE-SCREEN MOBILE COMMAND CENTRE — compact first, detail on demand */
+.quick-extra{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;background:#0b1524}
+.quick-extra summary,.viz-details>summary{list-style:none;cursor:pointer;padding:10px 12px;color:#a9c7ff;font-size:10px;font-weight:850;letter-spacing:.1em}
+.quick-extra summary::-webkit-details-marker,.viz-details>summary::-webkit-details-marker{display:none}
+.quick-extra summary:after,.viz-details>summary:after{content:"＋";float:right;font-size:15px}
+.quick-extra[open] summary:after,.viz-details[open]>summary:after{content:"−"}
+.quick-extra .formgrid{padding:0 10px 10px}
+.viz-details{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:#0b1524;overflow:hidden}
+.viz-details-body{padding:0 10px 10px}
+@media(max-width:760px){
+ .wrap{padding:9px 10px 82px}.top{margin-bottom:8px}.brand{font-size:19px}.brand-mark{width:34px;height:34px}
+ .tagline{font-size:8px;letter-spacing:.08em}.system-status{font-size:9px}
+ .tabs{padding:5px max(7px,env(safe-area-inset-left)) calc(5px + env(safe-area-inset-bottom));gap:4px}
+ .tab{min-height:42px;padding:6px 2px;font-size:9px}
+ .hunter-hero{min-height:0!important;padding:12px 13px!important;margin-bottom:9px!important}
+ .hunter-hero h2{font-size:21px!important;line-height:1.02!important;margin:3px 0 5px!important}
+ .hunter-hero .hero-copy>p{font-size:10px;line-height:1.3;margin:4px 0}
+ .hunter-hero .hero-actions{margin-top:7px}.hunter-hero .hero-actions .btn{min-height:34px;padding:7px 9px;font-size:9px}
+ .hunter-hero .hunter-rank{transform:scale(.78);transform-origin:top right}
+ .hunter-hero .hero-bottom{margin-top:7px!important;font-size:8px}
+ .today-command{margin:8px 0!important}.today-command>.row{align-items:center!important}
+ .today-command h2{font-size:19px!important;margin:1px 0!important}#todayCommandDate{font-size:10px;margin:0}
+ .today-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;margin-top:8px}
+ .today-action-card{padding:10px!important;border-radius:12px!important}
+ .today-action-card .section-title{font-size:12px;margin-bottom:2px}
+ .today-action-card .note{font-size:9px;line-height:1.3;margin:3px 0}
+ .today-action-card .pill{font-size:8px;padding:3px 6px}
+ .quick-check-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ .quick-check-grid .field{gap:3px}.quick-check-grid label{font-size:9px!important}
+ .quick-check-grid input,.quick-check-grid select{min-height:34px!important;padding:6px 7px!important;font-size:11px}
+ .today-action-card .actions{margin-top:7px;gap:5px}
+ .today-action-card .actions .btn,.today-action-card>.btn{min-height:34px;padding:6px 8px;font-size:9px}
+ .today-meal-list{grid-template-columns:1fr 1fr;display:grid;gap:5px;margin:7px 0}
+ .today-meal-row{padding:6px!important;gap:5px!important;align-items:flex-start}
+ .today-meal-row input{width:15px;height:15px;min-height:15px}
+ .today-meal-row span{font-size:9px!important}.today-meal-row small{font-size:8px}
+ .today-live-macros{gap:4px}.today-live-macros span{font-size:8px;padding:4px 6px}
+ .today-workout-card .actions{display:grid;grid-template-columns:1fr}
+ #adherenceDetail{font-size:9px;line-height:1.25}#adherenceScore{font-size:18px;margin:0}
+ #overview>.card[style*="margin-top:14px"]{padding:9px!important;margin-top:7px!important}
+ #overview>.card[style*="margin-top:14px"] .progress{margin-top:5px}
+ #overview>.card[style*="margin-top:14px"] .row:last-child{font-size:9px;gap:5px;margin-top:5px!important}
+ #visualCommand{margin-top:8px}.viz-kpis{gap:6px!important}
+ .viz-kpi{padding:8px!important;border-radius:11px!important;min-height:74px}
+ .viz-kpi small{font-size:8px}.viz-kpi strong{font-size:18px!important}
+ .viz-kpi span{font-size:8px;line-height:1.2}.viz-spark{height:17px}
+ .viz-details>summary{padding:9px 11px}.viz-duo{grid-template-columns:1fr!important}
+}
+@media(max-width:390px){
+ .today-action-grid{gap:6px!important}.today-action-card{padding:8px!important}
+ .today-action-card .section-title{font-size:11px}.hunter-rank{display:none!important}
+ .hero-bottom span:last-child{display:none}
+}
+@media(min-width:761px){
+ .today-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quick-check-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .viz-details>summary{padding:12px 15px}
+}
+</style>
 </body></html>
