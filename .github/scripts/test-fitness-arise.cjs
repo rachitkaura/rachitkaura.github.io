@@ -128,7 +128,9 @@ assert.ok(!source.includes("s.weeklyClaims[completedWeek.from]?100:0"),
   "a previous week's reward is not counted as XP earned today");
 console.log("PASS current-day streak grace and daily XP accounting");
 assert.ok(source.includes("aria-valuenow"), "rank progress exposes accessible progress values");
-assert.ok(source.includes("prefers-reduced-motion:reduce"), "ARISE animations respect reduced-motion preferences");
+// Styles now live in one consolidated stylesheet in fitness/index.html (no runtime-injected CSS).
+const pageHtml = fs.readFileSync("fitness/index.html", "utf8");
+assert.ok(pageHtml.includes("prefers-reduced-motion:reduce"), "ARISE animations respect reduced-motion preferences");
 assert.ok(source.includes("QUEST XP TODAY"), "the XP pill distinguishes daily quest XP from achievement and weekly bonuses");
 assert.ok(source.includes("achievements.fresh.length*50"), "achievement unlock messages disclose their XP reward");
 
