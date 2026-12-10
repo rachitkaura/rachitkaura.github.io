@@ -11,7 +11,10 @@ const context = {
   Math,
   Set,
   nutritionPlan: Array.from({ length: 7 }, () => ({ meals: Array.from({ length: 4 }, () => []) })),
-  nutritionMealKey: (date, day, index) => `m_${date}_${day}_${index}`
+  nutritionMealKey: (date, day, index) => `m_${date}_${day}_${index}`,
+  db: { profile: { arise: { xp: 0, claimed: {}, weeklyClaims: {}, achievements: [] } } },
+  KEY: "fitnessOS_db",
+  localStorage: { setItem() {} }
 };
 vm.createContext(context);
 vm.runInContext(source, context, { filename: "fitness/enhancements.js" });
@@ -28,6 +31,18 @@ assert.equal(api.rankForXP(12000)[0], "S", "S rank unlocks at 12,000 XP");
 const sparseMeals = { "m_2026-12-09_0_0": true, "m_2026-12-09_0_3": true };
 assert.equal(api.mealCompletionBits(sparseMeals, 0, "2026-12-09"), 9,
   "meal completion mask preserves the actual checked meal positions, including gaps");
+
+const foodQuest = api.questDefs({
+  checkin: false, workout: false, movement: false, meals: 2,
+  mealBits: 9, posture: false, day: 1
+});
+assert.equal(api.awardCompleted({ date: "2026-12-09", mealBits: 9 }, foodQuest), 16,
+  "two specifically completed meal blocks award 16 XP");
+assert.equal(context.db.profile.arise.claimed["2026-12-09"].food, 9,
+  "the exact meal positions are persisted in the XP claim mask");
+assert.equal(api.awardCompleted({ date: "2026-12-09", mealBits: 9 }, foodQuest), 0,
+  "re-rendering cannot award XP for the same meal blocks twice");
+
 
 
 const claims = {
