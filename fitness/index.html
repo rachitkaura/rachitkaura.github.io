@@ -320,6 +320,46 @@ input,select,textarea{background:#081422!important;border:1px solid #29415d!impo
 }
 @media(max-width:390px){.system-status span{display:none}.hunter-rank{right:7px;top:46px}.rank-orbit{width:88px;height:88px}.rank-inner{width:64px;height:64px}.rank-inner strong{font-size:29px}.hunter-hero h2{font-size:27px;max-width:220px}.hero-bottom span:nth-child(2){display:none}}
 
+
+/* V4 visual system */
+:root{--bg:#090f1d;--panel:#111b2c;--panel2:#17243a;--line:#283a53;--text:#f4f7fc;--muted:#9cacc1;--blue:#8eaaff;--green:#69e0b2;--amber:#ffc879;--red:#ff8994;--violet:#b5a0ff;--cyan:#6bd8e8;--shadow:0 18px 48px rgba(0,0,0,.22)}
+body{background:radial-gradient(ellipse at 8% -8%,rgba(87,112,190,.20),transparent 36%),radial-gradient(ellipse at 100% 24%,rgba(47,180,159,.09),transparent 32%),#090f1d}
+.wrap{max-width:1240px;padding-top:24px}
+.brand-mark{background:linear-gradient(145deg,#a5baff,#657ee6);box-shadow:0 8px 28px #7188e955}
+.tabs{gap:7px}.tab{border-radius:12px;padding:11px 16px;background:rgba(18,29,47,.82);border-color:#2b3d57}
+.tab.active{background:linear-gradient(135deg,#a8bdff,#7e9df6);color:#0b1424;box-shadow:0 8px 24px #7898f633}
+.card{background:linear-gradient(145deg,rgba(20,32,51,.97),rgba(13,23,39,.98));border:1px solid rgba(133,158,195,.17);border-radius:20px;box-shadow:var(--shadow)}
+.hunter-hero{position:relative;overflow:hidden;border-radius:26px!important;border:1px solid rgba(166,185,255,.24)!important;background:radial-gradient(ellipse at 82% 34%,rgba(112,138,255,.30),transparent 34%),radial-gradient(ellipse at 10% 110%,rgba(62,210,178,.17),transparent 42%),linear-gradient(120deg,#172844,#111a31 60%,#14243a)!important;box-shadow:0 24px 60px #02081788}
+.rank-orbit{filter:drop-shadow(0 0 24px #8ba6ff55)}.rank-inner{background:radial-gradient(circle at 35% 25%,#344c77,#101b30 72%)}
+.today-command{margin-top:18px}.today-action-grid{gap:12px}.today-action-card{border-radius:18px;min-height:100%;background:linear-gradient(150deg,#17253b,#101a2a)}
+.btn{border-radius:12px;font-weight:700}.btn.primary{background:linear-gradient(135deg,#a9bdff,#7e9df6);border-color:#a9bdff;color:#0b1424}.btn.secondary{background:#1a2a42;border-color:#344a68}
+input,select,textarea{background:#0b1526;border-color:#30425d;border-radius:11px}
+.progress{height:10px;background:#26364c;border-radius:99px}.progress i{background:linear-gradient(90deg,#8faaff,#70e2bb,#f6ca7a);border-radius:99px;box-shadow:0 0 16px #8faaff55}
+.pill{border-color:#344965;background:#17253a;color:#c3d0e3}
+.viz-section{margin:16px 0 18px;display:grid;gap:12px}
+.viz-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.viz-kpi{position:relative;overflow:hidden;padding:16px;border:1px solid rgba(147,170,211,.17);border-radius:18px;background:linear-gradient(145deg,#17253b,#101a2b);min-width:0}
+.viz-kpi:after{content:"";position:absolute;width:100px;height:100px;border-radius:50%;right:-35px;top:-42px;background:var(--glow,rgba(133,164,255,.14));filter:blur(5px)}
+.viz-kpi small{display:block;color:#9cacc1;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.viz-kpi strong{display:block;font-size:clamp(22px,3vw,31px);letter-spacing:-.055em;line-height:1.2;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+.viz-kpi span{font-size:11px;color:#a9b9cf}.viz-spark{height:24px;margin-top:9px}.viz-spark svg{width:100%;height:100%;overflow:visible}
+.viz-panel{border:1px solid rgba(147,170,211,.17);border-radius:20px;padding:17px;background:linear-gradient(145deg,#15233a,#0f192a);min-width:0}
+.viz-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.viz-panel-head h3{font-size:15px;margin:0}.viz-panel-head p{margin:4px 0 0;color:#94a7c1;font-size:11px}
+.viz-chart{width:100%;height:auto;display:block;overflow:visible}.viz-chart text{font-family:system-ui,sans-serif;fill:#8fa2bc;font-size:9px}
+.viz-chart .gridline{stroke:#31415a;stroke-width:1;stroke-dasharray:3 5}
+.viz-legend{display:flex;gap:14px;flex-wrap:wrap;color:#aab9ce;font-size:10px;margin-top:6px}
+.viz-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.viz-duo{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+.viz-ring-wrap{display:flex;align-items:center;gap:18px;min-height:160px}
+.viz-ring{width:126px;height:126px;flex:0 0 126px;border-radius:50%;position:relative;background:conic-gradient(#8faaff 0 25%,#67dfb4 25% 50%,#b5a0ff 50% 75%,#ffc879 75% 100%);display:grid;place-items:center}
+.viz-ring:before{content:"";position:absolute;inset:11px;border-radius:50%;background:#142139}
+.viz-ring-center{position:relative;text-align:center}.viz-ring-center strong{display:block;font-size:25px}.viz-ring-center small{font-size:9px;color:#9fb0c8;letter-spacing:.1em}
+.viz-ring-legend{display:grid;gap:10px}.viz-ring-legend span{display:flex;align-items:center;gap:7px;font-size:11px;color:#b9c7d9}.viz-ring-legend i{width:8px;height:8px;border-radius:3px;flex:0 0 auto}
+.viz-empty{color:#95a7bf;font-size:12px;padding:22px 8px;text-align:center}.viz-footnote{color:#8598b2;font-size:10px;line-height:1.5;margin:8px 0 0}
+.viz-chip{display:inline-flex;align-items:center;border-radius:99px;padding:5px 8px;background:#1c3044;color:#b9d5e7;font-size:10px;font-weight:750}
+@media(max-width:760px){.wrap{padding:14px 13px 100px}.hunter-hero{border-radius:21px!important}.viz-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.viz-kpi{padding:13px;border-radius:15px}.viz-panel{padding:14px;border-radius:17px}.viz-duo{grid-template-columns:1fr}.viz-ring-wrap{justify-content:flex-start;min-height:140px}.today-action-grid{gap:10px}.today-action-card{border-radius:16px}}
+@media(max-width:390px){.viz-kpi strong{font-size:23px}.viz-ring{width:112px;height:112px;flex-basis:112px}}
 </style></head><body><div class="wrap">
 <header class="top"><div class="brand-lockup"><div class="brand-mark">A</div><div><div class="brand">ARISE<span> / FITNESS</span></div><div class="tagline">HUNTER DEVELOPMENT SYSTEM · PERSONAL PROTOCOL</div></div></div><div class="system-status"><i></i><span>SYSTEM ONLINE</span><b id="today"></b></div></header>
 <nav class="tabs" aria-label="Main sections"><button class="tab active" data-tab="overview">⌂ TODAY</button><button class="tab" data-tab="workout">⚔ TRAIN</button><button class="tab" data-tab="daily">◇ LOG</button><button class="tab" data-tab="nutrition">✧ FOOD</button><button class="tab" data-tab="progress">▥ PROGRESS</button></nav>
@@ -1268,4 +1308,60 @@ paintRest();
 </script>
 
 <script src="./enhancements.js?v=20261210-xp-legacy-xp-fix"></script>
+<script>
+(function(){
+ 'use strict';
+ var $=function(id){return document.getElementById(id)};
+ var num=function(v){return v!==null&&v!==''&&v!==undefined&&Number.isFinite(Number(v))?Number(v):null};
+ var fmt=function(v,d){return v===null?'—':Number(v).toFixed(d===undefined?1:d)};
+ var daily=function(){return Array.isArray(window.db&&db.daily)?db.daily:[]};
+ var sessions=function(){return Array.isArray(window.db&&db.workouts)?db.workouts:[]};
+ var dates=function(count){var out=[];for(var i=count-1;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}return out};
+ function latest(key){return daily().filter(function(x){return num(x[key])!==null}).sort(function(a,b){return b.date.localeCompare(a.date)})[0]}
+ function spark(values,color){var a=values.filter(function(v){return v!==null});if(a.length<2)return '';var min=Math.min.apply(null,a),max=Math.max.apply(null,a),span=max-min||1;var pts=a.map(function(v,i){return (i/(a.length-1))*100+','+(22-((v-min)/span)*18)}).join(' ');return '<svg viewBox="0 0 100 25" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
+ function lineChart(items,key,color,unit){
+  var vals=items.map(function(x){return num(x[key])}),valid=vals.filter(function(v){return v!==null});
+  if(valid.length<2)return '<div class="viz-empty">Log at least two readings to reveal your trend.</div>';
+  var min=Math.min.apply(null,valid),max=Math.max.apply(null,valid),pad=(max-min||1)*.22,lo=min-pad,hi=max+pad,W=560,H=170,L=32,R=10,T=12,B=24;
+  var points=vals.map(function(v,i){return v===null?null:[L+i*(W-L-R)/(vals.length-1),T+(hi-v)/(hi-lo)*(H-T-B)]}),segments=[],cur=[];
+  points.forEach(function(p){if(p)cur.push(p);else if(cur.length){segments.push(cur);cur=[]}});if(cur.length)segments.push(cur);
+  var path=segments.map(function(seg){return seg.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ')}).join(' ');
+  var grid=[0,1,2,3].map(function(i){var y=T+i*(H-T-B)/3;return '<line class="gridline" x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'"/><text x="2" y="'+(y+3)+'">'+fmt(hi-i*(hi-lo)/3,0)+'</text>'}).join('');
+  var labels=items.map(function(x,i){return i%2===0||i===items.length-1?'<text x="'+(L+i*(W-L-R)/(items.length-1))+'" y="'+(H-4)+'" text-anchor="middle">'+x.date.slice(5)+'</text>':''}).join('');
+  var dots=points.map(function(p){return p?'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.3" fill="'+color+'" stroke="#142139" stroke-width="2"/>':''}).join('');
+  var last=items.slice().reverse().find(function(x){return num(x[key])!==null});
+  return '<svg class="viz-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+key+' trend chart">'+grid+'<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+dots+labels+'</svg><div class="viz-footnote">Latest recorded value: <b>'+fmt(num(last&&last[key]),1)+' '+unit+'</b>. Missing days are left blank.</div>';
+ }
+ function bars(items,target){
+  var vals=items.map(function(x){return num(x.steps)||0}),max=Math.max.apply(null,[target].concat(vals, [1]));
+  var grid=[0,.5,1].map(function(v){return '<line class="gridline" x1="26" y1="'+(130-v*104)+'" x2="550" y2="'+(130-v*104)+'"/>'}).join('');
+  var columns=vals.map(function(v,i){var x=38+i*74,h=v/max*104;return '<rect x="'+x+'" y="'+(130-h)+'" width="39" height="'+h+'" rx="6" fill="'+(v>=target?'#69e0b2':'#8eaaff')+'" opacity=".92"/><text x="'+(x+19)+'" y="148" text-anchor="middle">'+items[i].date.slice(5)+'</text><text x="'+(x+19)+'" y="'+Math.max(10,124-h)+'" text-anchor="middle">'+(v?Math.round(v/1000)+'k':'')+'</text>'}).join('');
+  return '<svg class="viz-chart" viewBox="0 0 560 170" role="img" aria-label="Daily steps for the last seven days">'+grid+'<line x1="26" y1="'+(130-target/max*104)+'" x2="550" y2="'+(130-target/max*104)+'" stroke="#ffc879" stroke-dasharray="5 4"/>'+columns+'</svg><div class="viz-legend"><span><i style="background:#69e0b2"></i>Target met</span><span><i style="background:#8eaaff"></i>Below target</span><span><i style="background:#ffc879"></i>8,000-step goal</span></div>';
+ }
+ function mount(){
+  var overview=$('overview');if(!overview)return;var root=$('visualCommand');
+  if(!root){root=document.createElement('section');root.id='visualCommand';root.className='viz-section';var anchor=overview.querySelector('.today-command');if(anchor)anchor.insertAdjacentElement('afterend',root);else overview.prepend(root)}
+  var all=daily().slice().sort(function(a,b){return a.date.localeCompare(b.date)}),last7=dates(7).map(function(date){return all.find(function(x){return x.date===date})||{date:date}});
+  var weights=all.filter(function(x){return num(x.weight)!==null}).slice(-14),hrs=all.filter(function(x){return num(x.rhr)!==null}).slice(-14);
+  var w=latest('weight'),steps=latest('steps'),sleep=latest('sleep'),rhr=latest('rhr'),waist=latest('waist');
+  var target=Number(db.profile&&db.profile.target)||180,start=Number(db.profile&&db.profile.startWeight)||235,current=num(w&&w.weight),lost=current===null?null:start-current,remaining=current===null?null:Math.max(0,current-target);
+  var weekStart=dates(7)[0],weekSessions=sessions().filter(function(x){return x.date>=weekStart}).length;
+  root.innerHTML=
+   '<div class="viz-kpis">'+
+   '<article class="viz-kpi" style="--glow:#8eaaff33"><small>Current weight</small><strong>'+(current===null?'—':fmt(current,1)+' lb')+'</strong><span>'+(lost===null?'Log a weigh-in to begin':(lost>=0?fmt(lost,1)+' lb down from start':fmt(Math.abs(lost),1)+' lb above start')+' · '+fmt(remaining,1)+' lb to goal')+'</span><div class="viz-spark">'+spark(weights.map(function(x){return num(x.weight)}),'#8eaaff')+'</div></article>'+
+   '<article class="viz-kpi" style="--glow:#69e0b233"><small>Steps · latest</small><strong>'+(num(steps&&steps.steps)===null?'—':Math.round(num(steps.steps)).toLocaleString())+'</strong><span>'+(num(steps&&steps.steps)===null?'Log steps in quick check-in':Math.round(num(steps.steps)/8000*100)+'% of 8,000-step goal')+'</span><div class="viz-spark">'+spark(last7.map(function(x){return num(x.steps)}),'#69e0b2')+'</div></article>'+
+   '<article class="viz-kpi" style="--glow:#b5a0ff33"><small>Resting heart rate</small><strong>'+(num(rhr&&rhr.rhr)===null?'—':Math.round(num(rhr.rhr))+' bpm')+'</strong><span>'+(rhr?'Latest logged':'Log a resting HR reading')+'</span><div class="viz-spark">'+spark(hrs.map(function(x){return num(x.rhr)}),'#b5a0ff')+'</div></article>'+
+   '<article class="viz-kpi" style="--glow:#ffc87933"><small>Training · 7 days</small><strong>'+weekSessions+'</strong><span>Sessions recorded this week'+(waist?' · waist '+fmt(num(waist.waist),1)+' in':'')+'</span><div class="viz-spark">'+spark(last7.map(function(d){return sessions().some(function(x){return x.date===d.date})?1:0}),'#ffc879')+'</div></article></div>'+
+   '<div class="viz-duo"><article class="viz-panel"><div class="viz-panel-head"><div><h3>Weight trajectory</h3><p>Last 14 recorded weigh-ins · trend, not daily judgement</p></div><span class="viz-chip">GOAL '+target+' LB</span></div>'+lineChart(weights,'weight','#8eaaff','lb')+'</article>'+
+   '<article class="viz-panel"><div class="viz-panel-head"><div><h3>Daily movement</h3><p>Last seven calendar days</p></div><span class="viz-chip">8K TARGET</span></div>'+bars(last7,8000)+'</article></div>'+
+   '<div class="viz-duo"><article class="viz-panel"><div class="viz-panel-head"><div><h3>Recovery signals</h3><p>Resting heart rate · latest 14 logged readings</p></div><span class="viz-chip">TRACK</span></div>'+lineChart(hrs,'rhr','#b5a0ff','bpm')+'<p class="viz-footnote">Use repeated measurements and how you feel; this chart does not assess medical risk.</p></article>'+
+   '<article class="viz-panel"><div class="viz-panel-head"><div><h3>Today's focus</h3><p>Targets at a glance</p></div><span class="viz-chip">DAILY</span></div><div class="viz-ring-wrap"><div class="viz-ring"><div class="viz-ring-center"><strong>'+(sleep&&num(sleep.sleep)!==null?fmt(num(sleep.sleep),1):'—')+'</strong><small>SLEEP · HRS</small></div></div><div class="viz-ring-legend"><span><i style="background:#8eaaff"></i>Protein · 180 g</span><span><i style="background:#69e0b2"></i>Steps · 8,000</span><span><i style="background:#b5a0ff"></i>Sleep · 7–9 h</span><span><i style="background:#ffc879"></i>Strength · 3 days/wk</span></div></div><p class="viz-footnote">Latest logged sleep is shown in the centre. Targets are coaching guides.</p></article></div>';
+ }
+ function refresh(){try{mount()}catch(e){console.warn('Visual dashboard refresh skipped',e)}}
+ window.refreshFitnessVisuals=refresh;
+ ['render','saveDaily','saveTodayQuick','saveWorkout','toggleMeal','togglePostureDone','v2RenderAll'].forEach(function(name){var original=window[name];if(typeof original!=='function'||original.__visualWrapped)return;var wrapped=function(){var result=original.apply(this,arguments);refresh();return result};wrapped.__visualWrapped=true;window[name]=wrapped});
+ document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){if(t.dataset.tab==='overview')refresh()})});
+ refresh();
+})();
+</script>
 </body></html>
