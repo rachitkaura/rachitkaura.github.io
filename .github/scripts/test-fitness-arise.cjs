@@ -9,7 +9,9 @@ const context = {
   console,
   Date,
   Math,
-  Set
+  Set,
+  nutritionPlan: Array.from({ length: 7 }, () => ({ meals: Array.from({ length: 4 }, () => []) })),
+  nutritionMealKey: (date, day, index) => `m_${date}_${day}_${index}`
 };
 vm.createContext(context);
 vm.runInContext(source, context, { filename: "fitness/enhancements.js" });
@@ -22,6 +24,11 @@ assert.equal(api.rankForXP(1500)[0], "C", "C rank unlocks at 1,500 XP");
 assert.equal(api.rankForXP(3500)[0], "B", "B rank unlocks at 3,500 XP");
 assert.equal(api.rankForXP(7000)[0], "A", "A rank unlocks at 7,000 XP");
 assert.equal(api.rankForXP(12000)[0], "S", "S rank unlocks at 12,000 XP");
+
+const sparseMeals = { "m_2026-12-09_0_0": true, "m_2026-12-09_0_3": true };
+assert.equal(api.mealCompletionBits(sparseMeals, 0, "2026-12-09"), 9,
+  "meal completion mask preserves the actual checked meal positions, including gaps");
+
 
 const claims = {
   "2026-12-09": { checkin: true },
