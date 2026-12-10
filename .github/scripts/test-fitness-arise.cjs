@@ -52,6 +52,14 @@ const claims = {
   "2026-12-05": { checkin: true }
 };
 assert.equal(api.streakCount("2026-12-09", claims), 3, "streak counts consecutive days with completed quests");
+assert.equal(api.streakCount("2026-12-09", {
+  "2026-12-08": { move: true },
+  "2026-12-07": { checkin: true }
+}), 2, "an unfinished current day does not prematurely break yesterday's streak");
+assert.equal(api.streakCount("2026-12-09", {
+  "2026-12-07": { checkin: true }
+}), 0, "a missed full day breaks the streak");
+
 
 
 const quests = api.questDefs({
@@ -78,4 +86,8 @@ for (const feature of [
   "function addMealSwapGuides()"
 ]) assert.ok(source.includes(feature), "ARISE feature is present: " + feature);
 console.log("PASS achievements, meal guidance, recovery and adaptive scheduling hooks");
+assert.ok(!source.includes("s.weeklyClaims[completedWeek.from]?100:0"),
+  "a previous week's reward is not counted as XP earned today");
+console.log("PASS current-day streak grace and daily XP accounting");
+
 
