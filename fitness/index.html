@@ -1344,7 +1344,7 @@ paintRest();
   var all=daily().slice().sort(function(a,b){return a.date.localeCompare(b.date)}),last7=dates(7).map(function(date){return all.find(function(x){return x.date===date})||{date:date}});
   var weights=all.filter(function(x){return num(x.weight)!==null}).slice(-14),hrs=all.filter(function(x){return num(x.rhr)!==null}).slice(-14);
   var w=latest('weight'),steps=latest('steps'),sleep=latest('sleep'),rhr=latest('rhr'),waist=latest('waist');
-  var target=Number(db.profile&&db.profile.target)||180,start=Number(db.profile&&db.profile.startWeight)||235,current=num(w&&w.weight),lost=current===null?null:start-current,remaining=current===null?null:Math.max(0,current-target);
+  var target=Number(typeof db!=='undefined'&&db.profile&&db.profile.target)||180,start=Number(typeof db!=='undefined'&&db.profile&&db.profile.startWeight)||235,current=num(w&&w.weight),lost=current===null?null:start-current,remaining=current===null?null:Math.max(0,current-target);
   var weekStart=dates(7)[0],weekSessions=sessions().filter(function(x){return x.date>=weekStart}).length;
   root.innerHTML=
    '<div class="viz-kpis">'+
