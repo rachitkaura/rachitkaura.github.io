@@ -98,10 +98,17 @@
    ['DISCIPLINE',Math.min(99,activeDays*2),'Days with completed quests']
   ];
  }
+ // Rest pass: inside a running streak, one missed day per 7 days is bridged instead of resetting it.
  function streakCount(endDate,claims){
-  let count=0;const d=new Date(endDate+'T12:00:00');
-  if(!claims[iso(d)]||!Object.values(claims[iso(d)]||{}).some(Boolean))d.setDate(d.getDate()-1);
-  for(let i=0;i<366;i++){const key=iso(d),entry=claims[key];if(!entry||!Object.values(entry).some(Boolean))break;count++;d.setDate(d.getDate()-1)}
+  const done=k=>{const e=claims[k];return !!e&&Object.values(e).some(Boolean)};
+  let count=0,lastPass=-99;const d=new Date(endDate+'T12:00:00');
+  if(!done(iso(d)))d.setDate(d.getDate()-1);
+  for(let i=0;i<366;i++){
+   if(done(iso(d))){count++;d.setDate(d.getDate()-1);continue}
+   const prev=new Date(d);prev.setDate(prev.getDate()-1);
+   if(count>0&&i-lastPass>=7&&done(iso(prev))){lastPass=i;d.setDate(d.getDate()-1);continue}
+   break;
+  }
   return count;
  }
  function checkAchievements(){

@@ -90,11 +90,29 @@
    const ex=(Array.isArray(s.exercises)?s.exercises:[]).slice(0,8).map(e=>e&&typeof e==='object'?{name:str(e.name,60),sets:num(e.sets,1,5),repsLow:num(e.repsLow,1,30),repsHigh:num(e.repsHigh,1,30),load:num(e.load,0,1000),rir:num(e.rir,0,5),cue:str(e.cue,160)}:null).filter(e=>e&&e.name);
    if(type)out.nextSession={type,exercises:ex,note:str(s.note,200)};
   }
+  if(p.answer&&typeof p.answer==='object'&&str(p.answer.text,1200))out.answer={question:str(p.answer.question,400),askedAt:str(p.answer.askedAt,40),text:str(p.answer.text,1200)};
+  if(p.weekly&&typeof p.weekly==='object'&&str(p.weekly.headline,200))out.weekly={headline:str(p.weekly.headline,200),wins:(Array.isArray(p.weekly.wins)?p.weekly.wins:[]).map(n=>str(n,200)).filter(Boolean).slice(0,3),focus:(Array.isArray(p.weekly.focus)?p.weekly.focus:[]).map(n=>str(n,200)).filter(Boolean).slice(0,3),weekOf:str(p.weekly.weekOf,10)};
   return out;
  }
  function storedPlan(){return validatePlan(ls.get(PLAN_KEY,null))}
  function activePlan(){const p=storedPlan();if(!p)return null;const t=T();return p.forDate>=t&&p.forDate<=addDays(t,7)?p:null}
  function targets(){const p=activePlan(),base={...DEFAULT_TARGETS,calories:N(db.profile.calories)||2300,protein:N(db.profile.protein)||180};return {...base,...(p?p.targets:{})}}
+ function historyFor(name,n){
+  return db.workouts.filter(w=>Array.isArray(w.exercises)).sort((a,b)=>b.date.localeCompare(a.date)).map(w=>{const e=w.exercises.find(x=>x&&x.name===name);if(!e||!Array.isArray(e.sets))return null;const best=Math.max(0,...e.sets.filter(s=>s&&typeof s==='object').map(s=>(N(s.weight)||0)*(1+(N(s.reps)||0)/30)));return best>0?{date:w.date,best,sets:e.sets}:null}).filter(Boolean).slice(0,n||4);
+ }
+ // Two sessions in a row below the one before → suggest a lighter week for that exercise.
+ function needsDeload(name){const h=historyFor(name,3);return h.length===3&&h[0].best<h[1].best*0.98&&h[1].best<h[2].best*0.98}
+ function signals(){
+  const out=[],t=T(),w=seriesFor('weight',addDays(t,-27));
+  const avg=(a)=>a.length?a.reduce((x,y)=>x+y.v,0)/a.length:null;
+  const recent=avg(w.filter(p=>p.date>addDays(t,-7))),older=avg(w.filter(p=>p.date<=addDays(t,-21)));
+  if(w.length>=10&&recent!=null&&older!=null&&(recent-older)>-0.5)out.push('Weight plateau: 7-day average '+fmt(recent,1)+' lb vs '+fmt(older,1)+' lb three weeks ago. Check calories and steps before changing training.');
+  const sl=seriesFor('sleep',addDays(t,-6));const sa=avg(sl);
+  if(sl.length>=4&&sa<6.5)out.push('Sleep debt: '+fmt(sa,1)+' h average this week. Recovery limits progress more than training does.');
+  const names=[...new Set(Object.values(templates).flat().map(x=>x[0]))].filter(needsDeload);
+  if(names.length)out.push('Performance dipped two sessions in a row on '+names.join(', ')+'. Take a lighter week (about −10%) on '+(names.length>1?'these':'that')+'.');
+  return out;
+ }
  function recommend(name,repsText,type){
   const p=activePlan();
   if(p&&p.nextSession&&(!type||p.nextSession.type===type)){
@@ -106,6 +124,7 @@
   const ws=last.sets.map(s=>N(s.weight)).filter(v=>v!==null),w=ws.length?Math.max(...ws):null;
   const reps=last.sets.map(s=>N(s.reps)||0),rirs=last.sets.map(s=>N(s.rir));
   const allTop=reps.length&&reps.every(r=>r>=hi),rirKnown=rirs.every(r=>r!==null),rirOk=rirKnown&&rirs.every(r=>r>=2),hard=rirs.some(r=>r!==null&&r<=1);
+  if(w!==null&&needsDeload(name)){const d=Math.max(0,Math.round(w*0.9/2.5)*2.5);return {source:'rules',load:d,repsLow:lo,repsHigh:hi,rir:3,note:'Down two sessions in a row: lighter week at '+fmt(d,1)+' lb to recover, then build back.'}}
   if(w!==null&&allTop&&rirOk){const step=w<30?2.5:5;return {source:'rules',load:w+step,repsLow:lo,repsHigh:hi,rir:3,note:'Every set hit '+hi+' reps with 2+ in reserve last time, so add '+step+' lb.'}}
   if(hard)return {source:'rules',load:w,repsLow:lo,repsHigh:hi,rir:3,note:'Last session was close to failure. Repeat the load and own the technique.'};
   if(!rirKnown)return {source:'rules',load:w,repsLow:lo,repsHigh:hi,rir:3,note:'Record RIR before increasing. Repeat '+fmt(w,1)+' lb.'};
@@ -524,7 +543,7 @@
   $('#macroBars').innerHTML=bar('Protein',p,t.protein,'var(--ring-3)')+bar('Carbs',c,250,'var(--ring-2)')+bar('Fat',fat,80,'var(--ring-4)');
   $('#macroPanel').setAttribute('aria-label',day.day+': '+k+' of '+t.calories+' kcal, '+p+' g protein');
   $('#meals').innerHTML=day.meals.map((m,mi)=>{const done=mealDone(state,foodDay,mi),[kind,name]=m[0].split(' · '),art=foodArt(m[0]);
-   return '<article class="panel meal-card'+(done?' done':'')+'" style="--art:'+art.bg+'"><div class="meal-art" aria-hidden="true"><span>'+art.emoji+'</span></div><div><div class="kind">'+esc(kind)+'</div><h4>'+esc(name||m[0])+'</h4></div><div class="meal-macros"><span>'+m[2]+' kcal</span><span>P '+m[3]+'</span><span>C '+m[4]+'</span><span>F '+m[5]+'</span></div><div class="meal-actions"><button type="button" class="btn secondary eat" data-eat="'+mi+'" aria-pressed="'+done+'">'+(done?'✓ Eaten':'Mark eaten')+'</button><button type="button" class="btn secondary" data-recipe="'+mi+'" aria-label="Recipe for '+esc(name||m[0])+'">Recipe</button></div></article>'}).join('');
+   return '<article class="panel meal-card'+(done?' done':'')+'" style="--art:'+art.bg+'"><div class="meal-art" aria-hidden="true"><span>'+art.emoji+'</span></div><div><div class="kind">'+esc(kind)+'</div><h4>'+esc(name||m[0])+'</h4></div><div class="meal-macros"><span>'+m[2]+' kcal</span><span>P '+m[3]+'</span><span>C '+m[4]+'</span><span>F '+m[5]+'</span></div><div class="meal-actions"><button type="button" class="btn secondary eat" data-eat="'+mi+'" aria-pressed="'+done+'">'+(done?'✓ Eaten':'Mark eaten')+'</button><button type="button" class="btn secondary" data-recipe="'+mi+'" aria-label="Recipe for '+esc(name||m[0])+'">Recipe</button><button type="button" class="btn secondary" data-swap-open="'+mi+'" aria-label="Swap '+esc(name||m[0])+'">⇄</button></div></article>'}).join('');
  };
  function openRecipe(mi){
   const m=nutritionPlan[foodDay].meals[mi],steps=(recipeSteps[foodDay]&&recipeSteps[foodDay][mi])||[],art=foodArt(m[0]);
@@ -563,6 +582,71 @@
  let resizeT=0;
  const ro=window.ResizeObserver?new ResizeObserver(()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{if(current==='trends'){const M=METRICS[chartState.metric],from=chartState.range>0?addDays(T(),-(chartState.range-1)):'0000-01-01';drawChart($('#chartBox'),metricData(chartState.metric,from),M)}},80)}):null;
 
+ /* Weekly recap: this week (Mon–Sun) vs last week, shareable as an image. */
+ function weekStats(offset){
+  const t=T(),mon=addDays(t,-dayIdx(t)+offset*7),sun=addDays(mon,6),pm=addDays(mon,-7);
+  const inR=(d,a,b)=>d>=a&&d<=b,days=db.daily.filter(x=>inR(x.date,mon,sun)),prev=db.daily.filter(x=>inR(x.date,pm,addDays(mon,-1)));
+  const avg=(a,k)=>{const v=a.map(x=>N(x[k])).filter(v=>v!==null);return v.length?v.reduce((p,c)=>p+c,0)/v.length:null};
+  const ws=db.workouts.filter(w=>inR(w.date,mon,sun)),vol=a=>a.reduce((n,w)=>n+(w.exercises||[]).reduce((m,e)=>m+(e.sets||[]).reduce((q,s)=>q+(N(s&&s.weight)||0)*(N(s&&s.reps)||0),0),0),0);
+  const pws=db.workouts.filter(w=>inR(w.date,pm,addDays(mon,-1)));
+  let meals=0;const st=mealState();for(let i=0;i<7;i++){const d=addDays(mon,i);nutritionPlan[i].meals.forEach((m,mi)=>{if(st[nutritionMealKey(d,i,mi)]===true)meals++})}
+  const w1=avg(days,'weight'),w0=avg(prev,'weight');
+  return {mon,sun,checkins:days.filter(x=>N(x.weight)!==null||N(x.sleep)!==null).length,strength:ws.filter(w=>templates[w.type]).length,cardio:ws.filter(w=>!templates[w.type]).length,meals,sleep:avg(days,'sleep'),steps:avg(days,'steps'),weight:w1,weightDelta:w1!=null&&w0!=null?w1-w0:null,volume:vol(ws),volumeDelta:vol(pws)?Math.round((vol(ws)-vol(pws))/vol(pws)*100):null};
+ }
+ function openRecap(offset){
+  offset=offset||0;const w=weekStats(offset),p=storedPlan(),wk=p&&p.weekly;
+  const range=new Date(w.mon+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+new Date(w.sun+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  const cell=(l,v,s)=>'<div><small>'+l+'</small><b>'+v+'</b>'+(s?'<small>'+s+'</small>':'')+'</div>';
+  openSheet(offset?'Last week':'This week','<p class="note" style="margin-bottom:6px">'+esc(range)+'</p><div class="summary-grid">'+
+   cell('Strength',w.strength+' / 3')+cell('Cardio',w.cardio+' / 2')+cell('Check-ins',w.checkins+' / 7')+
+   cell('Meals',w.meals+' / 28')+cell('Avg sleep',fmt(w.sleep,1)+' h')+cell('Avg steps',fmt(w.steps))+
+   cell('Weight',fmt(w.weight,1)+' lb',w.weightDelta==null?'':(w.weightDelta<=0?'▼ ':'▲ ')+fmt(Math.abs(w.weightDelta),1)+' vs last week')+cell('Volume',fmt(w.volume)+' lb',w.volumeDelta==null?'':(w.volumeDelta>=0?'+':'')+w.volumeDelta+'%')+cell('Rank',rankInfo().rank+' · '+fmt(rankInfo().xp)+' XP')+'</div>'+
+   (wk?'<div class="panel" style="padding:12px;margin-bottom:12px"><span class="badge claude">Claude · weekly review</span><p class="note" style="color:var(--text);margin-top:6px">'+esc(wk.headline)+'</p>'+(wk.wins.length?'<ul class="notes" style="margin-top:6px">'+wk.wins.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(wk.focus.length?'<p class="note" style="margin-top:6px"><b>Focus next week:</b> '+esc(wk.focus.join(' · '))+'</p>':'')+'</div>':'')+
+   '<div class="actions" style="margin-top:0"><button type="button" class="btn primary" id="recapShare">Share as image</button><button type="button" class="btn secondary" data-recap="'+(offset?0:-1)+'">'+(offset?'This week':'Last week')+'</button></div>');
+  $('#recapShare').onclick=()=>shareRecap(w,range);
+ }
+ function shareRecap(w,range){
+  const c=document.createElement('canvas'),W=1080,H=1350;c.width=W;c.height=H;const g=c.getContext('2d');
+  const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#15222b');bg.addColorStop(1,'#090e15');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  const glow=g.createRadialGradient(880,160,10,880,160,520);glow.addColorStop(0,'rgba(185,242,110,.25)');glow.addColorStop(1,'rgba(185,242,110,0)');g.fillStyle=glow;g.fillRect(0,0,W,H);
+  g.fillStyle='#b9f26e';g.font='800 40px system-ui,sans-serif';g.fillText('FITNESS OS · WEEKLY RECAP',80,130);
+  g.fillStyle='#f2f6f8';g.font='800 84px system-ui,sans-serif';g.fillText(range,80,240);
+  const items=[['Strength sessions',w.strength+'/3'],['Cardio sessions',w.cardio+'/2'],['Check-ins',w.checkins+'/7'],['Planned meals',w.meals+'/28'],['Average sleep',fmt(w.sleep,1)+' h'],['Average steps',fmt(w.steps)],['Weight',w.weight==null?'—':fmt(w.weight,1)+' lb'+(w.weightDelta==null?'':'  '+(w.weightDelta<=0?'▼':'▲')+fmt(Math.abs(w.weightDelta),1))],['Training volume',fmt(w.volume)+' lb'+(w.volumeDelta==null?'':'  '+(w.volumeDelta>=0?'+':'')+w.volumeDelta+'%')]];
+  items.forEach(([l,v],i)=>{const x=80+(i%2)*470,y=340+Math.floor(i/2)*210;g.fillStyle='rgba(255,255,255,.06)';g.beginPath();g.roundRect(x,y,440,180,28);g.fill();g.fillStyle='#8697a6';g.font='600 34px system-ui,sans-serif';g.fillText(l,x+32,y+62);g.fillStyle='#f2f6f8';g.font='800 56px system-ui,sans-serif';g.fillText(v,x+32,y+140)});
+  g.fillStyle='#8697a6';g.font='600 30px system-ui,sans-serif';g.fillText('Hunter rank '+rankInfo().rank+' · '+fmt(rankInfo().xp)+' XP',80,1270);
+  c.toBlob(async b=>{if(!b)return;const file=new File([b],'fitness-os-week-'+w.mon+'.png',{type:'image/png'});
+   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Fitness OS weekly recap'});return}catch(e){if(e&&e.name==='AbortError')return}}
+   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)},'image/png');
+ }
+
+ /* Meal swaps: replace a planned slot with another meal of the same kind. Stored and synced. */
+ const SWAP_KEY='fitnessOS_meal_swaps_v1';
+ const ORIGINAL_PLAN=JSON.parse(JSON.stringify(nutritionPlan)),ORIGINAL_STEPS=JSON.parse(JSON.stringify(recipeSteps));
+ const kindOf=m=>(m[0].split(' · ')[0]||'').replace(/\s*\d+$/,'');
+ function applySwaps(){
+  const sw=ls.get(SWAP_KEY,{});
+  ORIGINAL_PLAN.forEach((d,di)=>d.meals.forEach((m,mi)=>{
+   const pick=sw[di+'_'+mi];let src=m,steps=ORIGINAL_STEPS[di][mi];
+   if(Array.isArray(pick)&&ORIGINAL_PLAN[pick[0]]&&ORIGINAL_PLAN[pick[0]].meals[pick[1]]){const o=ORIGINAL_PLAN[pick[0]].meals[pick[1]];src=[m[0].split(' · ')[0]+' · '+(o[0].split(' · ')[1]||o[0]),o[1],o[2],o[3],o[4],o[5]];steps=ORIGINAL_STEPS[pick[0]][pick[1]]}
+   nutritionPlan[di].meals[mi]=JSON.parse(JSON.stringify(src));recipeSteps[di][mi]=JSON.parse(JSON.stringify(steps));
+  }));
+ }
+ function openSwap(mi){
+  const cur=nutritionPlan[foodDay].meals[mi],kind=kindOf(ORIGINAL_PLAN[foodDay].meals[mi]),seen=new Set(),opts=[];
+  ORIGINAL_PLAN.forEach((d,di)=>d.meals.forEach((m,mj)=>{const nm=m[0].split(' · ')[1]||m[0];if(kindOf(m)!==kind||seen.has(nm))return;seen.add(nm);opts.push({di,mj,m,nm})}));
+  const curName=cur[0].split(' · ')[1]||cur[0];
+  const sw=ls.get(SWAP_KEY,{}),swapped=!!sw[foodDay+'_'+mi];
+  openSheet('Swap '+(cur[0].split(' · ')[0]||'meal'),'<p class="note">Pick a replacement for <b>'+esc(curName)+'</b> on '+esc(nutritionPlan[foodDay].day)+'s. Differences are vs. the current meal.</p><div class="plan-list" style="margin-top:10px">'+opts.filter(o=>o.nm!==curName).map(o=>{const dk=o.m[2]-cur[2],dp=o.m[3]-cur[3],art=foodArt(o.m[0]);return '<button type="button" class="plan-row tap" data-swap="'+o.di+'_'+o.mj+'" style="text-align:left;color:var(--text);width:100%"><span class="mini" style="font-size:26px;display:grid;place-items:center">'+art.emoji+'</span><span><b>'+esc(o.nm)+'</b><small>'+o.m[2]+' kcal · P '+o.m[3]+' · C '+o.m[4]+' · F '+o.m[5]+'</small></span><span class="load" style="color:'+(dp>=0?'var(--accent-2)':'var(--amber)')+'">'+(dp>=0?'+':'')+dp+' g<small>'+(dk>=0?'+':'')+dk+' kcal</small></span></button>'}).join('')+'</div>'+(swapped?'<button type="button" class="btn secondary" style="width:100%;margin-top:12px" data-swap="reset">Restore original meal</button>':''));
+  $$('[data-swap]',$('#sheetBody')).forEach(b=>b.onclick=()=>{
+   const s2=ls.get(SWAP_KEY,{}),k=foodDay+'_'+mi;
+   if(b.dataset.swap==='reset')delete s2[k];else{const [a,c]=b.dataset.swap.split('_').map(Number);if(a===foodDay&&c===mi)delete s2[k];else s2[k]=[a,c]}
+   ls.set(SWAP_KEY,s2);applySwaps();
+   try{const date=nutritionWeekDate(foodDay);syncNutritionDay(foodDay,date,getNutritionState());if(typeof renderNutrition==='function')renderNutrition()}catch(e){}
+   closeSheet();renderers.food();toastSafe('Meal swapped.');
+  });
+ }
+ applySwaps();try{if(typeof renderNutrition==='function')renderNutrition()}catch(e){}
+
  /* ------------------------------------------------------------------
     COACH — Claude daily review loop
     ------------------------------------------------------------------ */
@@ -598,8 +682,25 @@
    todayMeals:sufficiency(date).meals,
    rulesSuggestion:nextStrength?{forDate:nextStrength.date,type:nextStrength.type,exercises:sessionExercises(nextStrength.type).map(e=>{const r=recommend(e.name,e.reps,null);return {name:e.name,sets:e.sets,repsLow:r.repsLow,repsHigh:r.repsHigh,load:r.load,rir:r.rir,why:r.note}})}:null,
    tomorrow:{date:tomorrow,plannedType:nextType},
-   currentPlan:storedPlan()?{forDate:storedPlan().forDate,headline:storedPlan().headline}:null
+   currentPlan:storedPlan(),
+   signals:signals(),
+   question:pendingQuestion(),
+   hipChecks:Array.isArray(db.profile.hipChecks)?db.profile.hipChecks.slice(-8):[],
+   isSunday:new Date(date+'T12:00:00').getDay()===0
   };
+ }
+ const Q_KEY='fitnessOS_coach_question_v1';
+ function pendingQuestion(){const q=ls.get(Q_KEY,null);if(!q||!q.text)return null;const p=storedPlan();if(p&&p.answer&&p.answer.askedAt===q.askedAt)return null;return q}
+ function openAsk(){
+  const q=ls.get(Q_KEY,null),p=storedPlan(),a=p&&p.answer;
+  openSheet('Ask your coach','<div class="form-stack">'+(a?'<div class="panel" style="padding:12px"><span class="kicker">You asked</span><p class="note">'+esc(a.question)+'</p><span class="kicker" style="color:var(--accent)">Claude</span><p class="note" style="color:var(--text)">'+esc(a.text)+'</p></div>':'')+
+   (pendingQuestion()?'<p class="note">Waiting for an answer to: <b>'+esc(q.text)+'</b>. Claude replies at its next review (tonight).</p>':'')+
+   '<div class="field"><label for="askText">Your question</label><textarea id="askText" rows="3" maxlength="400" placeholder="e.g. My left shoulder felt off on the press. Should I swap it tomorrow?"></textarea><small>Answered at the nightly review. For anything urgent or medical, contact your clinician.</small></div><button type="button" class="btn primary" id="askSend">Send to coach</button></div>');
+  $('#askSend').onclick=async()=>{const t=$('#askText').value.trim();if(t.length<3){toastSafe('Type a question first.');return}
+   ls.set(Q_KEY,{text:t.slice(0,400),askedAt:new Date().toISOString()});
+   if(!coachConfigured()){toastSafe('Saved. Connect the daily Claude review in Coach to get an answer.');closeSheet();return}
+   try{await uploadSummary(true);toastSafe('Sent. Claude answers at tonight\'s review.')}catch(e){toastSafe('Saved; will send when online.')}
+   closeSheet()};
  }
  function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
  async function coachFetch(path,opts={}){
@@ -610,7 +711,7 @@
  async function uploadSummary(force){
   if(!coachConfigured()||!navigator.onLine)return {skipped:'offline or not set up'};
   const s=buildSummary();
-  if(!s.sufficient&&!force)return {skipped:s.sufficiency.reason};
+  if(!s.sufficient&&!s.question&&!force)return {skipped:s.sufficiency.reason};
   const body=JSON.stringify(s),h=hash(body.replace(/"generatedAt":"[^"]*"/,''));
   const meta=ls.get(META_KEY,{});
   if(!force&&meta.lastHash===h)return {skipped:'unchanged'};
@@ -646,8 +747,10 @@
   $('#planHead').innerHTML='<h3>'+esc(type)+'</h3><p class="note" style="font-size:12.5px">'+esc(p&&p.headline?p.headline:(exs.length?'Loads come from your last session and reps in reserve.':'Easy, symptom-free movement. Talk-test pace.'))+'</p>';
   $('#planList').innerHTML=exs.length?exs.map(({e,r})=>'<div class="plan-row"><span class="mini" aria-hidden="true">'+DEMO.svg(e.name,{still:true})+'</span><span><b>'+esc(e.name)+'</b><small>'+esc(r.note)+'</small></span><span class="load">'+(r.load!=null?fmt(r.load,1)+' lb':'—')+'<small>'+(r.sets||e.sets)+'×'+r.repsLow+'–'+r.repsHigh+'</small></span></div>').join(''):'<div class="plan-row"><span class="mini" aria-hidden="true">'+DEMO.svg('Easy conditioning',{still:true})+'</span><span><b>Walk or bike 20–30 min</b><small>Keep it conversational; stop if hip symptoms build.</small></span><span class="load">25<small>min</small></span></div>';
   $('#targetsRow').innerHTML='<div><small>Calories</small><b>'+fmt(t.calories)+'</b></div><div><small>Protein</small><b>'+t.protein+' g</b></div><div><small>Steps</small><b>'+fmt(t.steps)+'</b></div><div><small>Sleep</small><b>'+fmt(t.sleepHours,1)+' h</b></div>';
+  const sp=storedPlan(),sig=signals();
+  const extra=(sp&&sp.answer?'<li><b>Q:</b> '+esc(sp.answer.question)+'<br><b>Claude:</b> '+esc(sp.answer.text)+'</li>':'')+(sp&&sp.weekly?'<li><b>Week:</b> '+esc(sp.weekly.headline)+'</li>':'')+sig.map(x=>'<li>'+esc(x)+'</li>').join('');
   const notes=(p?p.notes.concat(p.flags):[]);
-  $('#coachNotes').innerHTML=notes.length?notes.map(n=>'<li>'+esc(n)+'</li>').join(''):'<li>'+(stale?'Last Claude plan was for '+esc(stale.forDate)+'. The rules engine is in charge until the next review.':'Claude’s notes will appear here after its first review.')+'</li><li>Progress only when every set reaches the top of the range with 2+ reps in reserve.</li><li>Upper-body only until your hip is assessed. Breathe through every rep.</li>';
+  $('#coachNotes').innerHTML=extra+(notes.length?notes.map(n=>'<li>'+esc(n)+'</li>').join(''):'<li>'+(stale?'Last Claude plan was for '+esc(stale.forDate)+'. The rules engine is in charge until the next review.':'Claude’s notes will appear here after its first review.')+'</li><li>Progress only when every set reaches the top of the range with 2+ reps in reserve.</li><li>Upper-body only until your hip is assessed. Breathe through every rep.</li>');
   const ok=coachConfigured();
   $('#syncDot').className='sync-dot '+(ok?(meta.lastError?'warn':'ok'):'');
   $('#syncTitle').textContent=ok?(suf.ok?'Today is ready for Claude':'Today: '+suf.reason):'Daily Claude review is off';
@@ -656,13 +759,13 @@
  const DEFAULT_WORKER='https://fitness-os-sync.rkaura94.workers.dev';
  function agentPrompt(worker,token){
   return 'You are my strength and nutrition coach for my app Fitness OS. Do this once, then stop.\n\nWORKER = '+worker+'\nTOKEN  = '+token+'\n\n'+
-  '1. Run: curl -sS -H "Authorization: Bearer TOKEN" WORKER/coach/agent/summary\n   If it fails, reply "Fitness OS review failed: <error>" and stop.\n\n'+
-  '2. Stop and reply "No Fitness OS review today: <reason>" if summary is null, summary.sufficient is false, summary.date is more than 1 day before today (America/Toronto), or currentPlan.basedOn equals summary.date.\n\n'+
-  '3. Review last14Days (7-day average weight vs the prior week, waist, sleep, resting HR, blood pressure, hip score, energy, steps, calories, protein, notes) and recentWorkouts (each exercise\'s sets, reps, RIR) against summary.rulesSuggestion and summary.context.\n\n'+
-  '4. Hard rules: upper-body machine work and easy conditioning only, never squats, deadlifts or loaded lower-body work. Prescribed RIR 2–4, never to failure. Raise a load only if last time every set of that exercise reached the top of its rep range with RIR >= 2, by the smallest step (+2.5 lb under 30 lb, else +5 lb). If any set had RIR <= 1 or reps fell below range, keep or cut the load 5–10%. Calories 1,800–2,600 and protein 160–200 g unless clearly justified. If the 7-day BP average is >= 140/90, any reading is >= 180/120, or notes mention new or worse hip/back symptoms, chest pain or dizziness: no load increases, and add a flag telling me to contact my clinician. Never give medication advice. Use exercise names exactly as in summary.templates.\n\n'+
-  '5. Write plan.json exactly like this (use null for load with no history):\n{"schema":"fitness-os-coach-plan/1","forDate":"<summary.rulesSuggestion.forDate or tomorrow>","basedOn":"<summary.date>","generatedAt":"<ISO timestamp>","headline":"<max 160 chars>","notes":["<max 4>"],"flags":["<safety only, max 3>"],"targets":{"calories":2300,"protein":180,"steps":8000,"sleepHours":7.5},"nextSession":{"type":"Upper A|Upper B|Upper C|Easy conditioning","note":"<optional>","exercises":[{"name":"...","sets":2,"repsLow":10,"repsHigh":12,"load":40,"rir":3,"cue":"<max 160 chars>"}]}}\n\n'+
+  '1. Run: curl -sS -H "Authorization: Bearer TOKEN" WORKER/coach/agent/summary\n   If it fails, reply "Fitness OS review failed: <error>" and stop. If the host is blocked by network settings, add: "Allow '+worker.replace(/^https?:\/\//,'')+' in Claude Settings → Capabilities."\n\n'+
+  '2. Let S = summary, P = S.currentPlan (may be null). Decide the mode:\n   - FULL review if S.sufficient is true, S.date is today or yesterday (America/Toronto), and P?.basedOn is not S.date.\n   - ANSWER-ONLY if FULL does not apply but S.question is not null.\n   - Otherwise stop and reply "No Fitness OS review today: <reason>".\n\n'+
+  '3. FULL: review last14Days (7-day average weight vs the prior week, waist, sleep, resting HR, blood pressure, hip score, energy, steps, calories, protein, notes), recentWorkouts (sets, reps, RIR per exercise), hipChecks and S.signals, against S.rulesSuggestion and S.context.\n\n'+
+  '4. Hard rules: upper-body machine work and easy conditioning only, never squats, deadlifts or loaded lower-body work. Prescribed RIR 2–4, never to failure. Raise a load only if last time every set of that exercise reached the top of its rep range with RIR >= 2, by the smallest step (+2.5 lb under 30 lb, else +5 lb). If any set had RIR <= 1, reps fell below range, or S.signals reports a dip for that exercise, keep or cut the load 5–10%. Calories 1,800–2,600 and protein 160–200 g unless clearly justified. If the 7-day BP average is >= 140/90, any reading is >= 180/120, or notes or hipChecks show new or worse hip/back symptoms, chest pain or dizziness: no load increases, and add a flag telling me to contact my clinician. Never give medication advice. Use exercise names exactly as in S.templates.\n\n'+
+  '5. Write plan.json:\n   FULL: {"schema":"fitness-os-coach-plan/1","forDate":"<S.rulesSuggestion.forDate or tomorrow>","basedOn":"<S.date>","generatedAt":"<ISO timestamp>","headline":"<max 160 chars>","notes":["<max 4>"],"flags":["<safety only, max 3>"],"targets":{"calories":2300,"protein":180,"steps":8000,"sleepHours":7.5},"nextSession":{"type":"Upper A|Upper B|Upper C|Easy conditioning","note":"<optional>","exercises":[{"name":"...","sets":2,"repsLow":10,"repsHigh":12,"load":40,"rir":3,"cue":"<max 160 chars>"}]}}\n     Use null for load with no history. If S.isSunday is true, also add "weekly":{"weekOf":"<Monday date>","headline":"<this week vs last, max 200 chars>","wins":["<max 3>"],"focus":["<max 3 for next week>"]}.\n   ANSWER-ONLY: copy P exactly (or a minimal valid plan with forDate tomorrow and basedOn S.date if P is null) and only update generatedAt.\n   BOTH: if S.question is not null, add "answer":{"question":"<S.question.text>","askedAt":"<S.question.askedAt>","text":"<direct answer, max 1,000 chars, within the hard rules; say to contact a clinician for anything medical>"}.\n\n'+
   '6. Run: curl -sS -X PUT -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" --data @plan.json WORKER/coach/agent/plan\n   Confirm the response contains "ok": true.\n\n'+
-  '7. Reply with three lines: what changed, why, and what to watch tomorrow.';
+  '7. Reply with three lines: what changed, why, and what to watch tomorrow (or the answer, in ANSWER-ONLY mode).';
  }
  function openCoachSettings(){
   const meta=ls.get(META_KEY,{}),connected=coachConfigured(),url=ls.str(URL_KEY)||DEFAULT_WORKER;
@@ -741,6 +844,10 @@
    if(t.dataset.metricChip){chartState.metric=t.dataset.metricChip;chartState.first=true;return renderers.trends()}
    if(t.dataset.range){chartState.range=Number(t.dataset.range);chartState.first=true;return renderers.trends()}
    if(t.id==='historyBtn')return openLegacy('progress','History & data');
+   if(t.id==='recapBtn')return openRecap(0);
+   if(t.dataset.recap!=null){return openRecap(Number(t.dataset.recap))}
+   if(t.dataset.swapOpen!=null)return openSwap(Number(t.dataset.swapOpen));
+   if(t.id==='askBtn')return openAsk();
    if(t.id==='coachSettings'||t.id==='syncBtn')return openCoachSettings();
    if(t.id==='coachStart'){return show('train')}
   });
@@ -782,6 +889,6 @@
   coachCycle();
   setInterval(()=>{if(!document.hidden&&current==='home')renderers.home()},60000);
  }
- window.FitnessOSApp={openPosture,show,refresh,buildSummary,validatePlan,recommend,sufficiency,targets,activePlan,openSheet,closeSheet};
+ window.FitnessOSApp={openRecap,openAsk,signals,weekStats,needsDeload,show,refresh,buildSummary,validatePlan,recommend,sufficiency,targets,activePlan,openSheet,closeSheet};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

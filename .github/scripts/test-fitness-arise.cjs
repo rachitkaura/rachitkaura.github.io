@@ -83,7 +83,9 @@ const claims = {
   "2026-12-07": { move: true },
   "2026-12-05": { checkin: true }
 };
-assert.equal(api.streakCount("2026-12-09", claims), 3, "streak counts consecutive days with completed quests");
+assert.equal(api.streakCount("2026-12-09", claims), 4, "a single missed day inside a streak is bridged by the weekly rest pass");
+assert.equal(api.streakCount("2026-12-09", { "2026-12-09": { checkin: true }, "2026-12-08": { move: true }, "2026-12-06": { move: true }, "2026-12-04": { move: true } }), 3, "only one rest pass is used per 7 days");
+assert.equal(api.streakCount("2026-12-09", { "2026-12-09": { checkin: true }, "2026-12-08": { move: true }, "2026-12-05": { move: true } }), 2, "two missed days in a row end the streak");
 assert.equal(api.streakCount("2026-12-09", {
   "2026-12-08": { move: true },
   "2026-12-07": { checkin: true }

@@ -559,7 +559,7 @@ html{scroll-padding-bottom:120px}
  html{scroll-behavior:auto}
  *,*:before,*:after{animation:none!important;transition:none!important}
 }
-</style><link rel="stylesheet" href="./app.css?v=20261210-v9">
+</style><link rel="stylesheet" href="./app.css?v=20261210-v10">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -592,10 +592,10 @@ html{scroll-padding-bottom:120px}
  <div class="seg2" id="rangeSeg" role="group" aria-label="Time range"><button type="button" data-range="14">2W</button><button type="button" data-range="30">1M</button><button type="button" data-range="90">3M</button><button type="button" data-range="0">All</button></div>
  <div class="panel chart-panel"><div class="chart-head"><div><span class="kicker" id="chartLabel">Weight</span><strong id="chartValue">—</strong></div><span class="delta" id="chartDelta"></span></div><div class="chart-box" id="chartBox" tabindex="0" role="img"></div></div>
  <div class="stat3" id="stat3"></div>
- <button type="button" class="btn secondary trend-more" id="historyBtn">History, hunter profile & backups</button>
+ <div class="trend-more food-links"><button type="button" class="btn secondary" id="recapBtn">📊 This week</button><button type="button" class="btn secondary" id="historyBtn">History & backups</button></div>
 </section>
 <section id="coachhub" class="screen" aria-label="Coach" hidden>
- <div class="panel coach-hero"><div class="coach-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.2 8l4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8L5 8.7 9.8 8Z"/></svg></div><div><h3 id="coachTitle">Next session</h3><p id="coachSub"></p></div></div>
+ <div class="panel coach-hero"><div class="coach-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.2 8l4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8L5 8.7 9.8 8Z"/></svg></div><div><h3 id="coachTitle">Next session</h3><p id="coachSub"></p></div><button type="button" class="btn secondary" id="askBtn" aria-label="Ask your coach a question">💬 Ask</button></div>
  <div class="panel plan-panel"><div id="planHead"></div><div class="plan-list" id="planList"></div><button type="button" class="btn primary" id="coachStart">Open in Train</button></div>
  <div class="targets" id="targetsRow" aria-label="Daily targets"></div>
  <div class="panel notes-panel"><span class="kicker">Coach notes</span><ul class="notes" id="coachNotes" style="margin-top:8px"></ul></div>
@@ -1256,7 +1256,7 @@ renderNutrition();
   if(!res.ok){const error=new Error(data.error||('Request failed ('+res.status+').'));error.status=res.status;throw error;}
   return data;
  }
- async function unlock(){
+ let unlock=async function(){
   const url=baseUrl(),loginPassword=$('syncLoginPassword').value,encPassword=$('syncEncryptionPassword').value;
   let parsedUrl;try{parsedUrl=new URL(url)}catch(e){message('Enter a valid Cloudflare Worker URL.');return}if(parsedUrl.protocol!=='https:'||!parsedUrl.hostname.endsWith('.workers.dev')||parsedUrl.username||parsedUrl.password||parsedUrl.search||parsedUrl.hash||!['','/'].includes(parsedUrl.pathname)){message('Use your HTTPS Cloudflare workers.dev URL without extra paths or parameters.');return}
   if(loginPassword.length<20||encPassword.length<20||loginPassword===encPassword){message('Enter two different passphrases, each at least 20 characters.');return}
@@ -1273,8 +1273,8 @@ renderNutrition();
    message(remote?'Encrypted cloud copy found'+(remoteUpdated?' · updated '+new Date(remoteUpdated).toLocaleString():'')+'. Choose restore or upload.':'No cloud copy exists yet. Upload this device to create your first encrypted backup.');
   }catch(e){token=null;passphrase=null;remote=null;status('Not connected');setButtons(false,false);message(e.message||'Could not connect.');}
   finally{$('syncUnlock').disabled=false}
- }
- async function upload(){
+ };
+ let upload=async function(){
   if(!token||!passphrase)return;
   if(remote&&!confirm('Replace the existing encrypted cloud snapshot with the data on this device? Export a backup first if needed.'))return;
   $('syncUpload').disabled=true;message('Encrypting locally and uploading…');
@@ -1294,8 +1294,8 @@ renderNutrition();
    }else{message(e.message||'Upload failed.');if(e.status===401)lock();}
   }
   finally{$('syncUpload').disabled=!token}
- }
- async function restore(){
+ };
+ let restore=async function(){
   if(!token||!passphrase)return;
   if(!confirm('Replace the Fitness OS data on this device with the latest encrypted cloud copy? Export a local backup first if you need to keep both.'))return;
   $('syncRestore').disabled=true;message('Checking the latest cloud copy…');
@@ -1328,14 +1328,56 @@ renderNutrition();
    message('Cloud copy restored successfully. This device now has the downloaded records.');
   }catch(e){message('Restore failed: '+(e.message||'wrong passphrase or damaged backup. Local records were preserved if validation or restore failed.'));if(e.status===401)lock()}
   finally{$('syncRestore').disabled=!token||!remote}
- }
+ };
  function lock(){
   token=null;passphrase=null;remote=null;remoteUpdated=null;$('syncLoginPassword').value='';$('syncEncryptionPassword').value='';
   status('Locked');setButtons(false,false);message('Locked. Your local Fitness OS records are unchanged.');
  }
- $('syncUnlock').addEventListener('click',unlock);
- $('syncUpload').addEventListener('click',upload);
- $('syncRestore').addEventListener('click',restore);
+ /* Automatic daily encrypted backup (opt-in, this device only).
+    Remembers both passphrases on this device so a backup can run without typing them. */
+ const AUTO_KEY='fos_autobackup_v1';
+ const autoRow=document.createElement('label');autoRow.className='check';autoRow.style.marginTop='10px';
+ autoRow.innerHTML='<input type="checkbox" id="syncAutoRemember"> Back up automatically once a day on this device (stores both passphrases on this device only)';
+ panel.appendChild(autoRow);
+ function autoCfg(){try{return JSON.parse(localStorage.getItem(AUTO_KEY)||'null')}catch(e){return null}}
+ $('syncAutoRemember').checked=!!autoCfg();
+ $('syncAutoRemember').addEventListener('change',e=>{if(!e.target.checked){localStorage.removeItem(AUTO_KEY);message('Automatic backup turned off and passphrases forgotten on this device.')}else message('Unlock once to turn on automatic backup.')});
+ const baseUnlock=unlock;
+ unlock=async function(){
+  const login=$('syncLoginPassword').value,enc=$('syncEncryptionPassword').value,url=baseUrl();
+  await baseUnlock();
+  if(token&&$('syncAutoRemember').checked){const prev=autoCfg()||{};localStorage.setItem(AUTO_KEY,JSON.stringify({...prev,url,login,enc,lastKnown:remoteUpdated}));message('Unlocked. Automatic daily backup is on for this device.')}
+ };
+ function fpHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+ async function autoBackup(force){
+  const cfg=autoCfg();if(!cfg||!cfg.url||!cfg.login||!cfg.enc||!navigator.onLine)return {skipped:'off'};
+  const snap=collect(),fp=fpHash(snapshotFingerprint(snap));
+  const due=force||!cfg.lastRun||(Date.now()-Date.parse(cfg.lastRun))>20*3600e3;
+  if(!due||(!force&&cfg.lastFp===fp))return {skipped:'not due'};
+  const save=x=>localStorage.setItem(AUTO_KEY,JSON.stringify({...cfg,...x}));
+  try{
+   const r=await fetch(cfg.url+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:cfg.login}),cache:'no-store'});
+   const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Login failed');
+   const hdr={Authorization:'Bearer '+j.token,'Content-Type':'application/json'};
+   const st=await (await fetch(cfg.url+'/api/state',{headers:hdr,cache:'no-store'})).json();
+   const cur=st.state;
+   if(cur&&cfg.lastKnown&&cur.updatedAt!==cfg.lastKnown){save({lastError:'Another device updated the cloud copy on '+new Date(cur.updatedAt).toLocaleString()+'. Open Private cloud sync to review before backing up.',lastRun:new Date().toISOString()});return {skipped:'conflict'}}
+   const salt=cur?.salt||hex(crypto.getRandomValues(new Uint8Array(16)));
+   const saved=passphrase;passphrase=cfg.enc;let env;try{env=await encryptSnapshot(salt,snap)}finally{passphrase=saved}
+   const put=await fetch(cfg.url+'/api/state',{method:'PUT',headers:hdr,body:JSON.stringify({...env,expectedUpdatedAt:cur?cur.updatedAt:null})});
+   const pj=await put.json().catch(()=>({}));if(!put.ok)throw Error(pj.error||('Upload failed ('+put.status+')'));
+   save({lastKnown:pj.updatedAt,lastRun:new Date().toISOString(),lastFp:fp,lastOk:pj.updatedAt,lastError:''});
+   return {ok:true,updatedAt:pj.updatedAt};
+  }catch(e){save({lastError:String(e.message||e),lastRun:new Date().toISOString()});return {error:e}}
+ }
+ window.FitnessOSSync={autoBackup,autoStatus:()=>{const c=autoCfg();return c?{on:true,lastOk:c.lastOk||null,lastError:c.lastError||''}:{on:false}}};
+ // After a manual upload or restore, remember the cloud version so auto-backup doesn't flag it as a conflict.
+ const baseUpload=upload,baseRestore=restore;
+ upload=async function(){await baseUpload();const c=autoCfg();if(c&&remoteUpdated)localStorage.setItem(AUTO_KEY,JSON.stringify({...c,lastKnown:remoteUpdated}))};
+ restore=async function(){await baseRestore();const c=autoCfg();if(c&&remoteUpdated)localStorage.setItem(AUTO_KEY,JSON.stringify({...c,lastKnown:remoteUpdated}))};
+ $('syncUnlock').addEventListener('click',()=>unlock());
+ $('syncUpload').addEventListener('click',()=>upload());
+ $('syncRestore').addEventListener('click',()=>restore());
  $('syncLock').addEventListener('click',lock);
 })();
 
@@ -1580,7 +1622,7 @@ paintRest();
 })();
 </script>
 
-<script src="./demos.js?v=20261210-v9"></script>
-<script src="./app.js?v=20261210-v9"></script>
-<script src="./device.js?v=20261210-v9"></script>
+<script src="./demos.js?v=20261210-v10"></script>
+<script src="./app.js?v=20261210-v10"></script>
+<script src="./device.js?v=20261210-v10"></script>
 </body></html>

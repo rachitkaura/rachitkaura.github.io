@@ -130,6 +130,7 @@
    const push=(k,o,when,title,body)=>{if(when>now)out.push({id:base+o,title,body,at:when,extra:{k,date}})};
    if(p.checkin.on&&!f.checkin)push('checkin',1,at(date,p.checkin.time),'Morning check-in','Weight and sleep: one minute keeps your coach accurate.');
    if(p.workout.on&&!f.workout&&!/recovery/i.test(type))push('workout',2,at(date,p.workout.time),/conditioning/i.test(type)?'Easy conditioning today':type+' today',/conditioning/i.test(type)?'20–30 min at a talk-test pace.':'Your next loads are ready in Train.');
+   if(p.checkin.on&&dayIdx(date)===6&&!(i===0&&hipDoneThisWeek()))push('hip',6,at(date,'10:30'),'Weekly hip check','30 seconds: rate stiffness, pain and putting on socks.');
    if(p.food.on&&(f.meals||0)<3)push('food',3,at(date,p.food.time),'Fuel check','Tick the meals you ate so protein and calories stay on track.');
    if(p.bp.on&&bp&&bp.start&&date>=bp.start&&date<=addDays(bp.start,6)&&!bp.done){
     if(!f.bpAm)push('bpam',4,at(date,p.bp.am),'BP reading (morning)','Sit 5 minutes, then 2 readings 1 minute apart. Before caffeine and breakfast.');
@@ -261,6 +262,30 @@
  }
 
  /* ------------------------------------------------------------------
+    Weekly hip check: three 0–10 self-ratings, tracked over time
+    ------------------------------------------------------------------ */
+ const HIP_Q=[['stiffness','Stiffness','0 = none, 10 = worst imaginable'],['pain','Pain during daily activities','Walking, stairs, getting up from a chair'],['socks','Difficulty putting on socks and shoes','0 = easy, 10 = can\'t do it']];
+ function hipChecks(){return Array.isArray(db.profile.hipChecks)?db.profile.hipChecks:[]}
+ function hipDoneThisWeek(){const t=today(),mon=addDays(t,-dayIdx(t));return hipChecks().some(h=>h.date>=mon)}
+ function openHipCheck(){
+  const A=App(),list=hipChecks(),last=list[list.length-1];
+  const trend=k=>{const v=list.slice(-6).map(h=>h[k]);return v.length?v.join(' → '):'—'};
+  A.openSheet('Weekly hip check','<div class="form-stack"><p class="note">Rate how your hips have felt this week. Lower is better. Takes 30 seconds and helps you and your physio see the trend.</p>'+
+   HIP_Q.map(([k,l,h])=>'<div class="field"><label for="hip_'+k+'">'+esc(l)+' · <b id="hipv_'+k+'">'+(last?last[k]:3)+'</b></label><input type="range" id="hip_'+k+'" min="0" max="10" step="1" value="'+(last?last[k]:3)+'" style="min-height:44px;padding:0!important;accent-color:#b9f26e"><small>'+esc(h)+' · recent: '+esc(trend(k))+'</small></div>').join('')+
+   '<div class="field"><label for="hipNote">Anything new? (optional)</label><input id="hipNote" maxlength="200" placeholder="e.g. tighter after long drive"></div>'+
+   '<button type="button" class="btn primary" id="hipSave">Save this week\'s check</button>'+
+   '<p class="note" style="font-size:12px">New leg weakness, numbness in the groin or saddle area, or bladder or bowel changes need prompt medical care. Lower-body loading returns only after your physio clears it.</p></div>');
+  HIP_Q.forEach(([k])=>{$('#hip_'+k).oninput=e=>{$('#hipv_'+k).textContent=e.target.value}});
+  $('#hipSave').onclick=()=>{const rec={date:today()};HIP_Q.forEach(([k])=>rec[k]=Number($('#hip_'+k).value));const n=$('#hipNote').value.trim();if(n)rec.note=n.slice(0,200);
+   const l=hipChecks().filter(h=>h.date!==rec.date);l.push(rec);db.profile.hipChecks=l.slice(-52);
+   const ix=db.daily.findIndex(x=>x.date===rec.date),hipScore=Math.round((rec.stiffness+rec.pain)/2);
+   if(ix>=0){if(N(db.daily[ix].hip)===null)db.daily[ix].hip=hipScore}else db.daily.push({date:rec.date,hip:hipScore});
+   db.daily=dedupeDailyRecords(db.daily);persist();
+   const prev=list.length?list[list.length-1]:null,worse=prev&&HIP_Q.some(([k])=>rec[k]>=prev[k]+2);
+   toastSafe(worse?'Saved. That\'s noticeably worse than last time; mention it to your physio and keep training upper-body only.':'Hip check saved.');A.closeSheet()};
+ }
+
+ /* ------------------------------------------------------------------
     Phone & reminders sheet
     ------------------------------------------------------------------ */
  let installEvt=null;
@@ -284,6 +309,7 @@
    html+=timeRow('checkin','Morning check-in',rp.checkin.time)+timeRow('workout','Training days',rp.workout.time)+timeRow('food','Evening fuel check',rp.food.time);
    html+='<div class="formgrid" style="grid-template-columns:auto minmax(0,1fr) 100px 100px;align-items:center"><input type="checkbox" id="r_bp"'+(rp.bp.on?' checked':'')+' aria-label="BP week reminders" style="width:22px;height:22px;min-height:22px"><label for="r_bp" style="font-size:13.5px">BP week (AM / PM)</label><input type="time" id="t_bpam" value="'+esc(rp.bp.am)+'" aria-label="Morning BP time"><input type="time" id="t_bppm" value="'+esc(rp.bp.pm)+'" aria-label="Evening BP time"></div>';
   }else html+='<p class="note">Reminders work in the Android app. In a browser, notifications only arrive while the page is open.</p>';
+  html+='<span class="kicker" style="margin-top:8px">Hip</span><button type="button" class="btn secondary" id="hipOpen">'+(hipDoneThisWeek()?'✓ Hip check done this week · update':'Weekly hip check (30 s)')+'</button>';
   html+='<span class="kicker" style="margin-top:8px">Blood pressure</span><button type="button" class="btn secondary" id="bpOpen">'+(bp&&!bp.done?'Continue BP monitoring week':'Start a BP monitoring week')+'</button>';
   if(!native){html+='<span class="kicker" style="margin-top:8px">Install</span>'+(installEvt?'<button type="button" class="btn secondary" id="pwaInstall">Install Fitness OS on this device</button>':'<p class="note">To install: open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>. It then opens full-screen and works offline.</p>')}
   html+='</div>';
@@ -295,6 +321,7 @@
   if($('#remOn'))$('#remOn').onchange=async e=>{const ok=await enableReminders(e.target.checked);if(!ok)e.target.checked=false;else toastSafe(e.target.checked?'Reminders on.':'Reminders off.')};
   const savePrefs=()=>{const cur=ls.get(REM_KEY,{});ls.set(REM_KEY,{...cur,checkin:{on:$('#r_checkin').checked,time:$('#t_checkin').value||'09:00'},workout:{on:$('#r_workout').checked,time:$('#t_workout').value||'19:00'},food:{on:$('#r_food').checked,time:$('#t_food').value||'20:30'},bp:{on:$('#r_bp').checked,am:$('#t_bpam').value||'07:30',pm:$('#t_bppm').value||'21:00'}});scheduleReminders()};
   $$('[id^="r_"],[id^="t_"]').forEach(el=>el.addEventListener('change',savePrefs));
+  $('#hipOpen').onclick=()=>{A.closeSheet(true);openHipCheck()};
   $('#bpOpen').onclick=()=>{A.closeSheet(true);openBpWeek()};
   if($('#pwaInstall'))$('#pwaInstall').onclick=async()=>{const e=installEvt;installEvt=null;e.prompt();await e.userChoice;A.closeSheet()};
  }
@@ -319,6 +346,7 @@
   const hc=hcState(),rp=remPrefs(),bp=bpState();const parts=[];
   if(bp&&!bp.done){const st=bpStats(bp);parts.push('BP week: '+st.all.length+'/28 readings')}
   if(native){parts.push(hc.enabled?'Google Health sync on':'Google Health sync off');parts.push(rp.enabled?'reminders on':'reminders off')}else parts.push('Install, Google Health sync and reminders');
+  try{const ab=window.FitnessOSSync&&window.FitnessOSSync.autoStatus();if(ab&&ab.on)parts.push(ab.lastError?'backup needs attention':'auto-backup on')}catch(e){}
   sub.textContent=parts.join(' · ');dot.className='sync-dot '+((native&&hc.enabled)||(bp&&!bp.done)?'ok':'');
  }
  // Quick check-in sheet gets a BP week shortcut.
@@ -328,11 +356,11 @@
  // Keep reminders, sync and the device row current.
  const basePersist=window.persist;
  if(typeof basePersist==='function')window.persist=function(){const r=basePersist.apply(this,arguments);scheduleReminders();updateDeviceRow();return r};
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){healthSync(false);scheduleReminders();updateDeviceRow()}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){healthSync(false);runAutoBackup();scheduleReminders();updateDeviceRow()}});
  // Notification taps open the right place.
  const L=plugin('LocalNotifications');
  if(L&&L.addListener)L.addListener('localNotificationActionPerformed',ev=>{const k=ev&&ev.notification&&ev.notification.extra&&ev.notification.extra.k,A=App();
-  if(k==='workout'&&A.show)A.show('train');else if(k==='food'&&A.show)A.show('food');else if((k==='bpam'||k==='bppm'))openBpWeek();else if(k==='checkin'){const q=$('#quickAdd');if(q)q.click()}});
+  if(k==='workout'&&A.show)A.show('train');else if(k==='food'&&A.show)A.show('food');else if((k==='bpam'||k==='bppm'))openBpWeek();else if(k==='hip')openHipCheck();else if(k==='checkin'){const q=$('#quickAdd');if(q)q.click()}});
  // Offline web app
  if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname!=='localhost')window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(e=>console.warn('Service worker registration failed',e))});
  // In the Android app, browser downloads don't save anywhere, so export by copy or share.
@@ -349,7 +377,8 @@
    try{localStorage.setItem('fitnessOS_lastExport',new Date().toISOString())}catch(e){}
   };
  }
- function init(){addEntryPoints();healthSync(false);scheduleReminders()}
- window.FitnessOSDevice={mergeHealthDays,pickValues,reminderPlan,bpStats,bpReportText,pdfFromLines,openBpWeek,openDeviceSheet,healthSync};
+ function runAutoBackup(){try{if(window.FitnessOSSync)window.FitnessOSSync.autoBackup(false)}catch(e){}}
+ function init(){addEntryPoints();setTimeout(runAutoBackup,4000);healthSync(false);scheduleReminders()}
+ window.FitnessOSDevice={openHipCheck,hipDoneThisWeek,mergeHealthDays,pickValues,reminderPlan,bpStats,bpReportText,pdfFromLines,openBpWeek,openDeviceSheet,healthSync};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,50),{once:true});else setTimeout(init,50);
 })();
