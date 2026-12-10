@@ -335,6 +335,20 @@
   if(k==='workout'&&A.show)A.show('train');else if(k==='food'&&A.show)A.show('food');else if((k==='bpam'||k==='bppm'))openBpWeek();else if(k==='checkin'){const q=$('#quickAdd');if(q)q.click()}});
  // Offline web app
  if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname!=='localhost')window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(e=>console.warn('Service worker registration failed',e))});
+ // In the Android app, browser downloads don't save anywhere, so export by copy or share.
+ if(native&&typeof window.v2ExportAll==='function'){
+  window.v2ExportAll=window.exportData=function(){
+   const extras={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))extras[k]=localStorage.getItem(k)}
+   let pref=null;try{pref=localStorage.getItem(V2_PREF_KEY)}catch(e){}
+   const text=JSON.stringify({app:'Fitness OS',version:2,exportedAt:new Date().toISOString(),db,nutrition:localStorage.getItem(nutritionKey()),preferences:pref,extras});
+   const A=App();if(!A.openSheet)return;
+   A.openSheet('Export backup','<p class="note">The Android app can\'t save files directly. Copy your backup and paste it somewhere safe (a note to yourself, an email, Google Keep). To restore, use <b>Import backup</b> in the browser version, or private cloud sync.</p><div class="actions"><button type="button" class="btn primary" id="exCopy">Copy backup</button>'+(navigator.share?'<button type="button" class="btn secondary" id="exShare">Share…</button>':'')+'</div><textarea readonly rows="6" style="margin-top:12px;font-size:11px" id="exText"></textarea>');
+   $('#exText').value=text;
+   $('#exCopy').onclick=async()=>{try{await navigator.clipboard.writeText(text);toastSafe('Backup copied ('+Math.round(text.length/1024)+' KB).')}catch(e){$('#exText').select();toastSafe('Select all in the box and copy.')}};
+   if($('#exShare'))$('#exShare').onclick=()=>navigator.share({title:'Fitness OS backup '+today(),text}).catch(()=>{});
+   try{localStorage.setItem('fitnessOS_lastExport',new Date().toISOString())}catch(e){}
+  };
+ }
  function init(){addEntryPoints();healthSync(false);scheduleReminders()}
  window.FitnessOSDevice={mergeHealthDays,pickValues,reminderPlan,bpStats,bpReportText,pdfFromLines,openBpWeek,openDeviceSheet,healthSync};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,50),{once:true});else setTimeout(init,50);
