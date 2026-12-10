@@ -293,5 +293,5 @@
  `;
  document.head.appendChild(style);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
- window.FitnessOSArise={rankForXP,questDefs,weekStart,streakCount,completedWeekReview,mealCompletionBits,render};
+ window.FitnessOSArise={rankForXP,questDefs,weekStart,streakCount,completedWeekReview,mealCompletionBits,awardCompleted,render};
 })();
