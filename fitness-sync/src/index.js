@@ -123,8 +123,96 @@ async function rateLimited(request, env) {
   return Number(count?.n || 0) >= 8;
 }
 
+
+// ---- Coach channel -------------------------------------------------------
+// Two small records only (latest daily summary + next-session plan), each
+// overwritten in place, so storage stays at a few kilobytes.
+// The app and the Claude scheduled task use separate, scoped bearer tokens.
+const COACH_SUMMARY_MAX_BYTES = 48_000;
+const COACH_PLAN_MAX_BYTES = 24_000;
+const SUMMARY_SCHEMA = "fitness-os-coach-summary/1";
+const PLAN_SCHEMA = "fitness-os-coach-plan/1";
+
+function plainJson(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+  });
+}
+
+function bearer(request) {
+  const header = request.headers.get("Authorization") || "";
+  return header.startsWith("Bearer ") ? header.slice(7) : "";
+}
+
+function scopedTokenOk(request, secret) {
+  if (typeof secret !== "string" || secret.length < 32) return false;
+  const supplied = bearer(request);
+  return supplied.length > 0 && supplied.length <= 512 && equalSecret(supplied, secret);
+}
+
+function isoDate(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+}
+
+async function readCoach(env, kind) {
+  const row = await env.DB.prepare("SELECT body, updated_at FROM coach_records WHERE kind = ?").bind(kind).first();
+  if (!row) return null;
+  try { return { data: JSON.parse(row.body), updatedAt: row.updated_at }; } catch { return null; }
+}
+
+async function writeCoach(env, kind, data) {
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    "INSERT INTO coach_records (kind, body, updated_at) VALUES (?, ?, ?) " +
+    "ON CONFLICT(kind) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at"
+  ).bind(kind, JSON.stringify(data), now).run();
+  return now;
+}
+
+async function recordFailedAgentAuth(request, env) {
+  const ip = await clientRateLimitKey(request, env);
+  await env.DB.prepare("INSERT INTO auth_attempts (ip, attempted_at) VALUES (?, ?)").bind(ip, Date.now()).run();
+}
+
+// Server-to-server routes for the Claude scheduled task (no browser Origin).
+async function handleCoachAgent(request, env, url) {
+  if (!env.DB || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32 ||
+      typeof env.COACH_AGENT_TOKEN !== "string" || env.COACH_AGENT_TOKEN.length < 32) {
+    return plainJson({ error: "Coach channel is not configured." }, 503);
+  }
+  if (await rateLimited(request, env)) return plainJson({ error: "Too many attempts. Try again in 15 minutes." }, 429);
+  if (!scopedTokenOk(request, env.COACH_AGENT_TOKEN)) {
+    await recordFailedAgentAuth(request, env);
+    return plainJson({ error: "Authentication required." }, 401);
+  }
+  if (url.pathname === "/coach/agent/summary" && request.method === "GET") {
+    const summary = await readCoach(env, "summary");
+    const plan = await readCoach(env, "plan");
+    return plainJson({
+      summary: summary ? summary.data : null,
+      summaryUpdatedAt: summary ? summary.updatedAt : null,
+      currentPlan: plan ? { forDate: plan.data?.forDate || null, basedOn: plan.data?.basedOn || null, updatedAt: plan.updatedAt } : null
+    });
+  }
+  if (url.pathname === "/coach/agent/plan" && request.method === "PUT") {
+    let body;
+    try { body = await readJson(request, COACH_PLAN_MAX_BYTES); } catch (error) { return plainJson({ error: error.message }, 400); }
+    if (!body || typeof body !== "object" || Array.isArray(body) || body.schema !== PLAN_SCHEMA ||
+        !isoDate(body.forDate) || !isoDate(body.basedOn)) {
+      return plainJson({ error: "Invalid plan. Expected schema " + PLAN_SCHEMA + " with forDate and basedOn dates." }, 400);
+    }
+    const updatedAt = await writeCoach(env, "plan", body);
+    return plainJson({ ok: true, updatedAt });
+  }
+  return plainJson({ error: "Not found." }, 404);
+}
+
 export default {
   async fetch(request, env) {
+    const requestUrl = new URL(request.url);
+    if (requestUrl.pathname.startsWith("/coach/agent/")) return handleCoachAgent(request, env, requestUrl);
+
     const origin = request.headers.get("Origin") || "";
     if (!ALLOWED_ORIGINS.has(origin)) return new Response("Origin not allowed", { status: 403 });
 
@@ -139,6 +227,28 @@ export default {
 
     if (url.pathname === "/health" && request.method === "GET") {
       return json({ ok: true, service: "fitness-os-sync" }, 200, origin);
+    }
+
+    // App-side coach routes: browser origin + scoped app token.
+    if (url.pathname === "/coach/summary" || url.pathname === "/coach/plan") {
+      if (typeof env.COACH_APP_TOKEN !== "string" || env.COACH_APP_TOKEN.length < 32) {
+        return json({ error: "Coach channel is not configured." }, 503, origin);
+      }
+      if (!scopedTokenOk(request, env.COACH_APP_TOKEN)) return json({ error: "Authentication required." }, 401, origin);
+      if (url.pathname === "/coach/plan" && request.method === "GET") {
+        const plan = await readCoach(env, "plan");
+        return json({ plan: plan ? plan.data : null, updatedAt: plan ? plan.updatedAt : null }, 200, origin);
+      }
+      if (url.pathname === "/coach/summary" && request.method === "PUT") {
+        let body;
+        try { body = await readJson(request, COACH_SUMMARY_MAX_BYTES); } catch (error) { return json({ error: error.message }, 400, origin); }
+        if (!body || typeof body !== "object" || Array.isArray(body) || body.schema !== SUMMARY_SCHEMA || !isoDate(body.date)) {
+          return json({ error: "Invalid summary." }, 400, origin);
+        }
+        const updatedAt = await writeCoach(env, "summary", body);
+        return json({ ok: true, updatedAt }, 200, origin);
+      }
+      return json({ error: "Not found." }, 404, origin);
     }
 
     if (url.pathname === "/auth/login" && request.method === "POST") {

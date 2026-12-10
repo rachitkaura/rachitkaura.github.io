@@ -41,3 +41,14 @@ assert.ok(!/plaintext|decrypted_state/i.test(schema), "schema does not define a 
 console.log("PASS Worker CORS, authentication and token contract");
 console.log("PASS Worker request limits, rate limiting and concurrency contract");
 console.log("PASS D1 encrypted-snapshot and auth-attempt schema contract");
+
+// Coach channel contract
+assert.ok(worker.includes('requestUrl.pathname.startsWith("/coach/agent/")'), "agent routes are handled separately from browser routes");
+assert.ok(worker.includes("scopedTokenOk(request, env.COACH_AGENT_TOKEN)"), "agent routes require the agent token");
+assert.ok(worker.includes("scopedTokenOk(request, env.COACH_APP_TOKEN)"), "app coach routes require the app token");
+assert.ok(worker.includes("secret.length < 32"), "coach tokens must be at least 32 characters");
+assert.ok(worker.includes("await recordFailedAgentAuth(request, env)"), "failed agent auth is rate limited");
+assert.ok(worker.includes("COACH_SUMMARY_MAX_BYTES = 48_000") && worker.includes("COACH_PLAN_MAX_BYTES = 24_000"), "coach payloads are size bounded");
+assert.ok(worker.includes("ON CONFLICT(kind) DO UPDATE"), "coach records are overwritten in place, not accumulated");
+assert.ok(schema.includes("CHECK (kind IN ('summary', 'plan'))"), "coach storage is limited to two records");
+console.log("PASS Coach channel scoped tokens, size limits and two-record storage");

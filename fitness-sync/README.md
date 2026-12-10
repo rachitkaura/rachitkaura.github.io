@@ -60,3 +60,7 @@ npx wrangler deploy
 - This is a private personal sync endpoint, not a multi-user service.
 - Cloudflare free-tier quotas and policies can change.
 - Keep an independent JSON export periodically; the cloud snapshot is not a substitute for a second backup.
+
+## Daily Claude review (optional)
+
+The Worker also hosts a small coach channel. The app uploads a daily summary, a Claude scheduled task reviews it, and the next-session plan comes back to the app. It uses two scoped secrets, `COACH_APP_TOKEN` and `COACH_AGENT_TOKEN`, and stores two overwrite-in-place rows. See [CLAUDE_COACH.md](CLAUDE_COACH.md) for setup and the scheduled-task prompt.

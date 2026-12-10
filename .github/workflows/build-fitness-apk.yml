@@ -33,13 +33,16 @@ jobs:
         run: |
           mkdir -p fitness-android/www
           cp fitness/index.html fitness-android/www/index.html
-          cp fitness/enhancements.js fitness-android/www/enhancements.js
+          cp fitness/*.js fitness/*.css fitness-android/www/
 
       - name: Verify bundled web app
         run: |
           test -s fitness-android/www/index.html
           test -s fitness-android/www/enhancements.js
           grep -q "FitnessOSArise" fitness-android/www/enhancements.js
+          test -s fitness-android/www/app.js
+          test -s fitness-android/www/app.css
+          test -s fitness-android/www/demos.js
 
       - name: Install Capacitor and generate Android project
         working-directory: fitness-android

@@ -10,3 +10,8 @@ CREATE TABLE IF NOT EXISTS auth_attempts (
   attempted_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_auth_attempts_ip_time ON auth_attempts(ip, attempted_at);
+CREATE TABLE IF NOT EXISTS coach_records (
+  kind TEXT PRIMARY KEY CHECK (kind IN ('summary', 'plan')),
+  body TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);

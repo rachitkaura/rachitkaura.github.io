@@ -559,7 +559,49 @@ html{scroll-padding-bottom:120px}
  html{scroll-behavior:auto}
  *,*:before,*:after{animation:none!important;transition:none!important}
 }
-</style></head><body><div class="wrap">
+</style><link rel="stylesheet" href="./app.css?v=20261210-v8">
+</head><body class="shell">
+<div id="app" class="app">
+<a class="skip-link" href="#screens">Skip to content</a>
+<header class="app-top"><div class="brand-mark" aria-hidden="true">A</div><div class="app-title"><h1 id="appTitle">Today</h1><p id="greet">Fitness OS</p></div>
+<button type="button" class="icon-btn" id="quickAdd" aria-label="Quick check-in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button type="button" class="rank-chip" id="rankChip" aria-label="Hunter rank"></button></header>
+<main class="screens" id="screens" tabindex="-1">
+<section id="home" class="screen" aria-label="Today">
+ <div class="panel rings-panel"><div class="rings" id="homeRings" role="img" aria-label="Today's progress"></div><div class="ring-legend" id="homeLegend"></div></div>
+ <div class="panel next-panel"><div class="demo-thumb" id="nextThumb" aria-hidden="true"></div><div class="next-copy"><span class="kicker" id="nextKicker">Up next</span><h3 id="nextTitle">Session</h3><p id="nextMeta"></p><div class="coach-line" id="nextCoach"></div><button type="button" class="btn primary" id="nextBtn">Start session</button></div></div>
+ <div class="tiles" id="tiles"></div>
+</section>
+<section id="train" class="screen" aria-label="Train" hidden>
+ <div class="chips" id="trainChips" role="group" aria-label="Session type"></div>
+ <div class="pager" id="pager" aria-label="Exercises, swipe for next"></div>
+ <div class="train-foot"><div class="dots-wrap"><div class="dots" id="trainDots"></div><small id="trainProgress" aria-live="polite"></small></div><div style="display:flex;gap:8px"><button type="button" class="icon-btn" id="classicLogger" aria-label="Classic logger and rest timer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><button type="button" class="btn primary" id="finishBtn">Finish</button></div></div>
+</section>
+<section id="food" class="screen" aria-label="Food" hidden>
+ <div class="daypick" id="dayPick" role="group" aria-label="Choose a day"></div>
+ <div class="panel macro-panel" id="macroPanel" role="group"><div class="kcal-ring" id="kcalRing"></div><div class="macro-bars" id="macroBars"></div></div>
+ <div class="meals" id="meals" aria-label="Meals, swipe for more"></div>
+ <div class="food-links"><button type="button" class="btn secondary" id="groceryBtn">🛒 Grocery list</button><button type="button" class="btn secondary" id="weekBtn">📅 Full week</button></div>
+</section>
+<section id="trends" class="screen" aria-label="Trends" hidden>
+ <div class="chips" id="metricChips" role="group" aria-label="Metric"></div>
+ <div class="seg2" id="rangeSeg" role="group" aria-label="Time range"><button type="button" data-range="14">2W</button><button type="button" data-range="30">1M</button><button type="button" data-range="90">3M</button><button type="button" data-range="0">All</button></div>
+ <div class="panel chart-panel"><div class="chart-head"><div><span class="kicker" id="chartLabel">Weight</span><strong id="chartValue">—</strong></div><span class="delta" id="chartDelta"></span></div><div class="chart-box" id="chartBox" tabindex="0" role="img"></div></div>
+ <div class="stat3" id="stat3"></div>
+ <button type="button" class="btn secondary trend-more" id="historyBtn">History, hunter profile & backups</button>
+</section>
+<section id="coachhub" class="screen" aria-label="Coach" hidden>
+ <div class="panel coach-hero"><div class="coach-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.2 8l4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8L5 8.7 9.8 8Z"/></svg></div><div><h3 id="coachTitle">Next session</h3><p id="coachSub"></p></div></div>
+ <div class="panel plan-panel"><div id="planHead"></div><div class="plan-list" id="planList"></div><button type="button" class="btn primary" id="coachStart">Open in Train</button></div>
+ <div class="targets" id="targetsRow" aria-label="Daily targets"></div>
+ <div class="panel notes-panel"><span class="kicker">Coach notes</span><ul class="notes" id="coachNotes" style="margin-top:8px"></ul></div>
+ <button type="button" class="panel sync-row tap" id="syncBtn"><span class="sync-dot" id="syncDot"></span><span style="text-align:left"><b id="syncTitle">Daily Claude review</b><small id="syncSub"></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+</section>
+</main>
+<nav class="tabbar" aria-label="Main"><button type="button" class="tab" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5a.5.5 0 0 0 .5.5h4v-5.5h4V20h4a.5.5 0 0 0 .5-.5V10"/></svg><span>Today</span></button><button type="button" class="tab" data-tab="train"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span>Train</span></button><button type="button" class="tab" data-tab="food"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v6.5a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21V3c-2.2 1.2-3.5 3.8-3.5 7.2 0 2.1 1.2 3.3 3.5 3.3"/></svg><span>Food</span></button><button type="button" class="tab" data-tab="trends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 9.5 12.5l4 3.5L20 7.5M15 7.5h5v5"/></svg><span>Trends</span></button><button type="button" class="tab" data-tab="coachhub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.2 8l4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8L5 8.7 9.8 8Z"/></svg><span>Coach</span></button></nav>
+</div>
+<div id="sheet" class="sheet" hidden><div class="sheet-scrim"></div><div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet-grab" aria-hidden="true"></div><div class="sheet-head"><h2 id="sheetTitle">Details</h2><button type="button" class="icon-btn" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="sheet-body" id="sheetBody"></div></div></div>
+<div class="wrap">
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="top"><div class="brand-lockup"><div class="brand-mark">A</div><div><div class="brand">ARISE<span> / FITNESS</span></div><div class="tagline">HUNTER DEVELOPMENT SYSTEM · PERSONAL PROTOCOL</div></div></div><div class="system-status"><i></i><span>SYSTEM ONLINE</span><b id="today"></b></div></header>
 <nav class="tabs" aria-label="Main sections"><button class="tab active" data-tab="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5a.5.5 0 0 0 .5.5h4v-5.5h4V20h4a.5.5 0 0 0 .5-.5V10"/></svg><span>Today</span></button><button class="tab" data-tab="workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span>Train</span></button><button class="tab" data-tab="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1ZM8 6H6.5A1.5 1.5 0 0 0 5 7.5v12A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17.5 6H16M9 14l2 2 4-4"/></svg><span>Log</span></button><button class="tab" data-tab="nutrition"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v6.5a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21V3c-2.2 1.2-3.5 3.8-3.5 7.2 0 2.1 1.2 3.3 3.5 3.3"/></svg><span>Food</span></button><button class="tab" data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V5M4 20h16M8.5 16v-4M12.5 16V8M16.5 16v-6.5"/></svg><span>Progress</span></button></nav>
@@ -1534,119 +1576,6 @@ paintRest();
 })();
 </script>
 
-<script>
-/* Flow layer: accordion Today, day picker, sectioned Progress, collapsed reference content */
-(function(){
- 'use strict';
- const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
- const calm=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
- const scrollTo=el=>{if(el)el.scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'})};
- let uid=0;
-
- /* Today: one expandable action card at a time */
- function initToday(){
-  const cards=$$('.today-action-card');
-  const setOpen=(card,on)=>{card.classList.toggle('open',on);const t=$('.card-toggle',card);if(t)t.setAttribute('aria-expanded',String(on))};
-  cards.forEach(card=>{
-   const head=$(':scope > .row',card);if(!head||card.dataset.flow)return;card.dataset.flow='1';
-   const body=document.createElement('div');body.className='card-body';body.id='cardBody'+(++uid);
-   [...card.children].filter(n=>n!==head).forEach(n=>body.appendChild(n));card.appendChild(body);
-   head.classList.add('card-head');
-   const title=(($('.section-title',head)||{}).textContent||'Section').trim();
-   const btn=document.createElement('button');btn.type='button';btn.className='card-toggle';
-   btn.setAttribute('aria-controls',body.id);btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label',title);
-   btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-   head.appendChild(btn);
-   const toggle=()=>{const on=!card.classList.contains('open');cards.forEach(c=>setOpen(c,false));setOpen(card,on);if(on)scrollTo(card)};
-   btn.addEventListener('click',e=>{e.stopPropagation();toggle()});
-   head.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,textarea,label'))return;toggle()});
-  });
-  try{
-   const logged=db.daily.some(x=>x.date===today()&&isCheckinRecord(x));
-   if(!logged&&cards[0])setOpen(cards[0],true);
-  }catch(e){}
- }
-
- /* Reference content: collapse long cards into disclosure rows */
- function collapse(card,open){
-  if(!card||card.dataset.collapsed)return;
-  const titleEl=$('.section-title',card);if(!titleEl)return;
-  const row=titleEl.closest('.row');const head=row&&row.parentElement===card?row:titleEl;
-  const d=document.createElement('details');d.className='workflow-details';d.open=!!open;
-  const s=document.createElement('summary');s.textContent=titleEl.textContent.trim();
-  const body=document.createElement('div');body.className='details-body';
-  [...card.children].forEach(n=>{if(n!==head)body.appendChild(n)});
-  if(head===row){titleEl.remove();if(row.children.length)body.prepend(row)}
-  d.append(s,body);card.replaceChildren(d);
-  card.className='collapsed-wrap span12';card.removeAttribute('style');card.dataset.collapsed='1';
- }
- function initCollapsed(){
-  $$('#nutrition > .card, #daily .grid > .card').forEach(card=>{
-   const t=(($('.section-title',card)||{}).textContent||'').toLowerCase();
-   if(/grocery|micronutrient|blood pressure & cardiovascular/.test(t))collapse(card,false);
-  });
- }
-
- /* Food: day picker, one day open at a time */
- function initDays(){
-  const root=$('#nutritionDays');if(!root||$('#dayStrip'))return;
-  const strip=document.createElement('div');strip.id='dayStrip';strip.className='day-strip';
-  strip.setAttribute('role','group');strip.setAttribute('aria-label','Choose a day');
-  const names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],ti=(new Date().getDay()+6)%7;
-  const days=()=>$$(':scope > details.nutrition-day-accordion',root);
-  const sync=()=>{const ds=days();$$('.day-chip',strip).forEach((c,i)=>c.setAttribute('aria-pressed',String(!!(ds[i]&&ds[i].open))))};
-  names.forEach((n,i)=>{
-   const b=document.createElement('button');b.type='button';b.className='day-chip'+(i===ti?' today':'');
-   b.textContent=n;b.setAttribute('aria-pressed','false');
-   b.setAttribute('aria-label',n+(i===ti?' (today)':''));
-   b.addEventListener('click',()=>{const ds=days();ds.forEach((d,j)=>{d.open=j===i});sync();scrollTo(ds[i])});
-   strip.appendChild(b);
-  });
-  root.parentNode.insertBefore(strip,root);
-  root.addEventListener('toggle',e=>{
-   const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.open)return;
-   days().forEach(o=>{if(o!==d&&o.open)o.open=false});sync();
-  },true);
-  new MutationObserver(()=>setTimeout(sync,0)).observe(root,{childList:true});
-  setTimeout(sync,0);
- }
-
- /* Progress: sections instead of one long page */
- let setGroup=()=>{};
- function initProgress(){
-  const view=$('#progress'),grid=view&&$('.grid',view);if(!grid||$('#progSeg'))return;
-  const labels={trends:'Trends',history:'History',profile:'Hunter',data:'Data'};
-  const groupOf=el=>{
-   if(el.id==='ariseProgressPanel')return 'profile';
-   const t=((el.querySelector('.section-title,summary,h3')||{}).textContent||'').toLowerCase();
-   if(/recent check|workout history/.test(t))return 'history';
-   if(/backup|restore|coach|cloud|sync/.test(t))return 'data';
-   return 'trends';
-  };
-  const seg=document.createElement('div');seg.id='progSeg';seg.className='seg';seg.setAttribute('role','group');seg.setAttribute('aria-label','Progress sections');
-  let current='trends';
-  const targets=()=>[...grid.children,...$$(':scope > details',view)];
-  const apply=()=>{targets().forEach(el=>{el.hidden=groupOf(el)!==current});$$('button',seg).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===current)))};
-  Object.entries(labels).forEach(([g,l])=>{const b=document.createElement('button');b.type='button';b.dataset.g=g;b.textContent=l;b.addEventListener('click',()=>{current=g;apply()});seg.appendChild(b)});
-  view.insertBefore(seg,grid);
-  new MutationObserver(apply).observe(grid,{childList:true});
-  setGroup=g=>{current=g;apply()};apply();
- }
-
- /* Navigation state for assistive tech; coach hand-off lives in Data */
- const baseShow=window.showTab;
- if(typeof baseShow==='function'){
-  window.showTab=function(id){
-   if(id==='coach')setGroup('data');
-   baseShow(id);
-   const real=id==='coach'?'progress':id;
-   $$('.tab').forEach(b=>{if(b.dataset.tab===real)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-   const main=$('#main');if(main)main.focus({preventScroll:true});
-  };
- }
-
- function init(){initToday();initCollapsed();initDays();initProgress()}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-})();
-</script>
+<script src="./demos.js?v=20261210-v8"></script>
+<script src="./app.js?v=20261210-v8"></script>
 </body></html>

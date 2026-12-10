@@ -46,3 +46,7 @@ jobs:
         run: node .github/scripts/test-fitness-sync.cjs
       - name: Test ARISE progression, quests, accessibility and XP integrity
         run: node .github/scripts/test-fitness-arise.cjs
+      - name: Coach channel functional test
+        run: node .github/scripts/test-fitness-coach-worker.cjs
+      - name: App shell syntax
+        run: node --check fitness/app.js && node --check fitness/demos.js
