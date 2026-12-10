@@ -44,5 +44,5 @@ jobs:
         run: node .github/scripts/test-fitness-logic.cjs
       - name: Check Cloudflare Worker API security and concurrency contract
         run: node .github/scripts/test-fitness-sync.cjs
-      - name: Test ARISE progression and daily quests
+      - name: Test ARISE progression, quests, accessibility and XP integrity
         run: node .github/scripts/test-fitness-arise.cjs
