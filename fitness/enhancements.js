@@ -49,15 +49,25 @@
  }
  function awardCompleted(f,defs){
   const s=state(),day=s.claimed[f.date]||(s.claimed[f.date]={});
-  let changed=false,earned=0;
+  let changed=false,earned=0,revoked=0;
   defs.forEach(q=>{
    if(q.id==='food'){
-    day.food=Number(day.food)||0;
-    for(let i=0;i<4;i++)if((f.mealBits&(1<<i))&&!(day.food&(1<<i))){day.food|=1<<i;earned+=8;changed=true}
-   }else if(q.done&&!day[q.id]){day[q.id]=true;earned+=q.xp;changed=true}
+    const previous=Number(day.food)||0;
+    const current=previous&f.mealBits&15;
+    const added=f.mealBits&(~previous)&15;
+    const removed=previous&(~f.mealBits)&15;
+    if(current!==previous){day.food=current;changed=true}
+    const addedCount=added.toString(2).replace(/0/g,'').length;
+    const removedCount=removed.toString(2).replace(/0/g,'').length;
+    earned+=addedCount*8;revoked+=removedCount*8;
+   }else{
+    const previouslyClaimed=day[q.id]===true;
+    if(q.done&&!previouslyClaimed){day[q.id]=true;earned+=q.xp;changed=true}
+    else if(!q.done&&previouslyClaimed){delete day[q.id];revoked+=q.id==='checkin'?20:q.id==='move'?35:q.id==='posture'?15:0;changed=true}
+   }
   });
-  if(changed){s.xp+=earned;saveState()}
-  return earned;
+  if(changed||earned||revoked){s.xp=Math.max(0,s.xp+earned-revoked);saveState()}
+  return earned-revoked;
  }
  function completedWeekReview(){
   const end=new Date(weekStart()+'T12:00:00');end.setDate(end.getDate()-1);
