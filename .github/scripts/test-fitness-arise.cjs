@@ -42,6 +42,26 @@ assert.equal(context.db.profile.arise.claimed["2026-12-09"].food, 9,
   "the exact meal positions are persisted in the XP claim mask");
 assert.equal(api.awardCompleted({ date: "2026-12-09", mealBits: 9 }, foodQuest), 0,
   "re-rendering cannot award XP for the same meal blocks twice");
+assert.equal(api.awardCompleted({ date: "2026-12-09", mealBits: 0 }, foodQuest), -16,
+  "unchecking both completed meal blocks reverses their previously awarded XP");
+assert.equal(context.db.profile.arise.xp, 0,
+  "unchecking meals restores the original XP total");
+assert.equal(context.db.profile.arise.claimed["2026-12-09"].food, 0,
+  "unchecked meal blocks are removed from the claimed meal mask");
+assert.equal(api.awardCompleted({ date: "2026-12-09", mealBits: 9 }, foodQuest), 16,
+  "rechecking meals awards XP again only for currently checked blocks");
+
+const dailyQuestDefs = api.questDefs({
+  checkin: true, workout: false, movement: false, meals: 0,
+  mealBits: 0, posture: true, day: 1
+});
+assert.equal(api.awardCompleted({ date: "2026-12-10", mealBits: 0 }, dailyQuestDefs), 35,
+  "completed check-in and posture quests award their configured XP");
+assert.equal(api.awardCompleted({ date: "2026-12-10", mealBits: 0 }, api.questDefs({
+  checkin: false, workout: false, movement: false, meals: 0,
+  mealBits: 0, posture: false, day: 1
+})), -35, "unchecking completed check-in and posture quests reverses their XP");
+
 
 
 
