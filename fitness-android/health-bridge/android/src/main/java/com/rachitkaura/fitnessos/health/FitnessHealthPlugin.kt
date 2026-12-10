@@ -6,6 +6,8 @@ import androidx.activity.result.ActivityResult
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.BloodPressureRecord
+import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
@@ -42,7 +44,8 @@ class FitnessHealthPlugin : Plugin() {
         HealthPermission.getReadPermission(StepsRecord::class),
         HealthPermission.getReadPermission(SleepSessionRecord::class),
         HealthPermission.getReadPermission(RestingHeartRateRecord::class),
-        HealthPermission.getReadPermission(WeightRecord::class)
+        HealthPermission.getReadPermission(WeightRecord::class),
+        HealthPermission.getReadPermission(BloodPressureRecord::class)
     )
 
     override fun handleOnDestroy() {
@@ -66,6 +69,7 @@ class FitnessHealthPlugin : Plugin() {
         out.put("sleep", granted.contains(HealthPermission.getReadPermission(SleepSessionRecord::class)))
         out.put("restingHeartRate", granted.contains(HealthPermission.getReadPermission(RestingHeartRateRecord::class)))
         out.put("weight", granted.contains(HealthPermission.getReadPermission(WeightRecord::class)))
+        out.put("bloodPressure", granted.contains(HealthPermission.getReadPermission(BloodPressureRecord::class)))
         out.put("any", granted.any { permissions.contains(it) })
         return out
     }
@@ -144,54 +148,97 @@ class FitnessHealthPlugin : Plugin() {
         }
     }
 
+    private fun appLabel(pkg: String): String = try {
+        val pm = context.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+    } catch (e: Exception) { pkg }
+
+    private suspend fun <T : Record> readAll(type: kotlin.reflect.KClass<T>, range: TimeRangeFilter): List<T> {
+        val out = mutableListOf<T>()
+        var token: String? = null
+        do {
+            val res = client!!.readRecords(ReadRecordsRequest(type, range, pageSize = 1000, pageToken = token))
+            out.addAll(res.records)
+            token = res.pageToken
+        } while (token != null && out.size < 20000)
+        return out
+    }
+
+    private var client: HealthConnectClient? = null
+
+    private fun sourceRow(map: MutableMap<String, JSObject>, pkg: String): JSObject =
+        map.getOrPut(pkg) { JSObject().put("package", pkg) }
+
+    /**
+     * One row per local day. Each row has "sources": values per app that wrote them
+     * (package name and display label), so the web app can prefer Google Health.
+     * Steps are summed per source; sleep is sessions that ended that day; resting HR,
+     * weight and blood pressure are the latest of the day.
+     */
     @PluginMethod
     fun readDays(call: PluginCall) {
         val days = (call.getInt("days") ?: 14).coerceIn(1, 60)
-        val client = clientOrNull()
+        client = clientOrNull()
         if (client == null) {
             call.reject("Health Connect is not available on this phone.")
             return
         }
         scope.launch {
             try {
-                val granted = client.permissionController.getGrantedPermissions()
+                val c = client!!
+                val granted = c.permissionController.getGrantedPermissions()
+                fun has(k: kotlin.reflect.KClass<out Record>) = granted.contains(HealthPermission.getReadPermission(k))
                 val zone = ZoneId.systemDefault()
                 val today = LocalDate.now(zone)
                 val rows = JSArray()
+                val labels = JSObject()
                 for (i in (days - 1) downTo 0) {
                     val day = today.minusDays(i.toLong())
                     val start = day.atStartOfDay(zone).toInstant()
                     val end = day.plusDays(1).atStartOfDay(zone).toInstant()
                     val range = TimeRangeFilter.between(start, end)
-                    val row = JSObject()
-                    row.put("date", day.toString())
+                    val src = mutableMapOf<String, JSObject>()
+                    val row = JSObject().put("date", day.toString())
 
-                    if (granted.contains(HealthPermission.getReadPermission(StepsRecord::class))) {
-                        val agg = client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), range))
-                        agg[StepsRecord.COUNT_TOTAL]?.let { row.put("steps", it) }
+                    if (has(StepsRecord::class)) {
+                        readAll(StepsRecord::class, range).groupBy { it.metadata.dataOrigin.packageName }
+                            .forEach { (pkg, recs) -> sourceRow(src, pkg).put("steps", recs.sumOf { it.count }) }
+                        c.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), range))[StepsRecord.COUNT_TOTAL]
+                            ?.let { row.put("steps", it) }
                     }
-                    if (granted.contains(HealthPermission.getReadPermission(SleepSessionRecord::class))) {
-                        // Sleep that ended on this day (overnight sleep is credited to the wake-up date).
-                        val sessions = client.readRecords(
-                            ReadRecordsRequest(SleepSessionRecord::class,
-                                TimeRangeFilter.between(start.minus(Duration.ofHours(18)), end))
-                        ).records.filter { !it.endTime.isBefore(start) && it.endTime.isBefore(end) }
-                        val minutes = sessions.sumOf { Duration.between(it.startTime, it.endTime).toMinutes() }
-                        if (minutes > 0) row.put("sleepHours", Math.round(minutes / 60.0 * 4) / 4.0)
+                    if (has(SleepSessionRecord::class)) {
+                        readAll(SleepSessionRecord::class, TimeRangeFilter.between(start.minus(Duration.ofHours(18)), end))
+                            .filter { !it.endTime.isBefore(start) && it.endTime.isBefore(end) }
+                            .groupBy { it.metadata.dataOrigin.packageName }
+                            .forEach { (pkg, recs) ->
+                                val min = recs.sumOf { Duration.between(it.startTime, it.endTime).toMinutes() }
+                                if (min > 0) sourceRow(src, pkg).put("sleepHours", Math.round(min / 60.0 * 100) / 100.0)
+                            }
                     }
-                    if (granted.contains(HealthPermission.getReadPermission(RestingHeartRateRecord::class))) {
-                        val rhr = client.readRecords(ReadRecordsRequest(RestingHeartRateRecord::class, range)).records
-                            .maxByOrNull { it.time }
-                        rhr?.let { row.put("restingHeartRate", it.beatsPerMinute) }
+                    if (has(RestingHeartRateRecord::class)) {
+                        readAll(RestingHeartRateRecord::class, range).groupBy { it.metadata.dataOrigin.packageName }
+                            .forEach { (pkg, recs) -> recs.maxByOrNull { it.time }?.let { sourceRow(src, pkg).put("restingHeartRate", it.beatsPerMinute) } }
                     }
-                    if (granted.contains(HealthPermission.getReadPermission(WeightRecord::class))) {
-                        val w = client.readRecords(ReadRecordsRequest(WeightRecord::class, range)).records
-                            .maxByOrNull { it.time }
-                        w?.let { row.put("weightLb", Math.round(it.weight.inPounds * 10) / 10.0) }
+                    if (has(WeightRecord::class)) {
+                        readAll(WeightRecord::class, range).groupBy { it.metadata.dataOrigin.packageName }
+                            .forEach { (pkg, recs) -> recs.maxByOrNull { it.time }?.let { sourceRow(src, pkg).put("weightLb", Math.round(it.weight.inPounds * 10) / 10.0) } }
                     }
+                    if (has(BloodPressureRecord::class)) {
+                        readAll(BloodPressureRecord::class, range).groupBy { it.metadata.dataOrigin.packageName }
+                            .forEach { (pkg, recs) -> recs.maxByOrNull { it.time }?.let {
+                                sourceRow(src, pkg).put("systolic", Math.round(it.systolic.inMillimetersOfMercury))
+                                    .put("diastolic", Math.round(it.diastolic.inMillimetersOfMercury))
+                            } }
+                    }
+                    val arr = JSArray()
+                    src.forEach { (pkg, o) ->
+                        if (!labels.has(pkg)) labels.put(pkg, appLabel(pkg))
+                        arr.put(o.put("label", labels.getString(pkg)))
+                    }
+                    row.put("sources", arr)
                     rows.put(row)
                 }
-                call.resolve(JSObject().put("days", rows))
+                call.resolve(JSObject().put("days", rows).put("labels", labels))
             } catch (e: Exception) {
                 call.reject("Could not read Health Connect data: " + (e.message ?: "unknown error"), null, e)
             }

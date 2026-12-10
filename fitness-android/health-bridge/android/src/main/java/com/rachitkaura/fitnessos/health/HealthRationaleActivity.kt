@@ -12,7 +12,7 @@ class HealthRationaleActivity : Activity() {
         val text = TextView(this).apply {
             setPadding(pad, pad, pad, pad)
             textSize = 15f
-            text = "Fitness OS reads your daily steps, sleep, resting heart rate and weight from Health Connect " +
+            text = "Fitness OS reads your daily steps, sleep, resting heart rate, weight and blood pressure from Health Connect (for example, what your Google Health app shares there) " +
                 "to fill in your check-ins automatically.\n\n" +
                 "It only reads this data. It never writes to Health Connect, never sells or shares the data, " +
                 "and stores it on this device inside your Fitness OS records. If you turned on the daily Claude review, " +

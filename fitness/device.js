@@ -26,24 +26,44 @@
     Health Connect
     ------------------------------------------------------------------ */
  const HC_KEY='fos_health_connect_v1'; // device-only, never exported
- const FIELD_MAP={steps:'steps',sleepHours:'sleep',restingHeartRate:'rhr',weightLb:'weight'};
- const LIMITS={steps:[0,100000],sleep:[0,24],rhr:[25,240],weight:[80,600]};
- function hcState(){return ls.get(HC_KEY,{enabled:false,lastSync:null,lastError:'',imported:0})}
- function mergeHealthDays(days){
+ const FIELD_MAP={steps:'steps',sleepHours:'sleep',restingHeartRate:'rhr',weightLb:'weight',systolic:'sys',diastolic:'dia'};
+ const LIMITS={steps:[0,100000],sleep:[0,24],rhr:[25,240],weight:[80,600],sys:[60,280],dia:[30,180]};
+ // Google Health is the renamed Fitbit app; Google Fit is listed in case older data exists.
+ const GOOGLE_HEALTH=['com.fitbit.FitbitMobile','com.google.android.apps.fitness'];
+ const isGoogle=pkg=>GOOGLE_HEALTH.includes(pkg);
+ function hcState(){return {enabled:false,lastSync:null,lastError:'',imported:0,source:'google-first',seen:{},...ls.get(HC_KEY,{})}}
+ function pickValues(row,mode){
+  // mode: 'google-only' | 'google-first' | 'any'
+  const srcs=Array.isArray(row.sources)?row.sources:[],g=srcs.filter(x=>isGoogle(x.package)),others=srcs.filter(x=>!isGoogle(x.package));
+  const out={};
+  Object.keys(FIELD_MAP).forEach(f=>{
+   const from=list=>{for(const s of list){const v=N(s[f]);if(v!==null)return v}return null};
+   let v=from(g);
+   if(v===null&&mode!=='google-only'){v=f==='steps'&&N(row.steps)!==null?N(row.steps):from(others)}
+   if(v!==null&&mode==='any'&&f==='steps'&&N(row.steps)!==null)v=N(row.steps); // Health Connect's de-duplicated total
+   if(v!==null)out[f]=v;
+  });
+  if(!srcs.length&&mode!=='google-only')Object.keys(FIELD_MAP).forEach(f=>{const v=N(row[f]);if(v!==null&&out[f]===undefined)out[f]=v});
+  return out;
+ }
+ function mergeHealthDays(days,mode){
   // Returns number of fields changed. Pure data merge, testable without a phone.
+  mode=mode||hcState().source||'google-first';
   let changed=0;const t=today();
   (Array.isArray(days)?days:[]).forEach(row=>{
    if(!row||!validISODate(row.date)||row.date>t)return;
+   const vals=pickValues(row,mode);
+   if(N(vals.systolic)===null||N(vals.diastolic)===null){delete vals.systolic;delete vals.diastolic}
    let ix=db.daily.findIndex(x=>x.date===row.date);
    const rec=ix>=0?{...db.daily[ix]}:{date:row.date};
    const src={...(rec.hcSync||{})};let touched=false;
    Object.entries(FIELD_MAP).forEach(([from,to])=>{
-    const v=N(row[from]);if(v===null)return;
+    const v=N(vals[from]);if(v===null)return;
     const [lo,hi]=LIMITS[to];if(v<lo||v>hi)return;
     if(to==='steps'&&v===0)return;
     const cur=N(rec[to]),manual=cur!==null&&!src[to];
     if(manual)return; // never overwrite something you typed
-    const val=to==='steps'||to==='rhr'?Math.round(v):to==='sleep'?Math.round(v*100)/100:Math.round(v*10)/10;
+    const val=to==='sleep'?Math.round(v*100)/100:to==='weight'?Math.round(v*10)/10:Math.round(v);
     if(cur!==val){rec[to]=val;src[to]=1;touched=true;changed++}
    });
    if(touched){rec.hcSync=src;if(ix>=0)db.daily[ix]=rec;else db.daily.push(rec)}
@@ -69,9 +89,10 @@
   syncing=true;
   try{
    const res=await H.readDays({days:manual?30:7});
-   const changed=mergeHealthDays(res&&res.days);
-   ls.set(HC_KEY,{...st,lastSync:new Date().toISOString(),lastError:'',imported:(st.imported||0)+changed});
-   if(manual)toastSafe(changed?'Health Connect: '+changed+' values updated.':'Health Connect: already up to date.');
+   const seen={...(st.seen||{})};(res&&res.days||[]).forEach(d=>(d.sources||[]).forEach(x=>{seen[x.package]=x.label||x.package}));
+   const changed=mergeHealthDays(res&&res.days,st.source);
+   ls.set(HC_KEY,{...st,seen,lastSync:new Date().toISOString(),lastError:'',imported:(st.imported||0)+changed});
+   if(manual)toastSafe(changed?'Google Health: '+changed+' values updated.':'Google Health: already up to date.');
    if(changed&&App().refresh)App().refresh();
    return {changed};
   }catch(e){ls.set(HC_KEY,{...st,lastError:String(e.message||e)});if(manual)toastSafe('Health Connect sync failed: '+(e.message||e));return {error:e}}
@@ -249,9 +270,11 @@
   const A=App(),hc=hcState(),rp=remPrefs(),bp=bpState();
   const when=hc.lastSync?'Last synced '+new Date(hc.lastSync).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'Not synced yet';
   let html='<div class="form-stack">';
-  html+='<span class="kicker">Health Connect</span>';
+  html+='<span class="kicker">Google Health</span>';
   if(native){
-   html+=toggleRow('hcOn','Auto-fill from Health Connect','Steps, sleep, resting heart rate and weight from your watch, scale or phone. Your own entries are never overwritten.',hc.enabled,'<small>'+esc(when)+(hc.lastError?' · '+esc(hc.lastError):'')+'</small>');
+   html+=toggleRow('hcOn','Auto-fill from Google Health','Steps, sleep, resting heart rate, weight and blood pressure, read through Health Connect. Your own entries are never overwritten.',hc.enabled,'<small>'+esc(when)+(hc.lastError?' · '+esc(hc.lastError):'')+'</small>');
+   const seenNames=Object.entries(hc.seen||{}).map(([p,l])=>(isGoogle(p)?'✓ ':'')+(isGoogle(p)&&p==='com.fitbit.FitbitMobile'?'Google Health':l)).join(', ');
+   html+='<div class="field"><label for="hcSource">Data source</label><select id="hcSource"><option value="google-first"'+(hc.source==='google-first'?' selected':'')+'>Google Health first, other apps if missing</option><option value="google-only"'+(hc.source==='google-only'?' selected':'')+'>Google Health only</option><option value="any"'+(hc.source==='any'?' selected':'')+'>Any app (Health Connect totals)</option></select><small>'+(seenNames?'Apps found: '+esc(seenNames):'In Google Health, open Connections → Partner apps → Health Connect and allow it to share.')+'</small></div>';
    html+='<div class="actions" style="margin-top:0"><button type="button" class="btn secondary" id="hcSync">Sync now (30 days)</button><button type="button" class="btn secondary" id="hcSettings">Health Connect settings</button></div>';
   }else html+='<p class="note">Available in the Fitness OS Android app: it reads steps, sleep, resting heart rate and weight automatically.</p>';
   html+='<span class="kicker" style="margin-top:8px">Reminders</span>';
@@ -267,6 +290,7 @@
   A.openSheet('Phone & reminders',html);
   if($('#hcOn'))$('#hcOn').onchange=async e=>{if(e.target.checked){e.target.checked=false;await healthConnect();A.closeSheet(true);openDeviceSheet()}else{ls.set(HC_KEY,{...hcState(),enabled:false});toastSafe('Health Connect auto-fill off. Already-imported values stay.')}};
   if($('#hcSync'))$('#hcSync').onclick=async()=>{if(!hcState().enabled){await healthConnect()}else await healthSync(true);A.closeSheet(true);openDeviceSheet()};
+  if($('#hcSource'))$('#hcSource').onchange=async e=>{ls.set(HC_KEY,{...hcState(),source:e.target.value});if(hcState().enabled)await healthSync(true)};
   if($('#hcSettings'))$('#hcSettings').onclick=()=>{const H=plugin('FitnessHealth');if(H)H.openSettings()};
   if($('#remOn'))$('#remOn').onchange=async e=>{const ok=await enableReminders(e.target.checked);if(!ok)e.target.checked=false;else toastSafe(e.target.checked?'Reminders on.':'Reminders off.')};
   const savePrefs=()=>{const cur=ls.get(REM_KEY,{});ls.set(REM_KEY,{...cur,checkin:{on:$('#r_checkin').checked,time:$('#t_checkin').value||'09:00'},workout:{on:$('#r_workout').checked,time:$('#t_workout').value||'19:00'},food:{on:$('#r_food').checked,time:$('#t_food').value||'20:30'},bp:{on:$('#r_bp').checked,am:$('#t_bpam').value||'07:30',pm:$('#t_bppm').value||'21:00'}});scheduleReminders()};
@@ -294,7 +318,7 @@
   const sub=$('#deviceSub'),dot=$('#deviceDot');if(!sub)return;
   const hc=hcState(),rp=remPrefs(),bp=bpState();const parts=[];
   if(bp&&!bp.done){const st=bpStats(bp);parts.push('BP week: '+st.all.length+'/28 readings')}
-  if(native){parts.push(hc.enabled?'Health Connect on':'Health Connect off');parts.push(rp.enabled?'reminders on':'reminders off')}else parts.push('Install, Health Connect and reminders');
+  if(native){parts.push(hc.enabled?'Google Health sync on':'Google Health sync off');parts.push(rp.enabled?'reminders on':'reminders off')}else parts.push('Install, Google Health sync and reminders');
   sub.textContent=parts.join(' · ');dot.className='sync-dot '+((native&&hc.enabled)||(bp&&!bp.done)?'ok':'');
  }
  // Quick check-in sheet gets a BP week shortcut.
@@ -312,6 +336,6 @@
  // Offline web app
  if(!native&&'serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(e=>console.warn('Service worker registration failed',e))});
  function init(){addEntryPoints();healthSync(false);scheduleReminders()}
- window.FitnessOSDevice={mergeHealthDays,reminderPlan,bpStats,bpReportText,pdfFromLines,openBpWeek,openDeviceSheet,healthSync};
+ window.FitnessOSDevice={mergeHealthDays,pickValues,reminderPlan,bpStats,bpReportText,pdfFromLines,openBpWeek,openDeviceSheet,healthSync};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,50),{once:true});else setTimeout(init,50);
 })();

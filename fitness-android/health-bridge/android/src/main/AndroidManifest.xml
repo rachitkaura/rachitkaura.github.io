@@ -4,9 +4,13 @@
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- Google Health (formerly Fitbit) and Google Fit, to show their names as data sources -->
+        <package android:name="com.fitbit.FitbitMobile" />
+        <package android:name="com.google.android.apps.fitness" />
     </queries>
 
     <application>

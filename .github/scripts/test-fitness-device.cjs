@@ -31,6 +31,20 @@ assert.equal(D.mergeHealthDays([{ date: Y, steps: 9500 }]), 0, "unchanged values
 assert.equal(D.mergeHealthDays([{ date: Y, restingHeartRate: 400 }]), 0, "out-of-range readings are dropped");
 console.log("PASS Health Connect merge never overwrites manual entries");
 
+const row = { date: Y, steps: 15000, sources: [
+  { package: "com.samsung.health", steps: 14000, sleepHours: 5, weightLb: 240 },
+  { package: "com.fitbit.FitbitMobile", steps: 9100, sleepHours: 7.5, restingHeartRate: 58 }
+] };
+let v = D.pickValues(row, "google-first");
+assert.equal(v.steps, 9100, "Google Health steps win over other apps");
+assert.equal(v.sleepHours, 7.5);
+assert.equal(v.weightLb, 240, "missing Google Health values fall back to other apps");
+v = D.pickValues(row, "google-only");
+assert.equal(v.weightLb, undefined, "Google-only ignores other apps");
+v = D.pickValues(row, "any");
+assert.equal(v.steps, 15000, "any-app mode uses Health Connect's de-duplicated total");
+console.log("PASS Google Health is preferred as the data source");
+
 store.fos_reminders_v1 = JSON.stringify({ enabled: true });
 ctx.db.daily.push({ date: T, sleep: 7 });
 const morning = new Date(T + "T06:00:00");
