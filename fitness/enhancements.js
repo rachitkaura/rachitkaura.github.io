@@ -23,16 +23,21 @@
   return s;
  }
  function saveState(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){console.warn('ARISE progression could not be saved',e)}}
+ function mealCompletionBits(nutrition,day,date){
+  let bits=0;
+  nutritionPlan[day].meals.forEach((m,i)=>{if(nutrition[nutritionMealKey(date,day,i)]===true)bits|=1<<i});
+  return bits;
+ }
  function dayFacts(){
   const date=today(),day=(new Date().getDay()+6)%7;
   const checkin=db.daily.some(x=>x.date===date&&isCheckinRecord(x));
   const workout=db.workouts.some(x=>x.date===date);
   const posture=localStorage.getItem(postureStorageKey())==='1';
-  const nutrition=getNutritionState(),mealDate=nutritionWeekDate(day);
-  const meals=nutritionPlan[day].meals.filter((m,i)=>nutrition[nutritionMealKey(mealDate,day,i)]===true).length;
+  const nutrition=getNutritionState(),mealDate=nutritionWeekDate(day),mealBits=mealCompletionBits(nutrition,day,mealDate);
+  const meals=mealBits.toString(2).replace(/0/g,'').length;
   const daily=db.daily.find(x=>x.date===date)||{};
   const movement=Number(daily.steps)>=8000;
-  return {date,day,checkin,workout,posture,meals,movement};
+  return {date,day,checkin,workout,posture,meals,mealBits,movement};
  }
  function questDefs(f){
   return [
@@ -47,8 +52,8 @@
   let changed=false,earned=0;
   defs.forEach(q=>{
    if(q.id==='food'){
-    day.food=day.food||0;
-    for(let i=1;i<=f.meals;i++)if(!(day.food&(1<<(i-1)))){day.food|=1<<(i-1);earned+=8;changed=true}
+    day.food=Number(day.food)||0;
+    for(let i=0;i<4;i++)if((f.mealBits&(1<<i))&&!(day.food&(1<<i))){day.food|=1<<i;earned+=8;changed=true}
    }else if(q.done&&!day[q.id]){day[q.id]=true;earned+=q.xp;changed=true}
   });
   if(changed){s.xp+=earned;saveState()}
@@ -288,5 +293,5 @@
  `;
  document.head.appendChild(style);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
- window.FitnessOSArise={rankForXP,questDefs,weekStart,streakCount,completedWeekReview,render};
+ window.FitnessOSArise={rankForXP,questDefs,weekStart,streakCount,completedWeekReview,mealCompletionBits,render};
 })();
