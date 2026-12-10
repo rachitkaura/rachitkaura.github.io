@@ -53,7 +53,7 @@
   defs.forEach(q=>{
    if(q.id==='food'){
     const previous=Number(day.food)||0;
-    const current=previous&f.mealBits&15;
+    const current=f.mealBits&15;
     const added=f.mealBits&(~previous)&15;
     const removed=previous&(~f.mealBits)&15;
     if(current!==previous){day.food=current;changed=true}
