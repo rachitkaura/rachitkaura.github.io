@@ -69,6 +69,12 @@ const quests = api.questDefs({
 assert.equal(quests.length, 4, "four daily quest tracks are generated");
 assert.equal(quests.find(q => q.id === "checkin").done, true, "check-in quest follows saved data");
 assert.equal(quests.find(q => q.id === "move").done, false, "movement quest remains pending without training or steps");
+const stepQuest = api.questDefs({
+  checkin: false, workout: false, movement: false, meals: 0,
+  mealBits: 0, posture: false, day: 1, steps: 5200
+}).find(q => q.id === "move");
+assert.match(stepQuest.detail, /5,200\/8,000 steps/, "movement quest shows progress toward the step target");
+
 assert.equal(quests.find(q => q.id === "food").xp, 16, "meal XP scales with completed meals");
 assert.equal(quests.find(q => q.id === "food").partial, true, "partial meal completion is represented");
 assert.equal(quests.find(q => q.id === "posture").done, false, "posture quest follows completion state");
