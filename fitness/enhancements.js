@@ -90,6 +90,7 @@
  }
  function streakCount(endDate,claims){
   let count=0;const d=new Date(endDate+'T12:00:00');
+  if(!claims[iso(d)]||!Object.values(claims[iso(d)]||{}).some(Boolean))d.setDate(d.getDate()-1);
   for(let i=0;i<366;i++){const key=iso(d),entry=claims[key];if(!entry||!Object.values(entry).some(Boolean))break;count++;d.setDate(d.getDate()-1)}
   return count;
  }
@@ -166,7 +167,7 @@
   const root=$('ariseQuests'),f=dayFacts(),defs=questDefs(f);
   const earned=awardCompleted(f,defs),bonus=weeklyBonus(),achievements=checkAchievements(),s=state(),rank=rankForXP(s.xp),next=nextRank(s.xp),completedWeek=completedWeekReview();
   const within=next?((s.xp-rank[1])/(next[1]-rank[1]))*100:100;
-  const claim=s.claimed[f.date]||{},foodBits=Number(claim.food)||0;let mealXp=0;for(let i=0;i<4;i++)if(foodBits&(1<<i))mealXp+=8;const dailyXp=(claim.checkin?20:0)+(claim.move?35:0)+(claim.posture?15:0)+mealXp+(s.weeklyClaims[completedWeek.from]?100:0);
+  const claim=s.claimed[f.date]||{},foodBits=Number(claim.food)||0;let mealXp=0;for(let i=0;i<4;i++)if(foodBits&(1<<i))mealXp+=8;const dailyXp=(claim.checkin?20:0)+(claim.move?35:0)+(claim.posture?15:0)+mealXp;
   const heroRank=document.querySelector('.rank-inner strong'),caption=document.querySelector('.rank-caption');
   if(heroRank)heroRank.textContent=rank[0];
   if(caption)caption.innerHTML=rank[0]==='S'?'SHADOW<br>MONARCH':rank[0]==='A'?'ELITE<br>HUNTER':rank[0]==='B'?'ADVANCED<br>HUNTER':rank[0]==='C'?'RISING<br>HUNTER':rank[0]==='D'?'AWAKENED<br>HUNTER':'FOUNDATION<br>INITIATION';
