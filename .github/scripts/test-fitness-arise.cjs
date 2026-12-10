@@ -36,6 +36,18 @@ const foodQuest = api.questDefs({
   checkin: false, workout: false, movement: false, meals: 2,
   mealBits: 9, posture: false, day: 1
 });
+// Legacy releases stored the completed food quest as boolean true, representing all four meals.
+context.db.profile.arise.xp = 32;
+context.db.profile.arise.claimed["2026-12-08"] = { food: true };
+assert.equal(api.awardCompleted({ date: "2026-12-08", mealBits: 0 }, api.questDefs({
+  checkin: false, workout: false, movement: false, meals: 0,
+  mealBits: 0, posture: false, day: 1
+})), -32, "legacy all-meals claim is reconciled as four meal blocks when unchecked");
+assert.equal(context.db.profile.arise.xp, 0, "legacy 32 XP food reward is fully reversed");
+assert.equal(context.db.profile.arise.claimed["2026-12-08"].food, 0, "legacy claim is migrated to an empty meal bitmask");
+context.db.profile.arise.xp = 0;
+delete context.db.profile.arise.claimed["2026-12-08"];
+
 assert.equal(api.awardCompleted({ date: "2026-12-09", mealBits: 9 }, foodQuest), 16,
   "two specifically completed meal blocks award 16 XP");
 assert.equal(context.db.profile.arise.claimed["2026-12-09"].food, 9,
