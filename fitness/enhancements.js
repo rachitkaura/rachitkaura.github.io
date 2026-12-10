@@ -37,12 +37,12 @@
   const meals=mealBits.toString(2).replace(/0/g,'').length;
   const daily=db.daily.find(x=>x.date===date)||{};
   const movement=Number(daily.steps)>=8000;
-  return {date,day,checkin,workout,posture,meals,mealBits,movement};
+  return {date,day,checkin,workout,posture,meals,mealBits,movement,steps:Number(daily.steps)||0};
  }
  function questDefs(f){
   return [
    {id:'checkin',title:'Hunter status report',detail:'Log today’s key check-in',xp:20,done:f.checkin,action:'daily',actionLabel:'LOG'},
-   {id:'move',title:'Train or move',detail:'Complete a session or log 8,000+ steps',xp:35,done:f.workout||f.movement,action:f.workout?'workout':(f.day===0||f.day===2||f.day===4?'workout':'daily'),actionLabel:f.workout?'VIEW':'START'},
+   {id:'move',title:'Train or move',detail:f.workout?'Strength or conditioning session logged':f.movement?f.steps.toLocaleString()+' steps logged · target reached':Math.min(f.steps,8000).toLocaleString()+'/8,000 steps · a session also counts',xp:35,done:f.workout||f.movement,action:f.workout?'workout':f.movement?'daily':(f.day===0||f.day===2||f.day===4?'workout':'daily'),actionLabel:f.workout?'VIEW':f.movement?'STEPS':'START'},
    {id:'food',title:'Fuel the hunter',detail:f.meals+'/4 planned meals completed',xp:f.meals*8,done:f.meals===4,partial:f.meals>0,action:'nutrition',actionLabel:'FOOD'},
    {id:'posture',title:'Desk-reset protocol',detail:'Complete today’s posture reset',xp:15,done:f.posture,action:'posture',actionLabel:'RESET'}
   ];
