@@ -9,7 +9,7 @@ on:
       - ".github/workflows/build-fitness-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -32,7 +32,7 @@ jobs:
       - name: Prepare bundled app
         run: |
           mkdir -p fitness-android/www
-          cp fitness/index.html fitness-android/www/index.html
+          cp fitness/index.html fitness/offline.html fitness-android/www/
           cp fitness/*.js fitness/*.css fitness/manifest.webmanifest fitness-android/www/
           cp -r fitness/icons fitness-android/www/icons
           rm -f fitness-android/www/sw.js
@@ -58,8 +58,39 @@ jobs:
           grep -q "FitnessHealthPlugin" android/app/src/main/assets/capacitor.plugins.json
           grep -q "LocalNotifications" android/app/src/main/assets/capacitor.plugins.json
 
+      - name: Version and signing
+        working-directory: fitness-android/android
+        env:
+          KEYSTORE_B64: ${{ secrets.FITNESS_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.FITNESS_KEYSTORE_PASSWORD }}
+        run: |
+          # Higher version on every build so Android installs it as an update.
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}\"/" app/build.gradle
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > app/fitness-os.jks
+            cat >> app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file('fitness-os.jks')
+                      storePassword System.getenv('KEYSTORE_PASSWORD')
+                      keyAlias 'fitnessos'
+                      keyPassword System.getenv('KEYSTORE_PASSWORD')
+                  }
+              }
+          }
+          GRADLE
+            echo "SIGNING=permanent" >> "$GITHUB_ENV"
+          else
+            echo "::warning::FITNESS_KEYSTORE_B64 is not set. This APK uses a temporary key and cannot update an installed copy."
+            echo "SIGNING=temporary" >> "$GITHUB_ENV"
+          fi
+
       - name: Build debug APK
         working-directory: fitness-android/android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.FITNESS_KEYSTORE_PASSWORD }}
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Verify and fingerprint APK
@@ -75,3 +106,12 @@ jobs:
           path: fitness-android/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish as the latest release (stable download link)
+        if: github.ref == 'refs/heads/main' && env.SIGNING == 'permanent'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp fitness-android/android/app/build/outputs/apk/debug/app-debug.apk fitness-os.apk
+          gh release delete fitness-os-latest --yes --cleanup-tag || true
+          gh release create fitness-os-latest fitness-os.apk --title "Fitness OS (Android) build ${{ github.run_number }}" --notes "Install over your existing Fitness OS app; your data stays. Most updates arrive automatically because the app loads the live site." --latest

@@ -255,7 +255,7 @@
   A.openSheet('BP report','<div class="summary-grid"><div><small>Overall (days 2–7)</small>'+big(st.overall)+'</div><div><small>Morning</small>'+big(st.am)+'</div><div><small>Evening</small>'+big(st.pm)+'</div></div><p class="note">'+st.all.length+' of 28 readings'+(st.pulse?' · average pulse '+st.pulse:'')+'. Hypertension Canada treats a home average of 135/85 or higher as elevated. Bring this to your prescriber; don\'t change medication on your own.</p>'+(st.high.length?'<p class="note" style="color:var(--amber)">'+st.high.length+' reading(s) were 180/120 or higher. Make sure your clinician sees these.</p>':'')+
    '<div class="actions"><button type="button" class="btn primary" id="bpPdf">Download PDF</button><button type="button" class="btn secondary" id="bpCopy">Copy as text</button></div><pre style="white-space:pre-wrap;font-size:11.5px;max-height:260px;overflow:auto;background:var(--inset);padding:12px;border-radius:12px;margin-top:12px">'+esc(text)+'</pre>');
   $('#bpPdf').onclick=()=>{
-   if(native){navigator.clipboard&&navigator.clipboard.writeText(text).catch(()=>{});toastSafe('PDF download works in the browser version. The report text was copied instead.');return}
+   if(native){navigator.clipboard&&navigator.clipboard.writeText(text).catch(()=>{});toastSafe('The report text was copied. Open the website version to download the PDF.');return}
    const a=document.createElement('a');a.href=URL.createObjectURL(pdfFromLines(text.split('\n')));a.download='blood-pressure-week-'+s.start+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
   $('#bpCopy').onclick=async()=>{try{await navigator.clipboard.writeText(text);toastSafe('Report copied.')}catch(e){toastSafe('Select the text below and copy it.')}};
  }
@@ -334,7 +334,7 @@
  if(L&&L.addListener)L.addListener('localNotificationActionPerformed',ev=>{const k=ev&&ev.notification&&ev.notification.extra&&ev.notification.extra.k,A=App();
   if(k==='workout'&&A.show)A.show('train');else if(k==='food'&&A.show)A.show('food');else if((k==='bpam'||k==='bppm'))openBpWeek();else if(k==='checkin'){const q=$('#quickAdd');if(q)q.click()}});
  // Offline web app
- if(!native&&'serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(e=>console.warn('Service worker registration failed',e))});
+ if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname!=='localhost')window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(e=>console.warn('Service worker registration failed',e))});
  function init(){addEntryPoints();healthSync(false);scheduleReminders()}
  window.FitnessOSDevice={mergeHealthDays,pickValues,reminderPlan,bpStats,bpReportText,pdfFromLines,openBpWeek,openDeviceSheet,healthSync};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,50),{once:true});else setTimeout(init,50);

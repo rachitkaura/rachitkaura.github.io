@@ -358,8 +358,53 @@
   $('#sheetBody').appendChild(more);
   setTimeout(()=>{const w=$('#quickWeight');if(w&&!w.value)w.focus()},120);
  }
- function openPosture(){
-  openLegacy('daily','Posture reset',sec=>{const p=$('#posturePlan',sec);if(p){const d=$('details',p);if(d)d.open=true;setTimeout(()=>p.scrollIntoView({block:'start'}),60)}});
+ /* Guided routines: one move per step, animated demo, optional hold timer. */
+ const ROUTINES={
+  posture:{title:'Posture reset',sub:'6–8 min · daily',moves:[
+   {name:'Chin tucks',dose:'2 × 8 reps · 3 s hold',cue:'Glide your head straight back to make a gentle double chin. Keep your eyes level, don\'t tip your head down.',reps:8,hold:3},
+   {name:'Thoracic extensions',dose:'8 slow reps',cue:'Over a firm chair back or foam roller at mid-back. Support your head and extend through the upper back, not the lower back.',reps:8},
+   {name:'Band pull-aparts',dose:'2 × 12 reps',cue:'Light band. Ribs stacked over pelvis, shoulders relaxed, controlled tempo.',reps:12},
+   {name:'Wall slides',dose:'2 × 8 reps',cue:'Ribs down. Slide your arms only through a comfortable range; don\'t force shoulders into the wall.',reps:8},
+   {name:'Doorway pec stretch',dose:'2 × 20 s per side',cue:'Gentle chest stretch only. Stop if you feel pinching or numbness.',timer:20},
+   {name:'Easy lower-back reset',dose:'5 slow breaths',cue:'Lie on your back with knees bent. Relax your belly and let your back settle naturally; don\'t force it flat.',timer:30}
+  ]},
+  core:{title:'Core stability',sub:'After Upper A, B or C · 2 rounds',moves:[
+   {name:'Bird dog',dose:'6 per side · 3 s hold',cue:'Reach long without rotating your pelvis or arching your lower back.',reps:6,hold:3},
+   {name:'Modified side plank',dose:'15–20 s per side',cue:'Start from your knees. Stop before your form breaks or symptoms appear.',timer:20},
+   {name:'Modified curl-up',dose:'5 reps · 5–8 s hold',cue:'One knee bent, hands under the natural curve of your lower back. Lift head and shoulders slightly; no crunching.',reps:5,hold:6}
+  ]}
+ };
+ let guide={key:'posture',i:0,tick:0};
+ function openPosture(key){
+  guide={key:ROUTINES[key]?key:'posture',i:0,tick:0};
+  const done=(()=>{try{return localStorage.getItem(postureStorageKey())==='1'}catch(e){return false}})();
+  const R=ROUTINES[guide.key];
+  openSheet(R.title,'<div class="guide"><div class="chips" role="group" aria-label="Routine">'+Object.entries(ROUTINES).map(([k,r])=>'<button type="button" class="chip" data-routine="'+k+'" aria-pressed="'+(k===guide.key)+'">'+esc(r.title)+'</button>').join('')+'</div><div id="guideBody"></div>'+
+   (guide.key==='posture'&&done?'<p class="note" style="margin-top:10px">✓ Today\'s reset is already logged.</p>':'')+
+   '<details class="workflow-details" style="margin-top:12px"><summary>Desk setup & safety notes</summary><div class="details-body"><ul class="notes"><li>Screen straight ahead with the top near eye level; bring it closer rather than leaning in.</li><li>Elbows close to your sides, forearms and feet supported.</li><li>Every 30–60 minutes: stand, walk 1–2 minutes, look into the distance.</li><li>Stop any move that causes pain, tingling, numbness, weakness or radiating symptoms. Get prompt medical care for new leg weakness, saddle numbness or bladder/bowel changes.</li></ul></div></details></div>',()=>clearInterval(guide.tick));
+  renderGuide();
+ }
+ function renderGuide(){
+  const R=ROUTINES[guide.key],m=R.moves[guide.i],last=guide.i===R.moves.length-1,body=$('#guideBody');if(!body)return;
+  clearInterval(guide.tick);
+  body.innerHTML='<p class="note" style="margin:8px 0">'+esc(R.sub)+'</p><div class="guide-dots">'+R.moves.map((x,i)=>'<button type="button" data-guide-go="'+i+'" class="'+(i===guide.i?'on':i<guide.i?'done':'')+'" aria-label="Step '+(i+1)+': '+esc(x.name)+'"></button>').join('')+'</div>'+
+   '<div class="guide-stage">'+DEMO.svg(m.name)+'<span class="ex-index">'+(guide.i+1)+' / '+R.moves.length+'</span></div>'+
+   '<h3 class="guide-title">'+esc(m.name)+'</h3><div class="ex-target"><span class="hl">'+esc(m.dose)+'</span></div><p class="note" style="margin-top:8px">'+esc(m.cue)+'</p>'+
+   (m.timer?'<button type="button" class="btn secondary guide-timer" id="guideTimer" aria-live="polite">Start '+m.timer+' s timer</button>':'')+
+   '<div class="guide-nav"><button type="button" class="btn secondary" id="guidePrev"'+(guide.i===0?' disabled':'')+'>Back</button><button type="button" class="btn primary" id="guideNext">'+(last?(guide.key==='posture'?'Finish & log reset':'Finish'):'Next move')+'</button></div>';
+  if(DEMO.resumeAll)DEMO.resumeAll(body);
+ }
+ function guideTimer(){
+  const R=ROUTINES[guide.key],m=R.moves[guide.i],btn=$('#guideTimer');if(!btn||!m.timer)return;
+  clearInterval(guide.tick);let left=m.timer;btn.disabled=true;btn.textContent=left+' s';
+  guide.tick=setInterval(()=>{left--;if(!document.body.contains(btn)){clearInterval(guide.tick);return}btn.textContent=left>0?left+' s':'Done ✓';if(left<=0){clearInterval(guide.tick);buzz([80,40,80]);btn.disabled=false;btn.textContent='Repeat '+m.timer+' s timer'}},1000);
+ }
+ function guideNext(){
+  const R=ROUTINES[guide.key];
+  if(guide.i<R.moves.length-1){guide.i++;return renderGuide()}
+  if(guide.key==='posture'){let done=false;try{done=localStorage.getItem(postureStorageKey())==='1'}catch(e){}if(!done&&typeof togglePostureDone==='function')togglePostureDone();try{if(window.FitnessOSArise)window.FitnessOSArise.render()}catch(e){}}
+  else toastSafe('Core stability done. Nice work.');
+  confetti();closeSheet();
  }
 
  /* ------------------------------------------------------------------
@@ -400,7 +445,7 @@
    return '<article class="panel ex-card" data-ex="'+i+'" aria-label="Exercise '+(i+1)+' of '+ex.length+': '+esc(e.name)+'"><div class="ex-stage"><span class="ex-index">'+(i+1)+' / '+ex.length+'</span>'+(rec.source==='claude'?'<span class="ex-src badge claude">Claude plan</span>':'')+DEMO.svg(e.name)+'</div>'+
     '<div class="ex-head"><h3>'+esc(e.name)+'</h3><div class="ex-target"><span class="hl">'+(rec.load!=null?fmt(rec.load,1)+' lb':'Choose load')+'</span><span>'+sets.length+' × '+rec.repsLow+(rec.repsHigh!==rec.repsLow?'–'+rec.repsHigh:'')+' reps</span><span>RIR '+(rec.rir??3)+'</span></div><p class="ex-note">'+esc(rec.note)+'</p></div>'+
     '<div class="set-list">'+sets.map((s,j)=>'<div><div class="set-line'+(s.done?' done':'')+'" data-set="'+j+'"><span class="set-no">'+(j+1)+'</span>'+stepper('w',s.weight,2.5,'Set '+(j+1)+' weight in pounds','lb')+stepper('r',s.reps,1,'Set '+(j+1)+' reps')+'<button type="button" class="set-done" aria-pressed="'+s.done+'" aria-label="Mark set '+(j+1)+' done">'+icon('check')+'</button></div><div class="rir" role="group" aria-label="Set '+(j+1)+' reps in reserve"><em>RIR</em>'+[0,1,2,3,4,5].map(r=>'<button type="button" data-rir="'+r+'" aria-pressed="'+(s.rir===r)+'">'+r+(r===5?'+':'')+'</button>').join('')+'</div></div>').join('')+'</div></article>';
-  }).join('')+'<article class="panel ex-card" data-ex="notes"><div class="ex-stage" style="font-size:64px">📝</div><div class="ex-head"><h3>Wrap up</h3><p class="ex-note">How did it feel? Any hip, back or BP symptoms? This goes to your coach.</p></div><div class="field"><label for="trainNotes">Session notes</label><textarea id="trainNotes" rows="3" placeholder="Felt strong, shoulder fine…">'+esc(train.draft.notes)+'</textarea></div></article>';
+  }).join('')+'<article class="panel ex-card" data-ex="notes"><div class="ex-stage" style="font-size:64px">📝</div><div class="ex-head"><h3>Wrap up</h3><p class="ex-note">How did it feel? Any hip, back or BP symptoms? This goes to your coach.</p></div><div class="field"><label for="trainNotes">Session notes</label><textarea id="trainNotes" rows="3" placeholder="Felt strong, shoulder fine…">'+esc(train.draft.notes)+'</textarea></div><button type="button" class="btn secondary" data-routine="core">Core stability finisher (guided)</button></article>';
   $('#trainDots').innerHTML=ex.map((e,i)=>'<button type="button" aria-label="Go to '+esc(e.name)+'" data-go="'+i+'"></button>').join('')+'<button type="button" aria-label="Go to wrap up" data-go="'+ex.length+'"></button>';
   updateDots();
   requestAnimationFrame(()=>{pager.scrollLeft=train.page*pager.clientWidth});
@@ -681,6 +726,11 @@
    if(t.dataset.rir!=null){const card=t.closest('.ex-card'),wrap=t.closest('.rir'),line=wrap.previousElementSibling,i=Number(card.dataset.ex),j=Number(line.dataset.set),r=Number(t.dataset.rir);const s=train.draft.ex[i][j];s.rir=s.rir===r?null:r;saveDraft();$$('button',wrap).forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.rir)===s.rir)));return}
    if(t.dataset.rest){if(t.dataset.rest==='stop')return stopRestPill();rest.end+=30000;rest.total+=30;return}
    if(t.id==='finishBtn')return finishSession();
+   if(t.dataset.routine){openPosture(t.dataset.routine);return}
+   if(t.dataset.guideGo!=null){guide.i=Number(t.dataset.guideGo);return renderGuide()}
+   if(t.id==='guideNext')return guideNext();
+   if(t.id==='guidePrev'){if(guide.i>0){guide.i--;renderGuide()}return}
+   if(t.id==='guideTimer')return guideTimer();
    if(t.id==='classicLogger')return openLegacy('workout','Classic logger & rest timer');
    if(t.dataset.day!=null){foodDay=Number(t.dataset.day);return renderers.food()}
    if(t.dataset.eat!=null)return toggleEat(Number(t.dataset.eat));
@@ -725,12 +775,13 @@
   if(!$('#app'))return;
   document.body.classList.add('shell');
   wire();
+  $$('.posture-item').forEach(it=>{if(it.dataset.demo)return;const b=$('b',it);if(!b)return;const name=b.textContent.replace(/^\d+\.\s*/,'');if(/progression/i.test(name))return;const box=document.createElement('div');box.className='posture-demo';box.setAttribute('aria-hidden','true');box.innerHTML=DEMO.svg(name,{size:58});const txt=document.createElement('div');[...it.childNodes].forEach(n=>txt.appendChild(n));it.append(box,txt);it.dataset.demo='1'});
   let start='home';try{const s=sessionStorage.getItem('fos_screen');if(SCREENS[s])start=s}catch(e){}
   try{const go=new URLSearchParams(location.search).get('go');if(go==='train')start='train';if(go==='checkin')setTimeout(openQuickLog,400)}catch(e){}
   show(start);
   coachCycle();
   setInterval(()=>{if(!document.hidden&&current==='home')renderers.home()},60000);
  }
- window.FitnessOSApp={show,refresh,buildSummary,validatePlan,recommend,sufficiency,targets,activePlan,openSheet,closeSheet};
+ window.FitnessOSApp={openPosture,show,refresh,buildSummary,validatePlan,recommend,sufficiency,targets,activePlan,openSheet,closeSheet};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

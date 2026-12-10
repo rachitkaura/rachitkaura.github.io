@@ -2,17 +2,15 @@
 
 This folder packages the existing Fitness OS web app as a native Android application using Capacitor. The Android build generates a custom Fitness OS launcher icon and branded splash screen from the SVG assets in `fitness-android/assets/`.
 
-## Build an APK
+## Install and update
 
-The repository workflow `.github/workflows/build-fitness-apk.yml` builds a debug APK automatically when Fitness OS files change, and can also be started manually:
+The app loads the live site (`https://rachitkaura.github.io/fitness/`), so most changes reach your phone the next time you open it, with no reinstall. It keeps working offline after the first launch.
 
-1. Open the repository on GitHub.
-2. Select **Actions** → **Build Fitness OS APK**.
-3. Select **Run workflow** and wait for the job to finish.
-4. Open the completed run and download the `fitness-os-android-debug-apk` artifact.
-5. Extract the ZIP and install `app-debug.apk` on your Android phone. You may need to allow installation from that download source.
+When native features change, GitHub Actions builds a new APK and publishes it at a fixed link:
 
-The APK bundles a snapshot of `fitness/index.html` at build time. Rebuild after website changes to include them.
+**https://github.com/rachitkaura/rachitkaura.github.io/releases/latest/download/fitness-os.apk**
+
+Open that link on your phone and install it over the existing app; your data stays. Every build is signed with the same permanent key (stored as the `FITNESS_KEYSTORE_B64` and `FITNESS_KEYSTORE_PASSWORD` repository secrets) and gets a higher version number, which is what lets Android update in place. For one-tap updates, add the repository to the free Obtainium app.
 
 ## Data and privacy
 

@@ -94,6 +94,8 @@
    pivot(118,132,-5,4,L(118,132,86,118,WORK)+L(86,118,54,102,WORK)+C(42,94,9)+L(54,102,52,132)),
   'curl-up':()=>L(16,138,150,138,GEAR)+L(100,128,146,128)+L(100,128,120,104)+L(120,104,134,128)+L(72,128,100,128)+
    L(52,131,86,133)+pivot(72,128,0,12,L(72,128,46,128,WORK)+C(34,124,9,WORK)),
+  'back-reset':()=>L(16,138,150,138,GEAR)+C(30,124,9)+L(42,128,96,128)+L(96,128,116,100)+L(116,100,132,134)+L(132,134,142,134)+L(48,128,70,120)+L(70,120,84,126)+
+   (still?P('M56 127 Q72 113 90 127',WORK):'<path d="M56 127 Q72 121 90 127" '+WORK+'><animate attributeName="d" values="M56 127 Q72 121 90 127;M56 127 Q72 109 90 127;M56 127 Q72 121 90 127" dur="4.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.45;1" keySplines=".45 0 .55 1;.45 0 .55 1"/></path>'),
   'generic':()=>front(false)+limb(66,62,22,110,215,20,-10,0,WORK)+limb(94,62,22,70,-35,20,10,0,WORK)
  };
  /* Front-view horizontal arms that swing toward/away from the viewer (scaled). */
@@ -118,7 +120,7 @@
   [/lateral raise/i,'lateral-raise'],[/triceps|pushdown/i,'triceps'],
   [/reverse pec|rear delt|reverse fly/i,'reverse-fly'],[/pull-apart/i,'pull-apart'],[/conditioning|walk|cycle|cardio/i,'walk'],
   [/chin tuck/i,'chin-tuck'],[/thoracic/i,'thoracic'],[/wall slide/i,'wall-slide'],[/pec stretch|doorway/i,'pec-stretch'],
-  [/bird dog/i,'bird-dog'],[/side plank/i,'side-plank']
+  [/bird dog/i,'bird-dog'],[/side plank/i,'side-plank'],[/back reset|lower-back|breath/i,'back-reset']
  ];
  function kindFor(name){
   const n=String(name||'');

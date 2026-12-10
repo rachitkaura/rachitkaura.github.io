@@ -11,5 +11,9 @@
       "smallIcon": "ic_stat_fitness",
       "iconColor": "#B9F26E"
     }
+  },
+  "server": {
+    "url": "https://rachitkaura.github.io/fitness/",
+    "errorPath": "offline.html"
   }
 }

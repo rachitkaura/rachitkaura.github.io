@@ -245,6 +245,19 @@ body.shell{height:100vh;height:100dvh;overflow:hidden}
 .sync-row b{display:block;font-size:13px}
 .sync-row small{display:block;font-size:11.5px;color:var(--muted);line-height:1.35}
 
+/* ---------- Guided routines ---------- */
+.guide-dots{display:flex;gap:6px;margin:4px 0 12px}
+.guide-dots button{flex:1;height:6px;padding:0;border:0;border-radius:99px;background:var(--surface-3);cursor:pointer;min-height:0}
+.guide-dots button.done{background:var(--accent-2)}.guide-dots button.on{background:var(--accent)}
+.guide-stage{position:relative;display:grid;place-items:center;height:min(34vh,260px);border-radius:20px;background:radial-gradient(circle at 50% 60%,rgba(185,242,110,.12),transparent 65%),var(--inset);border:1px solid var(--line);color:var(--text)}
+.guide-stage svg{height:100%;width:auto;aspect-ratio:1}
+.guide-stage .ex-index{position:absolute;top:10px;left:12px;font-size:11px;font-weight:750;letter-spacing:.08em;color:var(--muted)}
+.guide-title{margin:14px 0 6px;font-size:20px;font-weight:780}
+.guide-timer{width:100%;margin-top:12px;font-variant-numeric:tabular-nums}
+.guide-nav{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:14px}
+.posture-item{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:start}
+.posture-demo{width:64px;height:64px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--text);display:grid;place-items:center}
+.posture-demo svg{width:58px;height:58px}
 /* ---------- Sheet ---------- */
 .sheet{position:fixed;inset:0;z-index:90;display:grid;align-items:end}
 .sheet[hidden]{display:none}
