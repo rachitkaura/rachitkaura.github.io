@@ -1205,11 +1205,11 @@ paintRest();
  const originalOverview=window.renderTodayOverview;
  function syncQuickFields(){
   const x=db.daily.find(v=>v.date===today())||{};
-  const map={quickWeight:'weight',quickSleep:'sleep',quickRhr:'rhr',quickSys:'sys',quickDia:'dia',quickEnergy:'energy'};
+  const map={quickWeight:'weight',quickSleep:'sleep',quickRhr:'rhr',quickSys:'sys',quickDia:'dia',quickEnergy:'energy',quickSteps:'steps'};
   Object.entries(map).forEach(([id,key])=>{const el=$(id);if(el&&document.activeElement!==el)el.value=x[key]??''});
  }
  window.saveTodayQuick=function(){
-  const pairs={quickWeight:'dWeight',quickSleep:'dSleep',quickRhr:'dRhr',quickSys:'dSys',quickDia:'dDia',quickEnergy:'dEnergy'};
+  const pairs={quickWeight:'dWeight',quickSleep:'dSleep',quickRhr:'dRhr',quickSys:'dSys',quickDia:'dDia',quickEnergy:'dEnergy',quickSteps:'dSteps'};
   loadDailyForDate(today());
   $('dDate').value=today();
   Object.entries(pairs).forEach(([from,to])=>{$(to).value=$(from).value});
