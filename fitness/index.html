@@ -128,26 +128,6 @@ details[open]>summary:after{transform:rotate(-135deg) translateY(-2px)}
 .quick-extra>.formgrid{padding:2px 14px 14px}
 .dashboard-more{margin-top:16px}
 
-/* ---------- Today · hero ---------- */
-.hunter-hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;margin:0 0 22px;padding:32px 32px 0;border:1px solid var(--line-strong);border-radius:24px;background:radial-gradient(520px 300px at 88% 20%,rgba(185,242,110,.16),transparent 65%),radial-gradient(520px 320px at 0% 110%,rgba(95,225,193,.12),transparent 65%),linear-gradient(135deg,#142029,#0f1822);box-shadow:var(--shadow)}
-.hunter-hero:before{content:"";position:absolute;z-index:-1;right:-90px;top:-120px;width:420px;height:420px;border-radius:50%;border:1px solid rgba(185,242,110,.14);box-shadow:0 0 0 46px rgba(185,242,110,.035),0 0 0 100px rgba(185,242,110,.02)}
-.hero-grid-glow{display:none}
-.hero-copy{min-width:0;max-width:600px}
-.hunter-hero h2{font-size:clamp(30px,5vw,48px);font-weight:820;letter-spacing:-.035em;line-height:1.04;margin:16px 0 12px}
-.hunter-hero h2 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hunter-hero p{font-size:15px;color:var(--text-2);max-width:46ch}
-.hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:24px}
-.hero-note{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted)}
-.hunter-rank{display:grid;justify-items:center;gap:12px;padding-bottom:18px}
-.rank-orbit{position:relative;width:148px;height:148px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(185,242,110,.28);background:radial-gradient(circle,rgba(185,242,110,.08),transparent 70%)}
-.rank-orbit:before{content:"";position:absolute;inset:8px;border-radius:50%;border:1px dashed rgba(185,242,110,.3)}
-.rank-inner{position:relative;width:104px;height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 25%,#2d4a3c,#101c19 72%);border:1px solid rgba(185,242,110,.45);box-shadow:0 0 36px rgba(185,242,110,.16)}
-.rank-inner span,.rank-inner small{font-size:10px;font-weight:750;letter-spacing:.2em;color:var(--text-2)}
-.rank-inner strong{font-size:44px;line-height:1;font-weight:850;color:var(--accent);margin:2px 0}
-.rank-caption{text-align:center;font-size:11px;font-weight:700;letter-spacing:.16em;line-height:1.5;color:var(--muted)}
-.hero-bottom{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;margin:8px -32px 0;padding:14px 32px;border-top:1px solid var(--line);background:rgba(7,12,18,.45);font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted)}
-.hero-bottom b{color:var(--text-2)}
-
 /* ---------- Today · command centre ---------- */
 .today-command{margin:0 0 20px}
 .today-command>.row{align-items:flex-end;margin-bottom:14px}
@@ -388,16 +368,6 @@ details[open]>summary:after{transform:rotate(-135deg) translateY(-2px)}
  .grid{gap:12px}
  .span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}
  .card{padding:16px;border-radius:16px}
- .hunter-hero{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:22px 18px 0;border-radius:20px}
- .hunter-hero h2{font-size:30px}
- .hunter-hero p{font-size:14px}
- .hunter-rank{align-self:start;padding-bottom:0}
- .rank-orbit{width:92px;height:92px}.rank-orbit:before{inset:6px}
- .rank-inner{width:66px;height:66px}.rank-inner strong{font-size:30px}.rank-inner span,.rank-inner small{font-size:9px;letter-spacing:.14em}
- .rank-caption{display:none}
- .hero-actions{gap:12px;margin-top:20px}.hero-actions .btn{flex:1 1 auto}
- .hero-bottom{margin:18px -18px 0;padding:12px 18px;font-size:11px}
- .hero-bottom span:nth-child(2){display:none}
  .today-action-grid{grid-template-columns:1fr;gap:12px}
  .today-command>.row{flex-wrap:wrap}
  .formgrid{gap:12px 10px}
@@ -417,7 +387,6 @@ details[open]>summary:after{transform:rotate(-135deg) translateY(-2px)}
 }
 @media(max-width:400px){
  .wrap{padding-left:12px;padding-right:12px}
- .formgrid{grid-template-columns:1fr}
  .quick-check-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .tab{font-size:10.5px}
  .brand{font-size:15px}
@@ -441,27 +410,162 @@ details[open]>summary:after{transform:rotate(-135deg) translateY(-2px)}
 .today-meal-row>span b{font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .today-meal-row>small{font-size:12px;font-weight:700;color:var(--text-2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .today-meal-row.done>span b{color:var(--accent-2)}
+
+/* ===================== Premium flow layer ===================== */
+:root{--sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif}
+body{font-family:var(--sf)}
+[hidden]{display:none!important}
+input::placeholder,textarea::placeholder{color:#7d8e9d}
+.skip-link{position:absolute;left:12px;top:-60px;z-index:100;padding:12px 18px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:750;text-decoration:none;transition:top .15s}
+.skip-link:focus{top:12px}
+main{display:block;outline:0}
+html{scroll-padding-bottom:120px}
+
+/* Slim status header (replaces the tall hero) */
+.hunter-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 18px;margin:0 0 16px;padding:18px 20px;border:1px solid var(--line-strong);border-radius:22px;background:radial-gradient(420px 220px at 92% 0%,rgba(185,242,110,.14),transparent 65%),linear-gradient(135deg,#15222b,#0f1923);box-shadow:var(--shadow)}
+.hero-grid-glow,.hero-bottom,.hunter-hero:before,.rank-caption,.hero-note,.hunter-hero p,.eyebrow-muted{display:none}
+.hunter-rank{grid-row:1/3;padding:0}
+.rank-orbit{position:relative;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;border:1px solid rgba(185,242,110,.3)}
+.rank-orbit:before{content:"";position:absolute;inset:5px;border-radius:50%;border:1px dashed rgba(185,242,110,.32)}
+.rank-inner{width:56px;height:56px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 25%,#2d4a3c,#101c19 72%);border:1px solid rgba(185,242,110,.45)}
+.rank-inner span,.rank-inner small{display:none}
+.rank-inner strong{font-size:28px;line-height:1;font-weight:850;color:var(--accent)}
+.hero-copy{grid-column:2;min-width:0}
+.hunter-hero h2{margin:4px 0 0;font-size:clamp(20px,2.6vw,26px);font-weight:800;letter-spacing:-.025em;line-height:1.15}
+.hunter-hero h2 br{display:none}
+.hunter-hero h2 em{font-style:normal;color:var(--accent)}
+.hero-actions{display:contents}
+.hero-actions .btn{grid-column:3;grid-row:1/3;min-height:48px;padding:0 22px}
+
+/* Today layout: summary first, details on demand */
+.today-command{display:grid;gap:14px 16px;margin:0 0 16px}
+.today-command>.row{grid-column:1/-1;margin:0}
+.today-command .eyebrow{display:none}
+.today-command h2{margin:0;font-size:22px}
+.today-action-grid{display:grid;grid-template-columns:1fr;gap:10px;align-content:start}
+.today-action-card{gap:0;padding:0;overflow:hidden}
+.today-action-card>.card-head{align-items:center;min-height:68px;padding:14px 16px;cursor:pointer;gap:10px}
+.today-action-card>.card-head>div:first-child{flex:1;min-width:0}
+.today-action-card .card-head .section-title{margin:0;font-size:16px}
+.today-action-card:not(.open) .card-head .note:not([id]){display:none}
+.today-action-card .card-head .note[id]{margin-top:2px;font-size:12px}
+.today-action-card .card-head .btn{min-height:36px;padding:0 12px;font-size:12px}
+.today-action-card:not(.open) .card-head .btn{display:none}
+.card-toggle{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer}
+.card-toggle:hover{background:var(--surface-2);color:var(--text)}
+.card-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s var(--ease)}
+.today-action-card.open .card-toggle svg{transform:rotate(180deg)}
+.today-action-card.open{border-color:var(--line-strong)}
+.card-body{display:none;flex-direction:column;gap:14px;padding:0 16px 18px}
+.today-action-card.open>.card-body{display:flex;animation:viewIn .24s var(--ease)}
+.arise-panel{margin:0}
+.arise-panel .arise-nyx,.arise-panel .arise-quest-foot{display:none}
+.arise-panel-head p{display:none}
+.arise-panel h3{margin:4px 0 0;font-size:18px}
+.arise-quest{padding:10px 0}
+.arise-quest-copy small{display:none}
+.arise-quest.is-done .arise-quest-copy b{color:var(--text-2)}
+@media(min-width:1000px){
+ .today-command{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}
+ .today-command>.arise-panel{position:sticky;top:84px}
+}
+@media(min-width:761px){.today-action-card .card-toggle{margin-left:auto}}
+
+/* Apple Health–style metric tiles */
+.viz-kpi small{display:flex;align-items:center;gap:7px}
+.viz-kpi small:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tile,var(--accent))}
+.viz-kpis .viz-kpi:nth-child(1){--tile:var(--accent)}
+.viz-kpis .viz-kpi:nth-child(2){--tile:var(--accent-2)}
+.viz-kpis .viz-kpi:nth-child(3){--tile:var(--red)}
+.viz-kpis .viz-kpi:nth-child(4){--tile:var(--amber)}
+.viz-kpi small{color:var(--tile)}
+.viz-section{margin:0 0 16px}
+
+/* Collapsed secondary content */
+.collapsed-wrap{grid-column:span 12}
+.view>.collapsed-wrap{margin:0 0 14px}
+.collapsed-wrap>.workflow-details{margin:0}
+.collapsed-wrap .details-body>.row{justify-content:flex-end;margin-bottom:8px}
+
+/* Food: day picker */
+.day-strip{position:sticky;top:8px;z-index:25;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 12px;padding:5px;border:1px solid var(--line);border-radius:16px;background:rgba(17,25,34,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.day-chip{min-height:44px;padding:0;border:0;border-radius:11px;background:transparent;color:var(--text-2);font-size:13px;font-weight:650;position:relative}
+.day-chip:hover{background:var(--surface-2)}
+.day-chip[aria-pressed=true]{background:var(--surface-3);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.day-chip.today:after{content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent)}
+.nutrition-hero{padding:18px 20px}
+.nutrition-hero>.row p{display:none}
+.nutrition-hero h2{font-size:clamp(20px,3vw,26px);margin:6px 0 0}
+.nutrition-kpis{margin-top:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.nutrition-kpi{padding:10px 12px}.nutrition-kpi b{font-size:15px}.nutrition-kpi small{font-size:11px}
+.nutrition-live{margin:10px 0 0;gap:8px}.live-cell{padding:10px 12px}.live-cell b{font-size:16px}
+.nutrition-hero>.note{display:none}
+.nutrition-toolbar{margin:4px 0 10px}
+.nutrition-footnote{display:none}
+
+/* Progress: sectioned, not one long page */
+.seg{display:flex;gap:4px;margin:0 0 16px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1 0 auto;min-height:40px;padding:0 16px;border:0;border-radius:10px;background:transparent;color:var(--text-2);font-size:13px;font-weight:650;white-space:nowrap}
+.seg button:hover{background:var(--surface-2)}
+.seg button[aria-pressed=true]{background:var(--surface-3);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-strong)}
+
+/* Calmer headings on small screens */
 @media(max-width:760px){
- .hunter-hero{display:block;position:relative;padding:20px 16px 0}
- .hunter-rank{position:absolute;top:16px;right:16px;padding:0}
- .rank-orbit{width:68px;height:68px}.rank-orbit:before{inset:4px}
- .rank-inner{width:50px;height:50px}.rank-inner strong{font-size:24px}.rank-inner span,.rank-inner small{display:none}
- .hero-copy .eyebrow{padding-right:80px;white-space:nowrap}.eyebrow-muted,.hero-note{display:none}
- .hunter-hero h2{font-size:28px;margin:14px 0 8px}
- .hunter-hero p{font-size:13px}
- .hero-actions{margin-top:16px}.hero-actions .btn{width:100%}
- .hero-bottom{display:none}
- .hunter-hero{padding-bottom:20px}
+ html{scroll-padding-bottom:130px}
+ .hunter-hero{grid-template-columns:auto minmax(0,1fr);padding:16px;border-radius:20px;gap:2px 14px}
+ .hero-actions .btn{grid-column:1/-1;grid-row:auto;width:100%;margin-top:12px}
+ .hero-copy{align-self:end}
+ .rank-orbit{width:64px;height:64px}.rank-inner{width:46px;height:46px}.rank-inner strong{font-size:24px}
+ .hunter-rank{grid-row:1/2}
+ .today-command h2{font-size:20px}
+ .view>h2{font-size:26px;margin:2px 0 12px}
+ .nutrition-kpis{display:flex;gap:8px;overflow-x:auto;margin-right:-4px;padding-bottom:2px;scrollbar-width:none}
+ .nutrition-kpis::-webkit-scrollbar{display:none}
+ .nutrition-kpi{flex:0 0 auto;min-width:118px}
+ .nutrition-live{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .live-cell{padding:8px}.live-cell b{font-size:14px}.live-cell small{font-size:10.5px}
+ .viz-kpi{padding:12px}
+ .day-strip{top:6px}
+}
+
+#main:focus,#main:focus-visible{outline:none}
+.hero-copy{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px}
+.hero-copy .eyebrow{flex:0 0 100%}
+.hunter-hero h2{flex:1 1 280px}
+.hero-actions{display:flex;flex:0 0 auto}
+.hero-actions .btn{min-height:48px;padding:0 22px}
+.hunter-hero{grid-template-columns:auto minmax(0,1fr)}
+.hunter-rank{grid-column:1;grid-row:1;align-self:center}
+.hero-copy{grid-column:2;grid-row:1}
+.row:has(#currentWeight){display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:1fr;justify-items:start;gap:2px 12px}
+.row:has(#currentWeight) b{font-size:17px;font-variant-numeric:tabular-nums}
+.live-cell small{display:block;line-height:1.35}
+.viz-spark:empty{display:none}
+@media(max-width:760px){
+ .hero-actions{flex:0 0 100%}.hero-actions .btn{width:100%;margin-top:10px}
+ .hunter-hero h2{flex-basis:100%;font-size:20px}
+ .hunter-rank{align-self:start}
+}
+@media(max-width:340px){.formgrid{grid-template-columns:1fr}}
+@media(max-width:760px){#daily>.helper{display:none}#daily .card>.note{font-size:12px}}
+@media(prefers-contrast:more){
+ :root{--line:rgba(255,255,255,.28);--line-strong:rgba(255,255,255,.5);--muted:#b4c2cf}
+}
+@media(forced-colors:active){
+ .btn.primary,.tab.active{forced-color-adjust:none;background:Highlight;color:HighlightText}
 }
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}
  *,*:before,*:after{animation:none!important;transition:none!important}
 }
 </style></head><body><div class="wrap">
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="top"><div class="brand-lockup"><div class="brand-mark">A</div><div><div class="brand">ARISE<span> / FITNESS</span></div><div class="tagline">HUNTER DEVELOPMENT SYSTEM · PERSONAL PROTOCOL</div></div></div><div class="system-status"><i></i><span>SYSTEM ONLINE</span><b id="today"></b></div></header>
-<nav class="tabs" aria-label="Main sections"><button class="tab active" data-tab="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5a.5.5 0 0 0 .5.5h4v-5.5h4V20h4a.5.5 0 0 0 .5-.5V10"/></svg><span>Today</span></button><button class="tab" data-tab="workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span>Train</span></button><button class="tab" data-tab="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1ZM8 6H6.5A1.5 1.5 0 0 0 5 7.5v12A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17.5 6H16M9 14l2 2 4-4"/></svg><span>Log</span></button><button class="tab" data-tab="nutrition"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v6.5a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21V3c-2.2 1.2-3.5 3.8-3.5 7.2 0 2.1 1.2 3.3 3.5 3.3"/></svg><span>Food</span></button><button class="tab" data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V5M4 20h16M8.5 16v-4M12.5 16V8M16.5 16v-6.5"/></svg><span>Progress</span></button></nav>
+<nav class="tabs" aria-label="Main sections"><button class="tab active" data-tab="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5a.5.5 0 0 0 .5.5h4v-5.5h4V20h4a.5.5 0 0 0 .5-.5V10"/></svg><span>Today</span></button><button class="tab" data-tab="workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span>Train</span></button><button class="tab" data-tab="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1ZM8 6H6.5A1.5 1.5 0 0 0 5 7.5v12A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17.5 6H16M9 14l2 2 4-4"/></svg><span>Log</span></button><button class="tab" data-tab="nutrition"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v6.5a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21V3c-2.2 1.2-3.5 3.8-3.5 7.2 0 2.1 1.2 3.3 3.5 3.3"/></svg><span>Food</span></button><button class="tab" data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V5M4 20h16M8.5 16v-4M12.5 16V8M16.5 16v-6.5"/></svg><span>Progress</span></button></nav>
+<main id="main" tabindex="-1">
 <section id="overview" class="view">
-<div class="hunter-hero compact-hero"><div class="hero-grid-glow"></div><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> PLAYER STATUS <span class="eyebrow-muted">// FOUNDATION ARC</span></div><h2>YOUR ASCENSION<br><em>STARTS HERE.</em></h2><p>One daily command centre. Complete the essentials without jumping between screens.</p><div class="hero-actions"><button class="btn primary" onclick="startTodayWorkout()">⚔ &nbsp; START TODAY'S SESSION</button><span class="hero-note"><i></i> SYSTEM ONLINE</span></div></div><div class="hunter-rank"><div class="rank-orbit"><div class="rank-inner"><span>HUNTER</span><strong>E</strong><small>RANK</small></div></div><div class="rank-caption">FOUNDATION<br>INITIATION</div></div><div class="hero-bottom"><span>FITNESS DIRECTIVE <b>001</b></span><span>CONSISTENCY OVER INTENSITY</span><span>PERSONAL SYSTEM <b>v3.0</b></span></div></div>
+<div class="hunter-hero compact-hero"><div class="hero-grid-glow"></div><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> PLAYER STATUS <span class="eyebrow-muted">// FOUNDATION ARC</span></div><h2>YOUR ASCENSION <em>STARTS HERE.</em></h2><p>One daily command centre. Complete the essentials without jumping between screens.</p><div class="hero-actions"><button class="btn primary" onclick="startTodayWorkout()">⚔ &nbsp; START TODAY'S SESSION</button><span class="hero-note"><i></i> SYSTEM ONLINE</span></div></div><div class="hunter-rank"><div class="rank-orbit"><div class="rank-inner"><span>HUNTER</span><strong>E</strong><small>RANK</small></div></div><div class="rank-caption">FOUNDATION<br>INITIATION</div></div><div class="hero-bottom"><span>FITNESS DIRECTIVE <b>001</b></span><span>CONSISTENCY OVER INTENSITY</span><span>PERSONAL SYSTEM <b>v3.0</b></span></div></div>
 <div class="today-command">
  <div class="row"><div><div class="eyebrow"><span class="eyebrow-line"></span> DAILY COMMAND CENTRE</div><h2 style="margin:4px 0">Today's actions</h2><p class="note" id="todayCommandDate">Your daily checklist and quick logging.</p></div><span class="pill" id="todayCompletionPill">0 / 4 COMPLETE</span></div>
  <div class="today-action-grid">
@@ -565,6 +669,7 @@ details[open]>summary:after{transform:rotate(-135deg) translateY(-2px)}
 <section id="progress" class="view hidden"><h2>Progress & history</h2><div class="grid"><div class="card span8"><div class="section-title">Weight trend</div><div id="weightChart" class="bar"><div class="empty">Log weigh-ins to see your trend.</div></div><div class="muted" id="chartCaption">Daily entries shown; compare 7-day averages for decisions.</div></div><div class="card span4"><div class="section-title">Recent stats</div><div class="row"><span class="muted">Latest weight</span><b id="pWeight">—</b></div><div class="row"><span class="muted">Latest waist</span><b id="pWaist">—</b></div><div class="row"><span class="muted">Workouts logged</span><b id="pWorkouts">0</b></div><div class="row"><span class="muted">Average sleep</span><b id="pSleep">—</b></div></div>
 <div class="card span12"><div class="section-title">Blood pressure trend</div><p class="note">Recent logged readings. Use properly measured averages for clinical decisions; this chart is a tracking aid, not a diagnosis.</p><div class="bp-legend"><span><i class="sys"></i>Systolic</span><span><i class="dia"></i>Diastolic</span></div><div id="bpTrend" class="bar"><div class="empty">Log blood-pressure readings to see your trend.</div></div></div><div class="card span12"><div class="row"><div class="section-title">Recent check-ins</div><button class="btn secondary" onclick="exportData()">Export data (JSON)</button></div><div id="history"></div><div class="actions"><label class="btn secondary" for="importFile">Import backup</label><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"><button class="btn danger" onclick="clearAll()">Delete all local data</button></div></div></div></section>
 <section id="coach" class="view hidden"><h2>ChatGPT coach hand-off</h2><div class="grid"><div class="card span8"><div class="section-title">Your coaching summary</div><p class="note">Generate a concise update from your saved logs, then copy it into this ChatGPT conversation. I'll use it to review your trend and adjust the plan.</p><textarea id="coachText" rows="18" readonly></textarea><div class="actions"><button class="btn primary" onclick="generateSummary()">Generate summary</button><button class="btn secondary" onclick="copySummary()">Copy for ChatGPT</button></div><p id="copyStatus" class="note"></p></div><div class="card span4"><div class="section-title">How the hand-off works</div><ol class="note" style="padding-left:18px;line-height:1.8"><li>Log your workout and daily check-ins here.</li><li>Open Coach summary and generate an update.</li><li>Copy the text and paste it into this ChatGPT thread.</li><li>I'll review weight, waist, nutrition, recovery, BP, symptoms and performance before recommending changes.</li></ol><p class="note">This version does not connect to ChatGPT automatically. It creates a user-controlled summary. No API key or separate AI billing required.</p><p class="note">Your logs are stored in this browser on this device. They are not synced to ChatGPT or a cloud account. Export backups regularly and avoid shared/public devices.</p></div></div></section>
+</main>
 <footer class="footer">Fitness OS · Personal tracking tool · Not medical care. Records are stored locally; optional private cloud sync stores browser-encrypted snapshots. Export independent backups periodically.</footer>
 </div>
 <script>
@@ -1429,4 +1534,119 @@ paintRest();
 })();
 </script>
 
+<script>
+/* Flow layer: accordion Today, day picker, sectioned Progress, collapsed reference content */
+(function(){
+ 'use strict';
+ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+ const calm=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const scrollTo=el=>{if(el)el.scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'})};
+ let uid=0;
+
+ /* Today: one expandable action card at a time */
+ function initToday(){
+  const cards=$$('.today-action-card');
+  const setOpen=(card,on)=>{card.classList.toggle('open',on);const t=$('.card-toggle',card);if(t)t.setAttribute('aria-expanded',String(on))};
+  cards.forEach(card=>{
+   const head=$(':scope > .row',card);if(!head||card.dataset.flow)return;card.dataset.flow='1';
+   const body=document.createElement('div');body.className='card-body';body.id='cardBody'+(++uid);
+   [...card.children].filter(n=>n!==head).forEach(n=>body.appendChild(n));card.appendChild(body);
+   head.classList.add('card-head');
+   const title=(($('.section-title',head)||{}).textContent||'Section').trim();
+   const btn=document.createElement('button');btn.type='button';btn.className='card-toggle';
+   btn.setAttribute('aria-controls',body.id);btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label',title);
+   btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+   head.appendChild(btn);
+   const toggle=()=>{const on=!card.classList.contains('open');cards.forEach(c=>setOpen(c,false));setOpen(card,on);if(on)scrollTo(card)};
+   btn.addEventListener('click',e=>{e.stopPropagation();toggle()});
+   head.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,textarea,label'))return;toggle()});
+  });
+  try{
+   const logged=db.daily.some(x=>x.date===today()&&isCheckinRecord(x));
+   if(!logged&&cards[0])setOpen(cards[0],true);
+  }catch(e){}
+ }
+
+ /* Reference content: collapse long cards into disclosure rows */
+ function collapse(card,open){
+  if(!card||card.dataset.collapsed)return;
+  const titleEl=$('.section-title',card);if(!titleEl)return;
+  const row=titleEl.closest('.row');const head=row&&row.parentElement===card?row:titleEl;
+  const d=document.createElement('details');d.className='workflow-details';d.open=!!open;
+  const s=document.createElement('summary');s.textContent=titleEl.textContent.trim();
+  const body=document.createElement('div');body.className='details-body';
+  [...card.children].forEach(n=>{if(n!==head)body.appendChild(n)});
+  if(head===row){titleEl.remove();if(row.children.length)body.prepend(row)}
+  d.append(s,body);card.replaceChildren(d);
+  card.className='collapsed-wrap span12';card.removeAttribute('style');card.dataset.collapsed='1';
+ }
+ function initCollapsed(){
+  $$('#nutrition > .card, #daily .grid > .card').forEach(card=>{
+   const t=(($('.section-title',card)||{}).textContent||'').toLowerCase();
+   if(/grocery|micronutrient|blood pressure & cardiovascular/.test(t))collapse(card,false);
+  });
+ }
+
+ /* Food: day picker, one day open at a time */
+ function initDays(){
+  const root=$('#nutritionDays');if(!root||$('#dayStrip'))return;
+  const strip=document.createElement('div');strip.id='dayStrip';strip.className='day-strip';
+  strip.setAttribute('role','group');strip.setAttribute('aria-label','Choose a day');
+  const names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],ti=(new Date().getDay()+6)%7;
+  const days=()=>$$(':scope > details.nutrition-day-accordion',root);
+  const sync=()=>{const ds=days();$$('.day-chip',strip).forEach((c,i)=>c.setAttribute('aria-pressed',String(!!(ds[i]&&ds[i].open))))};
+  names.forEach((n,i)=>{
+   const b=document.createElement('button');b.type='button';b.className='day-chip'+(i===ti?' today':'');
+   b.textContent=n;b.setAttribute('aria-pressed','false');
+   b.setAttribute('aria-label',n+(i===ti?' (today)':''));
+   b.addEventListener('click',()=>{const ds=days();ds.forEach((d,j)=>{d.open=j===i});sync();scrollTo(ds[i])});
+   strip.appendChild(b);
+  });
+  root.parentNode.insertBefore(strip,root);
+  root.addEventListener('toggle',e=>{
+   const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.open)return;
+   days().forEach(o=>{if(o!==d&&o.open)o.open=false});sync();
+  },true);
+  new MutationObserver(()=>setTimeout(sync,0)).observe(root,{childList:true});
+  setTimeout(sync,0);
+ }
+
+ /* Progress: sections instead of one long page */
+ let setGroup=()=>{};
+ function initProgress(){
+  const view=$('#progress'),grid=view&&$('.grid',view);if(!grid||$('#progSeg'))return;
+  const labels={trends:'Trends',history:'History',profile:'Hunter',data:'Data'};
+  const groupOf=el=>{
+   if(el.id==='ariseProgressPanel')return 'profile';
+   const t=((el.querySelector('.section-title,summary,h3')||{}).textContent||'').toLowerCase();
+   if(/recent check|workout history/.test(t))return 'history';
+   if(/backup|restore|coach|cloud|sync/.test(t))return 'data';
+   return 'trends';
+  };
+  const seg=document.createElement('div');seg.id='progSeg';seg.className='seg';seg.setAttribute('role','group');seg.setAttribute('aria-label','Progress sections');
+  let current='trends';
+  const targets=()=>[...grid.children,...$$(':scope > details',view)];
+  const apply=()=>{targets().forEach(el=>{el.hidden=groupOf(el)!==current});$$('button',seg).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===current)))};
+  Object.entries(labels).forEach(([g,l])=>{const b=document.createElement('button');b.type='button';b.dataset.g=g;b.textContent=l;b.addEventListener('click',()=>{current=g;apply()});seg.appendChild(b)});
+  view.insertBefore(seg,grid);
+  new MutationObserver(apply).observe(grid,{childList:true});
+  setGroup=g=>{current=g;apply()};apply();
+ }
+
+ /* Navigation state for assistive tech; coach hand-off lives in Data */
+ const baseShow=window.showTab;
+ if(typeof baseShow==='function'){
+  window.showTab=function(id){
+   if(id==='coach')setGroup('data');
+   baseShow(id);
+   const real=id==='coach'?'progress':id;
+   $$('.tab').forEach(b=>{if(b.dataset.tab===real)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+   const main=$('#main');if(main)main.focus({preventScroll:true});
+  };
+ }
+
+ function init(){initToday();initCollapsed();initDays();initProgress()}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
 </body></html>
