@@ -343,7 +343,7 @@
   $('#nextThumb').innerHTML=DEMO.svg(firstName,{size:78});
   $('#nextKicker').textContent=f.workout?'Done today':'Up next';
   $('#nextTitle').textContent=f.workout?f.workout.type+' ✓':type;
-  $('#nextMeta').textContent=f.workout?'Logged '+(f.workout.exercises||[]).length+' exercises. Nice work.':isRest?'Walk 20–30 min, posture reset, early night.':isCardio?'20–30 min easy pace · talk-test effort':ex.length+' exercises · ~'+(ex.length*7)+' min · '+ex.map(e=>e.name).slice(0,2).join(', ')+'…';
+  $('#nextMeta').textContent=f.workout?(()=>{const w=f.workout,mins=(String(w.notes||'').match(/(\d+)\s*min/)||[])[1],eff=(String(w.notes||'').match(/(Easy|Moderate|Hard) effort/)||[])[1];if(!templates[w.type])return (mins?mins+' min':'Cardio')+(eff?' · '+eff.toLowerCase()+' effort':'')+' logged. Nice work.';const sets=(w.exercises||[]).reduce((n,e)=>n+(e.sets||[]).length,0);return (w.exercises||[]).filter(e=>(e.sets||[]).length).length+' exercises · '+sets+' sets logged. Nice work.'})():isRest?'Walk 20–30 min, posture reset, early night.':isCardio?'20–30 min easy pace · talk-test effort':ex.length+' exercises · ~'+(ex.length*7)+' min · '+ex.map(e=>e.name).slice(0,2).join(', ')+'…';
   $('#nextCoach').innerHTML=(head.claude?'<span class="badge claude">Claude</span> ':'')+esc(head.text);
   $('#nextBtn').textContent=f.workout?'Review session':isRest?'Open posture reset':'Start session';
   // Tiles

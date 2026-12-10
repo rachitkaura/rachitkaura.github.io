@@ -378,7 +378,9 @@
   };
  }
  function runAutoBackup(){try{if(window.FitnessOSSync)window.FitnessOSSync.autoBackup(false)}catch(e){}}
- function init(){addEntryPoints();setTimeout(runAutoBackup,4000);healthSync(false);scheduleReminders()}
+ // Android app draws under the status bar; if the WebView reports no safe-area inset, reserve room for it.
+ function fixStatusBar(){if(!native)return;const probe=document.createElement('div');probe.style.cssText='position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top,0px);visibility:hidden';document.body.appendChild(probe);const inset=parseFloat(getComputedStyle(probe).paddingTop)||0;probe.remove();if(inset<1&&window.innerHeight>=window.screen.height-60)document.documentElement.style.setProperty('--native-top','30px')}
+ function init(){fixStatusBar();addEntryPoints();setTimeout(runAutoBackup,4000);healthSync(false);scheduleReminders()}
  window.FitnessOSDevice={openHipCheck,hipDoneThisWeek,mergeHealthDays,pickValues,reminderPlan,bpStats,bpReportText,pdfFromLines,openBpWeek,openDeviceSheet,healthSync};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,50),{once:true});else setTimeout(init,50);
 })();
