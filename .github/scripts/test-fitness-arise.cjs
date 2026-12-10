@@ -97,6 +97,9 @@ assert.ok(!source.includes("s.weeklyClaims[completedWeek.from]?100:0"),
 console.log("PASS current-day streak grace and daily XP accounting");
 assert.ok(source.includes("aria-valuenow"), "rank progress exposes accessible progress values");
 assert.ok(source.includes("prefers-reduced-motion:reduce"), "ARISE animations respect reduced-motion preferences");
+assert.ok(source.includes("QUEST XP TODAY"), "the XP pill distinguishes daily quest XP from achievement and weekly bonuses");
+assert.ok(source.includes("achievements.fresh.length*50"), "achievement unlock messages disclose their XP reward");
+
 console.log("PASS ARISE accessibility and motion preferences");
 
 
