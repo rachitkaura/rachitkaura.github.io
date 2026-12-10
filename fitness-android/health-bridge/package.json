@@ -1,0 +1,11 @@
+{
+  "name": "fitness-os-health-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-only Health Connect bridge for Fitness OS: daily steps, sleep, resting heart rate and weight.",
+  "main": "index.js",
+  "license": "UNLICENSED",
+  "files": ["android/src/main/", "android/build.gradle", "index.js"],
+  "capacitor": { "android": { "src": "android" } },
+  "peerDependencies": { "@capacitor/core": "^7.0.0" }
+}

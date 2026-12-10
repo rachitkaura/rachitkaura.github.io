@@ -5,5 +5,11 @@
   "bundledWebRuntime": false,
   "android": {
     "backgroundColor": "#0b1220"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_fitness",
+      "iconColor": "#B9F26E"
+    }
   }
 }
