@@ -124,3 +124,9 @@ assert.ok(html.includes("Number(z.rir)>=2"), "progression requires at least two 
 assert.ok(html.includes("Record RIR before increasing"), "legacy sessions without RIR cannot trigger an increase recommendation");
 console.log("PASS adaptive progression requires logged RIR");
 
+assert.ok(html.includes('id="quickSteps"'), "dashboard includes a quick steps field");
+assert.ok(html.includes("quickSteps:'steps'"), "dashboard reloads saved steps");
+assert.ok(html.includes("quickSteps:'dSteps'"), "dashboard saves steps into the existing daily record");
+console.log("PASS dashboard movement logging preserves daily steps");
+
+
