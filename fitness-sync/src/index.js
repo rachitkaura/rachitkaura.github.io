@@ -125,9 +125,10 @@ async function rateLimited(request, env) {
 
 
 // ---- Coach channel -------------------------------------------------------
-// Two small records only (latest daily summary + next-session plan), each
-// overwritten in place, so storage stays at a few kilobytes.
-// The app and the Claude scheduled task use separate, scoped bearer tokens.
+// Three small rows only: the latest daily summary, the latest next-session plan
+// and the hashed coach keys. Each is overwritten in place (a few KB in total).
+// Keys are created by the Worker itself when the signed-in app pairs, so no
+// extra Cloudflare secrets are needed. Only SHA-256 hashes are stored.
 const COACH_SUMMARY_MAX_BYTES = 48_000;
 const COACH_PLAN_MAX_BYTES = 24_000;
 const SUMMARY_SCHEMA = "fitness-os-coach-summary/1";
@@ -145,10 +146,15 @@ function bearer(request) {
   return header.startsWith("Bearer ") ? header.slice(7) : "";
 }
 
-function scopedTokenOk(request, secret) {
-  if (typeof secret !== "string" || secret.length < 32) return false;
-  const supplied = bearer(request);
-  return supplied.length > 0 && supplied.length <= 512 && equalSecret(supplied, secret);
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function randomToken() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return b64url(bytes);
 }
 
 function isoDate(value) {
@@ -170,6 +176,16 @@ async function writeCoach(env, kind, data) {
   return now;
 }
 
+// role is "app" or "agent"; each key can only use its own routes.
+async function coachKeyOk(request, env, role) {
+  const supplied = bearer(request);
+  if (!supplied || supplied.length > 512) return false;
+  const keys = await readCoach(env, "keys");
+  const expected = keys?.data?.[role];
+  if (typeof expected !== "string" || expected.length !== 64) return false;
+  return equalSecret(await sha256Hex(supplied), expected);
+}
+
 async function recordFailedAgentAuth(request, env) {
   const ip = await clientRateLimitKey(request, env);
   await env.DB.prepare("INSERT INTO auth_attempts (ip, attempted_at) VALUES (?, ?)").bind(ip, Date.now()).run();
@@ -177,12 +193,11 @@ async function recordFailedAgentAuth(request, env) {
 
 // Server-to-server routes for the Claude scheduled task (no browser Origin).
 async function handleCoachAgent(request, env, url) {
-  if (!env.DB || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32 ||
-      typeof env.COACH_AGENT_TOKEN !== "string" || env.COACH_AGENT_TOKEN.length < 32) {
-    return plainJson({ error: "Coach channel is not configured." }, 503);
+  if (!env.DB || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
+    return plainJson({ error: "Server configuration incomplete." }, 503);
   }
   if (await rateLimited(request, env)) return plainJson({ error: "Too many attempts. Try again in 15 minutes." }, 429);
-  if (!scopedTokenOk(request, env.COACH_AGENT_TOKEN)) {
+  if (!(await coachKeyOk(request, env, "agent"))) {
     await recordFailedAgentAuth(request, env);
     return plainJson({ error: "Authentication required." }, 401);
   }
@@ -229,12 +244,23 @@ export default {
       return json({ ok: true, service: "fitness-os-sync" }, 200, origin);
     }
 
-    // App-side coach routes: browser origin + scoped app token.
+    // Pairing: the signed-in app (sync passphrase session) creates fresh coach keys.
+    // Re-pairing rotates both keys, which disconnects any older device or task.
+    if (url.pathname === "/coach/pair" && request.method === "POST") {
+      if (!(await authorized(request, env))) return json({ error: "Authentication required." }, 401, origin);
+      const appToken = randomToken();
+      const agentToken = randomToken();
+      await writeCoach(env, "keys", {
+        app: await sha256Hex(appToken),
+        agent: await sha256Hex(agentToken),
+        createdAt: new Date().toISOString()
+      });
+      return json({ appToken, agentToken }, 200, origin);
+    }
+
+    // App-side coach routes: browser origin + app coach key.
     if (url.pathname === "/coach/summary" || url.pathname === "/coach/plan") {
-      if (typeof env.COACH_APP_TOKEN !== "string" || env.COACH_APP_TOKEN.length < 32) {
-        return json({ error: "Coach channel is not configured." }, 503, origin);
-      }
-      if (!scopedTokenOk(request, env.COACH_APP_TOKEN)) return json({ error: "Authentication required." }, 401, origin);
+      if (!(await coachKeyOk(request, env, "app"))) return json({ error: "Authentication required." }, 401, origin);
       if (url.pathname === "/coach/plan" && request.method === "GET") {
         const plan = await readCoach(env, "plan");
         return json({ plan: plan ? plan.data : null, updatedAt: plan ? plan.updatedAt : null }, 200, origin);

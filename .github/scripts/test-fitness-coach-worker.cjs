@@ -22,13 +22,22 @@ const os = require("node:os");
       else if (sql.startsWith("INSERT INTO auth_attempts")) attempts.push({ ip: args[0], t: args[1] });
       return { meta: { changes: 1 } };
     } }; return st; } };
-  const env = { DB, SESSION_SECRET: "s".repeat(40), FITNESS_LOGIN_PASSWORD: "p".repeat(24),
-    COACH_APP_TOKEN: "a".repeat(40), COACH_AGENT_TOKEN: "g".repeat(40) };
+  const env = { DB, SESSION_SECRET: "s".repeat(40), FITNESS_LOGIN_PASSWORD: "p".repeat(24) };
   const call = (p, { method = "GET", token, origin, body } = {}) => worker.fetch(new Request("https://w.example" + p, {
     method, body: body ? JSON.stringify(body) : undefined,
     headers: { ...(token ? { Authorization: "Bearer " + token } : {}), ...(origin ? { Origin: origin } : {}), "Content-Type": "application/json" }
   }), env);
   const O = "https://rachitkaura.github.io";
+
+  let r0 = await call("/coach/agent/summary", { token: "x".repeat(43) });
+  assert.equal(r0.status, 401, "agent routes reject everything before pairing");
+  r0 = await call("/coach/pair", { method: "POST", origin: O, token: "nope" });
+  assert.equal(r0.status, 401, "pairing requires a sync session");
+  const login = await (await call("/auth/login", { method: "POST", origin: O, body: { password: env.FITNESS_LOGIN_PASSWORD } })).json();
+  const paired = await (await call("/coach/pair", { method: "POST", origin: O, token: login.token })).json();
+  assert.ok(paired.appToken && paired.agentToken && paired.appToken !== paired.agentToken, "pairing returns two distinct keys");
+  assert.ok(!JSON.stringify([...coach.values()]).includes(paired.appToken), "raw keys are never stored");
+  env.COACH_APP_TOKEN = paired.appToken; env.COACH_AGENT_TOKEN = paired.agentToken;
 
   let r = await call("/coach/summary", { method: "PUT", origin: O, token: env.COACH_AGENT_TOKEN, body: { schema: "fitness-os-coach-summary/1", date: "2026-12-10" } });
   assert.equal(r.status, 401, "agent token cannot write the app summary");
@@ -49,10 +58,14 @@ const os = require("node:os");
   assert.equal((await r.json()).plan.forDate, "2026-12-11", "app reads plan");
   r = await call("/coach/summary", { method: "PUT", origin: O, token: env.COACH_APP_TOKEN, body: { schema: "fitness-os-coach-summary/1", date: "2026-12-11", pad: "x".repeat(60000) } });
   assert.equal(r.status, 400, "oversized summary rejected");
-  assert.equal(coach.size, 2, "storage holds exactly two records");
+  assert.equal(coach.size, 3, "storage holds exactly three rows: keys, summary, plan");
+  const old = env.COACH_AGENT_TOKEN;
+  await call("/coach/pair", { method: "POST", origin: O, token: login.token });
+  r = await call("/coach/agent/summary", { token: old });
+  assert.equal(r.status, 401, "re-pairing revokes the previous agent key");
   for (let i = 0; i < 9; i++) await call("/coach/agent/summary", { token: "wrong".repeat(10) });
   r = await call("/coach/agent/summary", { token: env.COACH_AGENT_TOKEN });
   assert.equal(r.status, 429, "repeated bad agent tokens are rate limited");
   fs.unlinkSync(tmp);
-  console.log("PASS Coach channel functional flow: scoped tokens, origin, validation, two records, rate limit");
+  console.log("PASS Coach channel functional flow: pairing, scoped keys, rotation, origin, validation, fixed rows, rate limit");
 })().catch(e => { console.error(e); process.exit(1); });

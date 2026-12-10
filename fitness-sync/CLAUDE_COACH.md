@@ -2,7 +2,7 @@
 
 Fitness OS sends one small daily summary to your private Worker. A Claude scheduled task reads it each evening, adjusts the next session and daily targets, and writes a plan back. The app picks the plan up the next time it opens and uses it in **Train** and **Coach**.
 
-The Worker stores only two rows, the latest summary and the latest plan, and overwrites both in place. That's a few KB in D1, well within the free tier. The encrypted backup system is unchanged.
+The Worker stores only three rows (the latest summary, the latest plan and the hashed coach keys) and overwrites them in place. That's a few KB in D1, well within the free tier. The encrypted backup system is unchanged.
 
 ```
 Fitness OS ──PUT /coach/summary──▶ Worker (2 rows) ◀──GET /coach/agent/summary── Claude task
@@ -19,31 +19,27 @@ The app uploads only when today has a check-in with weight or sleep, **and** at 
 
 Before running, the scheduled task checks the same rule, plus whether that day has already been reviewed.
 
-## One-time setup
+## Setup (about 2 minutes)
 
-1. Generate two different random tokens of at least 32 characters, one per line below:
+The Worker deploys automatically from GitHub Actions whenever `fitness-sync/` changes, so there's nothing to do in Cloudflare.
 
-   ```sh
-   openssl rand -hex 32   # → COACH_APP_TOKEN (the phone/browser uses this)
-   openssl rand -hex 32   # → COACH_AGENT_TOKEN (only the Claude task uses this)
-   ```
+1. In Fitness OS, open **Coach → Daily Claude review**. Enter your cloud sync passphrase and choose **Connect**. The passphrase is used once and never stored. Your Worker creates two random keys and keeps only their SHA-256 hashes:
+   - the **app key** stays on this device and can only upload summaries and read plans;
+   - the **agent key** goes into the prompt the app shows you, and can only read summaries and write plans.
+2. In Claude, open **Settings → Capabilities** and allow `fitness-os-sync.rkaura94.workers.dev`.
+3. In Claude, create a **scheduled task** that runs daily at about 9:30 PM, and paste the prompt the app copied for you.
 
-   Each token has its own scope:
-   - The app token can only upload a summary and read the plan.
-   - The agent token can only read the summary and write the plan.
-2. In Cloudflare, open **Workers & Pages → fitness-os-sync → Settings → Variables and Secrets** and add both tokens as encrypted secrets, named `COACH_APP_TOKEN` and `COACH_AGENT_TOKEN`. `SESSION_SECRET` must already be set from the sync setup.
-3. In GitHub, run **Actions → Deploy Fitness OS private sync → Run workflow**. This adds the `coach_records` table and deploys the new routes.
-4. In Fitness OS, open **Coach → Daily Claude review**. Enter your Worker URL and `COACH_APP_TOKEN`, then choose **Save & test**.
-5. In Claude, open **Settings → Capabilities** and allow your Worker's domain, such as `fitness-os-sync.<you>.workers.dev`. Without this, the scheduled task can't reach the Worker.
-6. In Claude, create a **scheduled task** that runs daily at about 9:30 PM. Use the prompt below, with your Worker URL and agent token filled in. Treat that task like a password: it contains the agent token.
+Choosing **Reconnect** rotates both keys. Paste the new prompt into the scheduled task when you do.
 
-## Scheduled task prompt
+## Scheduled task prompt (reference)
+
+The app fills in your Worker URL and agent key for you. This is the same text.
 
 ```text
 You are my strength and nutrition coach for my app Fitness OS. Do this once, then stop.
 
 WORKER = https://fitness-os-sync.<you>.workers.dev
-TOKEN  = <COACH_AGENT_TOKEN>
+TOKEN  = <agent key shown once by the app>
 
 1. Run: curl -sS -H "Authorization: Bearer TOKEN" WORKER/coach/agent/summary
    Save the JSON. If the request fails, reply "Fitness OS review failed: <error>" and stop.
@@ -99,5 +95,5 @@ TOKEN  = <COACH_AGENT_TOKEN>
 ## Privacy
 
 - **What's in the summary:** the last 14 days of check-ins (including notes and blood pressure), the last 10 workouts, today's meal count, your targets, and the fixed training context. Preview it any time from **Coach → Daily Claude review → What gets sent**.
-- **Where the app token lives:** only in that device's local storage, under a key that's never exported or included in cloud backups.
-- **Turning it off:** choose **Disconnect on this device**, or delete the two Cloudflare secrets.
+- **Where the app key lives:** only in that device's local storage, under a name that's never exported or included in cloud backups.
+- **Turning it off:** choose **Disconnect this device** in the app, or **Reconnect** to revoke both old keys.

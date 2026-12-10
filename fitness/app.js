@@ -521,7 +521,7 @@
  /* ------------------------------------------------------------------
     COACH — Claude daily review loop
     ------------------------------------------------------------------ */
- const TOKEN_KEY='fos_coach_app_token';            // not prefixed: never exported or synced
+ const TOKEN_KEY='fos_coach_app_token';            // not prefixed: never exported or synced (Worker-issued app key)
  const META_KEY='fitnessOS_coach_meta_v1';
  const URL_KEY='fitnessOS_sync_worker_url';         // shared with private cloud sync, excluded from snapshots
  function coachUrl(){const u=ls.str(URL_KEY).trim().replace(/\/+$/,'');return /^https:\/\/[a-z0-9.-]+(:\d+)?(\/.*)?$/i.test(u)?u:''}
@@ -608,21 +608,54 @@
   $('#syncTitle').textContent=ok?(suf.ok?'Today is ready for Claude':'Today: '+suf.reason):'Daily Claude review is off';
   $('#syncSub').textContent=ok?(meta.lastError?'Last error: '+meta.lastError:meta.lastUpload?'Last sent '+new Date(meta.lastUpload).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'Nothing sent yet'):'Connect your private Worker so Claude can tune each next session.';
  };
+ const DEFAULT_WORKER='https://fitness-os-sync.rkaura94.workers.dev';
+ function agentPrompt(worker,token){
+  return 'You are my strength and nutrition coach for my app Fitness OS. Do this once, then stop.\n\nWORKER = '+worker+'\nTOKEN  = '+token+'\n\n'+
+  '1. Run: curl -sS -H "Authorization: Bearer TOKEN" WORKER/coach/agent/summary\n   If it fails, reply "Fitness OS review failed: <error>" and stop.\n\n'+
+  '2. Stop and reply "No Fitness OS review today: <reason>" if summary is null, summary.sufficient is false, summary.date is more than 1 day before today (America/Toronto), or currentPlan.basedOn equals summary.date.\n\n'+
+  '3. Review last14Days (7-day average weight vs the prior week, waist, sleep, resting HR, blood pressure, hip score, energy, steps, calories, protein, notes) and recentWorkouts (each exercise\'s sets, reps, RIR) against summary.rulesSuggestion and summary.context.\n\n'+
+  '4. Hard rules: upper-body machine work and easy conditioning only, never squats, deadlifts or loaded lower-body work. Prescribed RIR 2–4, never to failure. Raise a load only if last time every set of that exercise reached the top of its rep range with RIR >= 2, by the smallest step (+2.5 lb under 30 lb, else +5 lb). If any set had RIR <= 1 or reps fell below range, keep or cut the load 5–10%. Calories 1,800–2,600 and protein 160–200 g unless clearly justified. If the 7-day BP average is >= 140/90, any reading is >= 180/120, or notes mention new or worse hip/back symptoms, chest pain or dizziness: no load increases, and add a flag telling me to contact my clinician. Never give medication advice. Use exercise names exactly as in summary.templates.\n\n'+
+  '5. Write plan.json exactly like this (use null for load with no history):\n{"schema":"fitness-os-coach-plan/1","forDate":"<summary.rulesSuggestion.forDate or tomorrow>","basedOn":"<summary.date>","generatedAt":"<ISO timestamp>","headline":"<max 160 chars>","notes":["<max 4>"],"flags":["<safety only, max 3>"],"targets":{"calories":2300,"protein":180,"steps":8000,"sleepHours":7.5},"nextSession":{"type":"Upper A|Upper B|Upper C|Easy conditioning","note":"<optional>","exercises":[{"name":"...","sets":2,"repsLow":10,"repsHigh":12,"load":40,"rir":3,"cue":"<max 160 chars>"}]}}\n\n'+
+  '6. Run: curl -sS -X PUT -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" --data @plan.json WORKER/coach/agent/plan\n   Confirm the response contains "ok": true.\n\n'+
+  '7. Reply with three lines: what changed, why, and what to watch tomorrow.';
+ }
  function openCoachSettings(){
-  const meta=ls.get(META_KEY,{});
-  openSheet('Claude daily review','<div class="form-stack"><p class="note">Each evening with enough data (check-in plus a session, 2+ meals or 5,000+ steps), Fitness OS sends a summary to <b>your</b> Cloudflare Worker. Your Claude scheduled task reads it, adjusts your next session and targets, and the plan appears here. The Worker keeps just two small records: the latest summary and the latest plan.</p>'+
-   '<div class="field"><label for="cWorker">Worker URL</label><input id="cWorker" type="url" inputmode="url" placeholder="https://fitness-os-sync.you.workers.dev" value="'+esc(ls.str(URL_KEY))+'"><small>Same URL as private cloud sync.</small></div>'+
-   '<div class="field"><label for="cToken">App coach token</label><input id="cToken" type="password" autocomplete="off" placeholder="COACH_APP_TOKEN (32+ characters)" value="'+esc(coachToken())+'"><small>Stored only on this device. Never included in exports or cloud backups.</small></div>'+
-   '<div class="actions"><button type="button" class="btn primary" id="cSave">Save & test</button><button type="button" class="btn secondary" id="cSend">Send today now</button><button type="button" class="btn secondary" id="cPull">Get latest plan</button></div>'+
-   '<p class="note" id="cStatus" role="status">'+(meta.lastUpload?'Last sent '+esc(new Date(meta.lastUpload).toLocaleString()):'Not connected yet.')+(meta.lastError?' · Last error: '+esc(meta.lastError):'')+'</p>'+
-   '<details class="workflow-details"><summary>What gets sent</summary><div class="details-body"><p class="note">Last 14 days of check-ins (weight, waist, sleep, resting HR, BP, hip score, energy, steps, macros, water, notes), your last 10 workouts with sets, reps and RIR, today’s meal count, your targets, the training context and the rules-engine suggestion. Nothing else.</p><button type="button" class="btn secondary" id="cPreview">Preview today’s summary</button><pre id="cPre" style="white-space:pre-wrap;font-size:11px;max-height:240px;overflow:auto;background:var(--inset);padding:10px;border-radius:12px;margin-top:10px" hidden></pre></div></details>'+
-   '<button type="button" class="btn danger" id="cOff" style="margin-top:6px">Disconnect on this device</button></div>');
+  const meta=ls.get(META_KEY,{}),connected=coachConfigured(),url=ls.str(URL_KEY)||DEFAULT_WORKER;
+  openSheet('Claude daily review','<div class="form-stack">'+
+   (connected?'<p class="note"><span class="badge claude">Connected</span> Today\'s summary goes to your Worker when the day has enough data. Claude\'s plan appears in Coach and Train.</p>':'<p class="note">Connect once with your <b>cloud sync passphrase</b>. Your Worker creates two private keys: one stays on this device, the other goes into a Claude scheduled task that reviews each logged day and tunes your next session.</p>')+
+   '<div class="field"><label for="cWorker">Worker URL</label><input id="cWorker" type="url" inputmode="url" value="'+esc(url)+'"></div>'+
+   '<div class="field"><label for="cPass">Cloud sync passphrase</label><input id="cPass" type="password" autocomplete="current-password" placeholder="Used once to pair, never stored"></div>'+
+   '<button type="button" class="btn primary" id="cPair">'+(connected?'Reconnect (new keys)':'Connect')+'</button>'+
+   '<div id="cPromptWrap" hidden><p class="note"><b>Last step:</b> copy this into a new Claude scheduled task that runs daily at about 9:30 PM. Also allow <b>'+esc(url.replace(/^https?:\/\//,''))+'</b> under Claude Settings → Capabilities. The key is shown only once.</p><textarea id="cPrompt" rows="8" readonly style="font-size:12px"></textarea><button type="button" class="btn secondary" id="cCopy" style="width:100%">Copy Claude task prompt</button></div>'+
+   (connected?'<div class="actions"><button type="button" class="btn secondary" id="cSend">Send today now</button><button type="button" class="btn secondary" id="cPull">Get latest plan</button></div>':'')+
+   '<p class="note" id="cStatus" role="status">'+(meta.lastUpload?'Last sent '+esc(new Date(meta.lastUpload).toLocaleString()):'')+(meta.lastError?' · Last error: '+esc(meta.lastError):'')+'</p>'+
+   '<details class="workflow-details"><summary>What gets sent</summary><div class="details-body"><p class="note">Only on days with a check-in plus a session, 2+ meals or 5,000+ steps: the last 14 days of check-ins (weight, waist, sleep, resting HR, BP, hip score, energy, steps, macros, water, notes), your last 10 workouts with sets, reps and RIR, today\'s meal count, targets and training context. Your Worker keeps only the latest summary, the latest plan and hashed keys.</p><button type="button" class="btn secondary" id="cPreview">Preview today\'s summary</button><pre id="cPre" style="white-space:pre-wrap;font-size:11px;max-height:240px;overflow:auto;background:var(--inset);padding:10px;border-radius:12px;margin-top:10px" hidden></pre></div></details>'+
+   (connected?'<button type="button" class="btn danger" id="cOff">Disconnect this device</button>':'')+'</div>');
   const status=m=>{$('#cStatus').textContent=m};
-  $('#cSave').onclick=async()=>{const u=$('#cWorker').value.trim().replace(/\/+$/,''),tk=$('#cToken').value.trim();if(!/^https:\/\//i.test(u)){status('Enter the https:// Worker URL.');return}if(tk.length<32){status('The app token must be at least 32 characters.');return}ls.setStr(URL_KEY,u);ls.setStr(TOKEN_KEY,tk);status('Testing…');try{await fetchPlan();status('Connected. Plans will appear automatically.');refresh()}catch(e){status('Could not connect: '+e.message)}};
-  $('#cSend').onclick=async()=>{status('Sending…');try{const r=await uploadSummary(true);status(r.ok?'Sent. Claude will review it on its next run.':'Not sent: '+r.skipped)}catch(e){status('Send failed: '+e.message)}};
-  $('#cPull').onclick=async()=>{status('Checking…');try{const p=await fetchPlan();status(p?'Plan for '+p.forDate+' loaded.':'No plan yet.');refresh()}catch(e){status('Failed: '+e.message)}};
+  $('#cPair').onclick=async()=>{
+   const u=$('#cWorker').value.trim().replace(/\/+$/,''),pw=$('#cPass').value;
+   if(!/^https:\/\/[a-z0-9.-]+$/i.test(u)){status('Enter the https:// Worker URL.');return}
+   if(!pw){status('Enter your cloud sync passphrase.');return}
+   if(connected&&!confirm('Reconnecting creates new keys. Your existing Claude task will stop working until you paste the new prompt. Continue?'))return;
+   status('Connecting…');$('#cPair').disabled=true;
+   try{
+    const post=async(path,body,tok)=>{const r=await fetch(u+path,{method:'POST',headers:{'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j};
+    const login=await post('/auth/login',{password:pw});
+    const keys=await post('/coach/pair',{},login.token);
+    $('#cPass').value='';
+    ls.setStr(URL_KEY,u);ls.setStr(TOKEN_KEY,keys.appToken);
+    $('#cPrompt').value=agentPrompt(u,keys.agentToken);$('#cPromptWrap').hidden=false;
+    status('Connected. Copy the Claude task prompt below.');
+    try{await uploadSummary(true)}catch(e){}
+    refresh();
+   }catch(e){status('Could not connect: '+e.message)}
+   finally{$('#cPair').disabled=false}
+  };
+  $('#cCopy').onclick=async()=>{const t=$('#cPrompt');try{await navigator.clipboard.writeText(t.value);status('Copied. Paste it into a new Claude scheduled task.')}catch(e){t.select();status('Select the text above and copy it.')}};
+  if($('#cSend'))$('#cSend').onclick=async()=>{status('Sending…');try{const r=await uploadSummary(true);status(r.ok?'Sent. Claude reviews it on its next run.':'Not sent: '+r.skipped)}catch(e){status('Send failed: '+e.message)}};
+  if($('#cPull'))$('#cPull').onclick=async()=>{status('Checking…');try{const p=await fetchPlan();status(p?'Plan for '+p.forDate+' loaded.':'No plan yet.');refresh()}catch(e){status('Failed: '+e.message)}};
   $('#cPreview').onclick=()=>{const pre=$('#cPre');pre.hidden=false;pre.textContent=JSON.stringify(buildSummary(),null,2)};
-  $('#cOff').onclick=()=>{ls.setStr(TOKEN_KEY,'');status('Coach token removed from this device.');refresh()};
+  if($('#cOff'))$('#cOff').onclick=()=>{ls.setStr(TOKEN_KEY,'');status('Disconnected on this device.');refresh()};
  }
 
  /* ------------------------------------------------------------------

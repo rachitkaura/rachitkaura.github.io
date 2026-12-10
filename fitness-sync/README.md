@@ -24,7 +24,7 @@ Use two different, unique passphrases of at least 20 characters: one server logi
 5. In GitHub, open this repository's **Settings → Secrets and variables → Actions** and add:
    - `CLOUDFLARE_API_TOKEN` — the API token.
    - `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare account ID.
-6. In GitHub, open **Actions → Deploy Fitness OS private sync → Run workflow**. The workflow applies `schema.sql` to D1 and deploys the Worker. This workflow is manual: rerun it after every change to `fitness-sync/` that should reach Cloudflare.
+6. In GitHub, open **Actions → Deploy Fitness OS private sync → Run workflow**. The workflow applies `schema.sql` to D1 and deploys the Worker. It also runs automatically on every push to `main` that changes `fitness-sync/`.
 7. In Cloudflare, open **Workers & Pages → fitness-os-sync → Settings → Variables and Secrets** and add these as encrypted secrets:
    - `FITNESS_LOGIN_PASSWORD` — a unique server login passphrase, at least 20 characters.
    - `SESSION_SECRET` — a separate random secret, at least 32 characters.
@@ -63,4 +63,4 @@ npx wrangler deploy
 
 ## Daily Claude review (optional)
 
-The Worker also hosts a small coach channel. The app uploads a daily summary, a Claude scheduled task reviews it, and the next-session plan comes back to the app. It uses two scoped secrets, `COACH_APP_TOKEN` and `COACH_AGENT_TOKEN`, and stores two overwrite-in-place rows. See [CLAUDE_COACH.md](CLAUDE_COACH.md) for setup and the scheduled-task prompt.
+The Worker also hosts a small coach channel. The app uploads a daily summary, a Claude scheduled task reviews it, and the next-session plan comes back to the app. Keys are created by the Worker when the signed-in app pairs, so no extra Cloudflare secrets are needed, and it stores three overwrite-in-place rows. See [CLAUDE_COACH.md](CLAUDE_COACH.md) for setup and the scheduled-task prompt.
