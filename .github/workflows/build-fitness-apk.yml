@@ -35,6 +35,12 @@ jobs:
           cp fitness/index.html fitness-android/www/index.html
           cp fitness/enhancements.js fitness-android/www/enhancements.js
 
+      - name: Verify bundled web app
+        run: |
+          test -s fitness-android/www/index.html
+          test -s fitness-android/www/enhancements.js
+          grep -q "FitnessOSArise" fitness-android/www/enhancements.js
+
       - name: Install Capacitor and generate Android project
         working-directory: fitness-android
         run: |
@@ -45,6 +51,12 @@ jobs:
       - name: Build debug APK
         working-directory: fitness-android/android
         run: ./gradlew assembleDebug --no-daemon
+
+      - name: Verify and fingerprint APK
+        working-directory: fitness-android/android
+        run: |
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
