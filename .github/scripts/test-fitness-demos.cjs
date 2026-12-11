@@ -48,6 +48,45 @@ for (const k of D.kinds) {
 }
 console.log("PASS demos v2: unique ids, ghost, tempo strip, reduced motion, every kind renders");
 
+/* Every figure, in its still pose and its end-position ghost, stays inside the 160x160 frame.
+   Walks the still SVG's static translate/rotate groups and checks each stroke's ends, padded by half its width. */
+function strokeBounds(svgText) {
+  const out = [];
+  let m = [1, 0, 0, 1, 0, 0];
+  const stack = [];
+  const mul = (A, B) => [A[0]*B[0]+A[2]*B[1], A[1]*B[0]+A[3]*B[1], A[0]*B[2]+A[2]*B[3], A[1]*B[2]+A[3]*B[3], A[0]*B[4]+A[2]*B[5]+A[4], A[1]*B[4]+A[3]*B[5]+A[5]];
+  const pt = (x, y) => [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]];
+  const body = svgText.replace(/<defs>[\s\S]*?<\/defs>/, "");
+  for (const t of body.matchAll(/<(\/?)(g|line|circle|path)\b([^>]*)>/g)) {
+    const [, close, tag, attrs] = t;
+    const at = n => { const r = attrs.match(new RegExp("\\b" + n + '="([^"]*)"')); return r ? r[1] : null; };
+    const w = Number((attrs.match(/stroke-width:([\d.]+)/) || [0, 0])[1]) / 2;
+    if (tag === "g") {
+      if (close) { m = stack.pop(); continue; }
+      stack.push(m);
+      for (const tr of (at("transform") || "").matchAll(/(translate|rotate)\(([^)]*)\)/g)) {
+        const v = tr[2].split(/[ ,]+/).map(Number);
+        if (tr[1] === "translate") m = mul(m, [1, 0, 0, 1, v[0], v[1] || 0]);
+        else { const r = v[0] * Math.PI / 180; m = mul(m, [Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0]); }
+      }
+      if (attrs.trim().endsWith("/")) m = stack.pop();
+      continue;
+    }
+    if (/rgba\(255,255,255,\.24\)/.test(attrs)) continue; // floor and equipment guides may run near the edge
+    if (tag === "line") for (const [x, y] of [[at("x1"), at("y1")], [at("x2"), at("y2")]]) out.push([...pt(+x, +y), w]);
+    if (tag === "circle") { const r = +at("r"); out.push([...pt(+at("cx"), +at("cy")), r + w]); }
+    if (tag === "path") { const n = (at("d") || "").match(/-?[\d.]+/g).map(Number); for (let i = 0; i + 1 < n.length; i += 2) out.push([...pt(n[i], n[i+1]), w]); }
+  }
+  return out;
+}
+for (const k of D.kinds) {
+  for (const [x, y, pad] of strokeBounds(D.svg(k, { still: true }))) {
+    assert.ok(x - pad >= 0 && x + pad <= 160 && y - pad >= 0 && y + pad <= 160,
+      k + " stays inside the frame (stroke at " + x.toFixed(1) + "," + y.toFixed(1) + ")");
+  }
+}
+console.log("PASS demos stay inside the frame, end position included");
+
 /* ---------- app.js nextStrengthDate ---------- */
 const app = fs.readFileSync("fitness/app.js", "utf8");
 const fnSrc = app.match(/ function nextStrengthDate\(date\)\{[\s\S]*?\n \}/);
