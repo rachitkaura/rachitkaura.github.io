@@ -52,5 +52,7 @@ jobs:
         run: node --check fitness/app.js && node --check fitness/demos.js && node --check fitness/device.js && node --check fitness/sw.js
       - name: Device features test
         run: node .github/scripts/test-fitness-device.cjs
+      - name: Meal photo queue test
+        run: node .github/scripts/test-fitness-photo-queue.cjs
       - name: Extras test
         run: node --check fitness/extras.js && node .github/scripts/test-fitness-extras.cjs

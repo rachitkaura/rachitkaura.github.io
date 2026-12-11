@@ -90,7 +90,10 @@
   const A=App();if(!A.openSheet)return;
   const recent=ls.get(RECENT_KEY,[]),list=foodsFor(date);
   A.openSheet('Add food','<div class="form-stack">'+
-   '<div class="actions" style="margin-top:0"><button type="button" class="btn primary" id="fScan">📷 Scan barcode</button><button type="button" class="btn secondary" id="fManualBtn">✏️ Enter manually</button></div>'+
+   '<div class="actions" style="margin-top:0"><button type="button" class="btn primary" id="fScan">📷 Scan barcode</button><label class="btn secondary" for="fPhoto">🍽️ Photo estimate</label><button type="button" class="btn secondary" id="fManualBtn">✏️ Manual</button></div>'+
+   '<input id="fPhoto" type="file" accept="image/*" capture="environment" hidden>'+
+   '<div id="fPhotoNote" hidden class="panel" style="padding:12px"><div class="field"><label for="fPhotoText">Anything Claude should know? (optional)</label><input id="fPhotoText" maxlength="200" placeholder="e.g. large portion, cooked in butter, ate half"></div><button type="button" class="btn primary" id="fPhotoSend" style="width:100%;margin-top:10px">Send for estimate</button><p class="note" style="font-size:12px;margin-top:8px">Claude checks for photos hourly from about 8 AM to 10 PM using your Claude plan. The photo is deleted from your server once it\'s estimated.</p></div>'+
+   photoSection(date)+
    '<div id="scanBox" hidden style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3"><video id="scanVideo" playsinline muted style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:30% 12%;border:3px solid var(--accent);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35)"></div></div>'+
    '<p class="note" id="scanMsg" role="status"></p>'+
    '<div class="formgrid" style="grid-template-columns:minmax(0,1fr) auto"><div class="field"><label for="fCode">Barcode or search</label><input id="fCode" inputmode="search" placeholder="e.g. 0068100084245 or \'oikos 0%\'"></div><button type="button" class="btn secondary" id="fFind" style="align-self:end">Find</button></div>'+
@@ -104,6 +107,11 @@
   const byCode=async c=>{msg('Looking up '+c+'…');try{const f=await lookupBarcode(c);msg('');show(f)}catch(e){msg(e.message||'Lookup failed. Enter it manually.');show({name:'',code:c,unit:'serving'})}};
   $('#fScan').onclick=()=>startScan(byCode);
   $('#fManualBtn').onclick=()=>show({name:'',unit:'serving'});
+  let photoFile=null;
+  $('#fPhoto').onchange=e=>{photoFile=e.target.files[0];if(!photoFile)return;if(!coachOn()){toastSafe('Connect the daily Claude review in Coach first.');return}$('#fPhotoNote').hidden=false;$('#fPhotoText').focus()};
+  $('#fPhotoSend').onclick=async()=>{if(!photoFile)return;$('#fPhotoSend').disabled=true;try{if(await sendMealPhoto(photoFile,$('#fPhotoText').value.trim())){App().closeSheet(true);openAddFood(date)}}catch(e){toastSafe('Could not send: '+(e.message||e))}finally{const b=$('#fPhotoSend');if(b)b.disabled=false}};
+  $$('[data-pm-review]').forEach(b=>b.onclick=()=>{App().closeSheet(true);reviewEstimate(b.dataset.pmReview,date)});
+  $$('[data-pm-dismiss]').forEach(b=>b.onclick=()=>{const l=ls.get(PM_KEY,[]).filter(x=>x.id!==b.dataset.pmDismiss);ls.set(PM_KEY,l);refreshBadge();App().closeSheet(true);openAddFood(date)});
   $('#fFind').onclick=async()=>{const q=$('#fCode').value.trim();if(!q)return;if(/^\d{8,14}$/.test(q))return byCode(q);msg('Searching…');
    try{const rs=await searchFoods(q);msg(rs.length?'':'No matches. Try other words or enter it manually.');
     $('#fResults').innerHTML=rs.map((f,i)=>'<button type="button" class="plan-row tap" data-res="'+i+'" style="text-align:left;color:var(--text);width:100%"><span class="mini" style="display:grid;place-items:center;font-size:22px">🔎</span><span><b>'+esc(f.name)+'</b><small>'+esc(f.brand?f.brand+' · ':'')+f.kcal+' kcal · P '+f.protein+' g per '+esc(f.unit)+'</small></span><span class="load">+</span></button>').join('');
@@ -118,6 +126,70 @@
    addFood(date,{name,kcal:k,protein:p,carbs:c,fat:f,servings:s,unit:$('#fU').value||'serving',code:$('#fForm').dataset.code||''});
    toastSafe('Added '+Math.round(k*s)+' kcal · '+r1(p*s)+' g protein.');A.closeSheet(true);openAddFood(date);
   };
+ }
+
+ /* ------------------------------------------------------------------
+    Meal photo estimates (Claude Pro scheduled task, meal hours, hourly)
+    ------------------------------------------------------------------ */
+ const PM_KEY='fos_photo_meals_v1'; // device-only list with small thumbnails
+ const coachUrl=()=>{try{return (localStorage.getItem('fitnessOS_sync_worker_url')||'').replace(/\/+$/,'')}catch(e){return ''}};
+ const coachTok=()=>{try{return localStorage.getItem('fos_coach_app_token')||''}catch(e){return ''}};
+ const coachOn=()=>/^https:\/\//.test(coachUrl())&&coachTok().length>=32;
+ async function cfetch(path,opts={}){const r=await fetch(coachUrl()+path,{...opts,cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+coachTok()}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||('HTTP '+r.status));return j}
+ async function shrink(file,max,q){
+  const url=URL.createObjectURL(file);
+  try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+   const sc=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q);
+  }finally{URL.revokeObjectURL(url)}
+ }
+ function nextRunText(){const d=new Date(),h=d.getHours(),m=d.getMinutes();if(h<7||(h===7&&m<52))return 'around 7:55 AM';if(h>21||(h===21&&m>=52))return 'tomorrow around 7:55 AM';const t=new Date(d);if(m>=52)t.setHours(h+1);t.setMinutes(55);return 'around '+t.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}
+ async function sendMealPhoto(file,note){
+  if(!coachOn()){toastSafe('Connect the daily Claude review in Coach first.');return false}
+  const big=await shrink(file,768,0.72),thumb=await shrink(file,220,0.6);
+  const id='meal-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date=today();
+  await cfetch('/coach/photo',{method:'PUT',body:JSON.stringify({id,date,note:note||'',imageBase64:big.split(',')[1]})});
+  const list=ls.get(PM_KEY,[]);list.unshift({id,date,note:note||'',thumb,status:'waiting',sentAt:new Date().toISOString()});ls.set(PM_KEY,list.slice(0,20));
+  toastSafe('Sent. Claude estimates it '+nextRunText()+'.');refreshBadge();return true;
+ }
+ let polling=false;
+ async function pollEstimates(){
+  if(!coachOn()||polling||!navigator.onLine)return;
+  const list=ls.get(PM_KEY,[]);if(!list.some(x=>x.status==='waiting'))return;
+  polling=true;
+  try{
+   const j=await cfetch('/coach/estimates'),ready=[];
+   (j.photos||[]).forEach(ph=>{const x=list.find(l=>l.id===ph.id);if(x&&ph.result&&x.status==='waiting'){x.status='ready';x.result=ph.result;ready.push(ph.id)}});
+   const known=new Set((j.photos||[]).map(p=>p.id));list.forEach(x=>{if(x.status==='waiting'&&!known.has(x.id)&&Date.now()-Date.parse(x.sentAt)>3*864e5)x.status='expired'});
+   ls.set(PM_KEY,list);
+   if(ready.length){await cfetch('/coach/estimates/ack',{method:'POST',body:JSON.stringify({ids:ready})});toastSafe(ready.length===1?'Your meal photo estimate is ready in Food → Add food.':ready.length+' meal estimates are ready.')}
+  }catch(e){console.warn('Estimate check failed',e)}
+  finally{polling=false;refreshBadge()}
+ }
+ function refreshBadge(){const b=$('#addFoodBtn');if(!b)return;const n=ls.get(PM_KEY,[]).filter(x=>x.status==='ready').length;b.textContent=n?'➕ Add food · '+n+' ready':'➕ Add food'}
+ function photoSection(date){
+  const list=ls.get(PM_KEY,[]).filter(x=>x.status!=='done'&&x.status!=='dismissed');
+  if(!list.length)return '';
+  return '<span class="kicker">Photo estimates</span><div class="plan-list">'+list.map(x=>{
+   const r=x.result||{},t=r.total||{};
+   return '<div class="plan-row" style="grid-template-columns:56px minmax(0,1fr) auto;align-items:start"><img src="'+x.thumb+'" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px"><span>'+
+    (x.status==='ready'?'<b>'+esc((r.items||[]).map(i=>i.name).slice(0,3).join(', ')||'Meal')+'</b><small>'+Math.round(N(t.kcal)||0)+' kcal · P '+r1(N(t.protein)||0)+' · C '+r1(N(t.carbs)||0)+' · F '+r1(N(t.fat)||0)+(r.confidence?' · '+esc(r.confidence)+' confidence':'')+'</small>'+(r.note?'<small>'+esc(r.note)+'</small>':''):
+     x.status==='expired'?'<b>Not estimated</b><small>The photo expired before a review ran.</small>':'<b>Waiting for Claude</b><small>'+esc(x.note||'No note')+' · estimate '+esc(nextRunText())+'</small>')+
+    '</span><span style="display:grid;gap:6px">'+(x.status==='ready'?'<button type="button" class="btn primary" data-pm-review="'+esc(x.id)+'" style="min-height:36px;padding:0 10px">Review</button>':'')+'<button type="button" class="btn secondary" data-pm-dismiss="'+esc(x.id)+'" style="min-height:36px;padding:0 10px" aria-label="Dismiss">✕</button></span></div>'}).join('')+'</div>';
+ }
+ function reviewEstimate(id,date){
+  const A=App(),list=ls.get(PM_KEY,[]),x=list.find(l=>l.id===id);if(!x||!x.result)return;
+  const r=x.result,t=r.total||{};
+  A.openSheet('Review estimate','<div class="form-stack"><img src="'+x.thumb+'" alt="Your meal" style="width:100%;max-height:220px;object-fit:cover;border-radius:16px">'+
+   '<div class="plan-list">'+(r.items||[]).map(i=>'<div class="plan-row" style="grid-template-columns:minmax(0,1fr) auto"><span><b>'+esc(i.name)+'</b><small>'+esc(i.portion||'')+'</small></span><span class="load">'+Math.round(N(i.kcal)||0)+'<small>P '+r1(N(i.protein)||0)+' g</small></span></div>').join('')+'</div>'+
+   (r.note?'<p class="note">'+esc(r.note)+'</p>':'')+
+   '<div class="field"><label for="peName">Name</label><input id="peName" maxlength="80" value="'+esc('📸 '+((r.items||[]).map(i=>i.name).slice(0,2).join(' + ')||'Meal'))+'"></div>'+
+   '<div class="formgrid" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="field"><label for="peK">kcal</label><input id="peK" type="number" value="'+Math.round(N(t.kcal)||0)+'"></div><div class="field"><label for="peP">Protein</label><input id="peP" type="number" value="'+r1(N(t.protein)||0)+'"></div><div class="field"><label for="peC">Carbs</label><input id="peC" type="number" value="'+r1(N(t.carbs)||0)+'"></div><div class="field"><label for="peF">Fat</label><input id="peF" type="number" value="'+r1(N(t.fat)||0)+'"></div></div>'+
+   '<p class="note" style="font-size:12px">Photo estimates are often 20–30% off, mostly from oils, sauces and hidden portions. Adjust anything that looks wrong.</p>'+
+   '<button type="button" class="btn primary" id="peAdd">Add to '+(x.date===today()?'today':esc(x.date))+'</button></div>');
+  $('#peAdd').onclick=()=>{const k=N($('#peK').value);if(k===null||k<0||k>4000){toastSafe('Check the calories.');return}
+   addFood(x.date,{name:$('#peName').value.trim()||'📸 Meal',kcal:k,protein:N($('#peP').value)||0,carbs:N($('#peC').value)||0,fat:N($('#peF').value)||0,servings:1,unit:'photo estimate'});
+   const l2=ls.get(PM_KEY,[]);const y=l2.find(l=>l.id===id);if(y){y.status='done';delete y.thumb}ls.set(PM_KEY,l2.filter(l=>l.status!=='done'));refreshBadge();toastSafe('Added.');A.closeSheet()};
  }
 
  /* ------------------------------------------------------------------
@@ -175,7 +247,7 @@
   const tm=$('#trends .trend-more');
   if(tm&&!$('#photosBtn')){const b=document.createElement('button');b.type='button';b.className='btn secondary';b.id='photosBtn';b.textContent='📸 Photos';tm.insertBefore(b,$('#historyBtn'));tm.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';b.onclick=openPhotos;const h=$('#historyBtn');if(h)h.textContent='History'}
  }
- window.FitnessOSExtras={extraTotals,foodsFor,addFood,removeFood,openAddFood,openPhotos,fromOFF};
- function init(){addButtons()}
+ window.FitnessOSExtras={pollEstimates,reviewEstimate,extraTotals,foodsFor,addFood,removeFood,openAddFood,openPhotos,fromOFF};
+ function init(){addButtons();refreshBadge();pollEstimates();setInterval(()=>{if(!document.hidden)pollEstimates()},5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollEstimates()})}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,60),{once:true});else setTimeout(init,60);
 })();

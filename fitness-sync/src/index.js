@@ -11,7 +11,7 @@ const ALLOWED_ORIGINS = new Set([
 function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type,Authorization",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
@@ -191,6 +191,22 @@ async function recordFailedAgentAuth(request, env) {
   await env.DB.prepare("INSERT INTO auth_attempts (ip, attempted_at) VALUES (?, ?)").bind(ip, Date.now()).run();
 }
 
+// ---- Meal photo queue ---------------------------------------------------
+// Photos wait here only until the Claude task estimates them; the image is
+// erased as soon as an estimate is stored, and every row expires after 3 days.
+const PHOTO_MAX_BYTES = 700_000;
+const PHOTO_MAX_PENDING = 10;
+const PHOTO_TTL_MS = 3 * 86400000;
+
+async function purgeOldPhotos(env) {
+  await env.DB.prepare("DELETE FROM food_photos WHERE created_at < ?")
+    .bind(new Date(Date.now() - PHOTO_TTL_MS).toISOString()).run();
+}
+
+function validPhotoId(id) {
+  return typeof id === "string" && /^[a-z0-9-]{8,40}$/i.test(id);
+}
+
 // Server-to-server routes for the Claude scheduled task (no browser Origin).
 async function handleCoachAgent(request, env, url) {
   if (!env.DB || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
@@ -209,6 +225,26 @@ async function handleCoachAgent(request, env, url) {
       summaryUpdatedAt: summary ? summary.updatedAt : null,
       currentPlan: plan ? { forDate: plan.data?.forDate || null, basedOn: plan.data?.basedOn || null, updatedAt: plan.updatedAt } : null
     });
+  }
+  if (url.pathname === "/coach/agent/photos" && request.method === "GET") {
+    await purgeOldPhotos(env);
+    const rows = await env.DB.prepare(
+      "SELECT id, date, note, image, created_at FROM food_photos WHERE result IS NULL ORDER BY created_at LIMIT 5"
+    ).all();
+    return plainJson({ photos: (rows.results || []).map(r => ({ id: r.id, date: r.date, note: r.note, createdAt: r.created_at, imageBase64: r.image })) });
+  }
+  if (url.pathname === "/coach/agent/estimate" && request.method === "PUT") {
+    let body;
+    try { body = await readJson(request, 24_000); } catch (error) { return plainJson({ error: error.message }, 400); }
+    const result = body?.result;
+    if (!validPhotoId(body?.id) || !result || typeof result !== "object" || Array.isArray(result) || !Array.isArray(result.items)) {
+      return plainJson({ error: "Expected {id, result:{items:[...], total:{...}}}." }, 400);
+    }
+    const res = await env.DB.prepare(
+      "UPDATE food_photos SET result = ?, image = '', done_at = ? WHERE id = ? AND result IS NULL"
+    ).bind(JSON.stringify(result), new Date().toISOString(), body.id).run();
+    if (Number(res?.meta?.changes || 0) !== 1) return plainJson({ error: "Unknown or already estimated photo." }, 404);
+    return plainJson({ ok: true });
   }
   if (url.pathname === "/coach/agent/plan" && request.method === "PUT") {
     let body;
@@ -256,6 +292,45 @@ export default {
         createdAt: new Date().toISOString()
       });
       return json({ appToken, agentToken }, 200, origin);
+    }
+
+    // App-side meal photo routes.
+    if (url.pathname === "/coach/photo" || url.pathname === "/coach/estimates" || url.pathname === "/coach/estimates/ack") {
+      if (!(await coachKeyOk(request, env, "app"))) return json({ error: "Authentication required." }, 401, origin);
+      await purgeOldPhotos(env);
+      if (url.pathname === "/coach/photo" && request.method === "PUT") {
+        let body;
+        try { body = await readJson(request, PHOTO_MAX_BYTES); } catch (error) { return json({ error: error.message }, 400, origin); }
+        const image = typeof body?.imageBase64 === "string" ? body.imageBase64 : "";
+        if (!validPhotoId(body?.id) || !isoDate(body?.date) || image.length < 1000 || !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 2000))) {
+          return json({ error: "Invalid photo." }, 400, origin);
+        }
+        const pending = await env.DB.prepare("SELECT COUNT(*) AS n FROM food_photos WHERE result IS NULL").first();
+        if (Number(pending?.n || 0) >= PHOTO_MAX_PENDING) return json({ error: "Too many photos waiting. Try again after the next estimate." }, 429, origin);
+        const note = typeof body?.note === "string" ? body.note.slice(0, 200) : "";
+        await env.DB.prepare(
+          "INSERT OR REPLACE INTO food_photos (id, date, note, image, result, created_at, done_at) VALUES (?, ?, ?, ?, NULL, ?, NULL)"
+        ).bind(body.id, body.date, note, image, new Date().toISOString()).run();
+        return json({ ok: true }, 200, origin);
+      }
+      if (url.pathname === "/coach/estimates" && request.method === "GET") {
+        const rows = await env.DB.prepare(
+          "SELECT id, date, note, result, created_at, done_at FROM food_photos ORDER BY created_at"
+        ).all();
+        return json({ photos: (rows.results || []).map(r => {
+          let result = null;
+          try { result = r.result ? JSON.parse(r.result) : null; } catch { result = null; }
+          return { id: r.id, date: r.date, note: r.note, createdAt: r.created_at, doneAt: r.done_at, result };
+        }) }, 200, origin);
+      }
+      if (url.pathname === "/coach/estimates/ack" && request.method === "POST") {
+        let body;
+        try { body = await readJson(request, 4096); } catch (error) { return json({ error: error.message }, 400, origin); }
+        const ids = Array.isArray(body?.ids) ? body.ids.filter(validPhotoId).slice(0, 20) : [];
+        for (const id of ids) await env.DB.prepare("DELETE FROM food_photos WHERE id = ?").bind(id).run();
+        return json({ ok: true, removed: ids.length }, 200, origin);
+      }
+      return json({ error: "Not found." }, 404, origin);
     }
 
     // App-side coach routes: browser origin + app coach key.

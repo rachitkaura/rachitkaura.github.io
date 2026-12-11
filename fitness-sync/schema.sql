@@ -15,3 +15,12 @@ CREATE TABLE IF NOT EXISTS coach_records (
   body TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS food_photos (
+  id TEXT PRIMARY KEY,
+  date TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  image TEXT NOT NULL,
+  result TEXT,
+  created_at TEXT NOT NULL,
+  done_at TEXT
+);
