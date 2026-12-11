@@ -406,3 +406,6 @@ body.shell{height:100vh;height:100dvh;overflow:hidden}
 
 #askBtn{min-height:40px;padding:0 12px;font-size:12.5px}
 .summary-grid small+small{margin-top:2px;color:var(--text-2)}
+
+/* Demo v2: tempo strip makes the SVG taller than square */
+.ex-stage svg.demo-svg.tempo,.guide-stage svg.demo-svg.tempo{aspect-ratio:160/176}

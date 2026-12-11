@@ -353,7 +353,7 @@
   const wd=lw!=null&&first!=null&&w.length>1?lw-first:null;
   const sleepNow=N(f.rec.sleep),sleepAvg=sl.length?sl.reduce((a,b)=>a+b.v,0)/sl.length:null;
   $('#tiles').innerHTML=[
-   '<button type="button" class="panel tile tap" data-metric="weight" style="--tile-c:var(--ring-1)"><span class="kicker">Weight</span><strong>'+fmt(lw,1)+'<small>lb</small></strong><span class="sub">'+(wd==null?'Log weigh-ins to see a trend':(wd<=0?'▼ ':'▲ ')+fmt(Math.abs(wd),1)+' lb · 14 days')+'</span><span class="spark">'+spark(w.map(p=>p.v),'#b9f26e')+'</span></button>',
+   '<button type="button" class="panel tile tap" data-metric="weight" style="--tile-c:var(--ring-1)"><span class="kicker">Weight</span><strong>'+fmt(lw,1)+'<small>lb</small></strong><span class="sub">'+(!w.length?(lw==null?'Log a weigh-in':'Start weight · log today\'s'):wd==null?'Log weigh-ins to see a trend':(wd<=0?'▼ ':'▲ ')+fmt(Math.abs(wd),1)+' lb · 14 days')+'</span><span class="spark">'+spark(w.map(p=>p.v),'#b9f26e')+'</span></button>',
    '<button type="button" class="panel tile tap" data-metric="sleep" style="--tile-c:var(--ring-4)"><span class="kicker">Sleep</span><strong>'+fmt(sleepNow,1)+'<small>h</small></strong><span class="sub">'+(sleepAvg==null?'Not logged yet':'14-day avg '+fmt(sleepAvg,1)+' h')+'</span><span class="spark">'+spark(sl.map(p=>p.v),'#a99cff')+'</span></button>',
    '<button type="button" class="panel tile tap" data-metric="steps" style="--tile-c:var(--ring-2)"><span class="kicker">Steps</span><strong>'+fmt(f.steps)+'</strong><span class="sub">Goal '+fmt(t.steps)+'</span><span class="minibar"><i style="width:'+Math.round(clamp(f.steps/t.steps,0,1)*100)+'%"></i></span></button>',
    '<button type="button" class="panel tile tap" data-metric="protein" style="--tile-c:var(--ring-3)"><span class="kicker">Protein</span><strong>'+fmt(f.protein)+'<small>g</small></strong><span class="sub">Goal '+t.protein+' g · '+fmt(f.kcal)+' kcal</span><span class="minibar"><i style="width:'+Math.round(clamp(f.protein/t.protein,0,1)*100)+'%"></i></span></button>'
@@ -408,7 +408,7 @@
   const R=ROUTINES[guide.key],m=R.moves[guide.i],last=guide.i===R.moves.length-1,body=$('#guideBody');if(!body)return;
   clearInterval(guide.tick);
   body.innerHTML='<p class="note" style="margin:8px 0">'+esc(R.sub)+'</p><div class="guide-dots">'+R.moves.map((x,i)=>'<button type="button" data-guide-go="'+i+'" class="'+(i===guide.i?'on':i<guide.i?'done':'')+'" aria-label="Step '+(i+1)+': '+esc(x.name)+'"></button>').join('')+'</div>'+
-   '<div class="guide-stage">'+DEMO.svg(m.name)+'<span class="ex-index">'+(guide.i+1)+' / '+R.moves.length+'</span></div>'+
+   '<div class="guide-stage">'+DEMO.svg(m.name,{tempo:true})+'<span class="ex-index">'+(guide.i+1)+' / '+R.moves.length+'</span></div>'+
    '<h3 class="guide-title">'+esc(m.name)+'</h3><div class="ex-target"><span class="hl">'+esc(m.dose)+'</span></div><p class="note" style="margin-top:8px">'+esc(m.cue)+'</p>'+
    (m.timer?'<button type="button" class="btn secondary guide-timer" id="guideTimer" aria-live="polite">Start '+m.timer+' s timer</button>':'')+
    '<div class="guide-nav"><button type="button" class="btn secondary" id="guidePrev"'+(guide.i===0?' disabled':'')+'>Back</button><button type="button" class="btn primary" id="guideNext">'+(last?(guide.key==='posture'?'Finish & log reset':'Finish'):'Next move')+'</button></div>';
@@ -462,7 +462,7 @@
   const ex=sessionExercises(train.type);
   pager.innerHTML=ex.map((e,i)=>{
    const rec=recommend(e.name,e.reps,train.type),sets=train.draft.ex[i]||[];
-   return '<article class="panel ex-card" data-ex="'+i+'" aria-label="Exercise '+(i+1)+' of '+ex.length+': '+esc(e.name)+'"><div class="ex-stage"><span class="ex-index">'+(i+1)+' / '+ex.length+'</span>'+(rec.source==='claude'?'<span class="ex-src badge claude">Claude plan</span>':'')+DEMO.svg(e.name)+'</div>'+
+   return '<article class="panel ex-card" data-ex="'+i+'" aria-label="Exercise '+(i+1)+' of '+ex.length+': '+esc(e.name)+'"><div class="ex-stage"><span class="ex-index">'+(i+1)+' / '+ex.length+'</span>'+(rec.source==='claude'?'<span class="ex-src badge claude">Claude plan</span>':'')+DEMO.svg(e.name,{tempo:true})+'</div>'+
     '<div class="ex-head"><h3>'+esc(e.name)+'</h3><div class="ex-target"><span class="hl">'+(rec.load!=null?fmt(rec.load,1)+' lb':'Choose load')+'</span><span>'+sets.length+' × '+rec.repsLow+(rec.repsHigh!==rec.repsLow?'–'+rec.repsHigh:'')+' reps</span><span>RIR '+(rec.rir??3)+'</span></div><p class="ex-note">'+esc(rec.note)+'</p></div>'+
     '<div class="set-list">'+sets.map((s,j)=>'<div><div class="set-line'+(s.done?' done':'')+'" data-set="'+j+'"><span class="set-no">'+(j+1)+'</span>'+stepper('w',s.weight,2.5,'Set '+(j+1)+' weight in pounds','lb')+stepper('r',s.reps,1,'Set '+(j+1)+' reps')+'<button type="button" class="set-done" aria-pressed="'+s.done+'" aria-label="Mark set '+(j+1)+' done">'+icon('check')+'</button></div><div class="rir" role="group" aria-label="Set '+(j+1)+' reps in reserve"><em>RIR</em>'+[0,1,2,3,4,5].map(r=>'<button type="button" data-rir="'+r+'" aria-pressed="'+(s.rir===r)+'">'+r+(r===5?'+':'')+'</button>').join('')+'</div></div>').join('')+'</div></article>';
   }).join('')+'<article class="panel ex-card" data-ex="notes"><div class="ex-stage" style="font-size:64px">📝</div><div class="ex-head"><h3>Wrap up</h3><p class="ex-note">How did it feel? Any hip, back or BP symptoms? This goes to your coach.</p></div><div class="field"><label for="trainNotes">Session notes</label><textarea id="trainNotes" rows="3" placeholder="Felt strong, shoulder fine…">'+esc(train.draft.notes)+'</textarea></div><button type="button" class="btn secondary" data-routine="core">Core stability finisher (guided)</button></article>';
@@ -738,16 +738,22 @@
   try{await uploadSummary(false)}catch(e){ls.set(META_KEY,{...ls.get(META_KEY,{}),lastError:String(e.message||e)})}
   refresh();
  }
+ // Today's planned strength session is still "next" until it is logged; after that, the next planned strength day.
+ function nextStrengthDate(date){
+  if(templates[plannedType(date)]&&!db.workouts.some(w=>w.date===date))return date;
+  for(let i=1;i<=7;i++){const ty=plannedType(addDays(date,i));if(templates[ty])return addDays(date,i)}
+  return addDays(date,1);
+ }
  function toastSafe(m){try{if(typeof toast==='function')toast(m)}catch(e){}}
  renderers.coachhub=function(){
   const p=activePlan(),stale=!p&&storedPlan(),date=T(),suf=sufficiency(date),meta=ls.get(META_KEY,{}),t=targets();
-  const nextDate=p?p.forDate:(()=>{for(let i=1;i<=7;i++){const ty=plannedType(addDays(date,i));if(templates[ty])return addDays(date,i)}return addDays(date,1)})();
+  const nextDate=p?p.forDate:nextStrengthDate(date);
   const type=p&&p.nextSession?p.nextSession.type:plannedType(nextDate);
   $('#coachTitle').innerHTML=p?'Next session tuned by Claude':'Next session from your logs';
   $('#coachSub').innerHTML=(p?'<span class="badge claude">Claude</span> ':'<span class="badge">Rules engine</span> ')+esc(new Date(nextDate+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}))+' · '+esc(type);
   const exs=templates[type]?sessionExercises(type).map(e=>({e,r:recommend(e.name,e.reps,type)})):[];
   $('#planHead').innerHTML='<h3>'+esc(type)+'</h3><p class="note" style="font-size:12.5px">'+esc(p&&p.headline?p.headline:(exs.length?'Loads come from your last session and reps in reserve.':'Easy, symptom-free movement. Talk-test pace.'))+'</p>';
-  $('#planList').innerHTML=exs.length?exs.map(({e,r})=>'<div class="plan-row"><span class="mini" aria-hidden="true">'+DEMO.svg(e.name,{still:true})+'</span><span><b>'+esc(e.name)+'</b><small>'+esc(r.note)+'</small></span><span class="load">'+(r.load!=null?fmt(r.load,1)+' lb':'—')+'<small>'+(r.sets||e.sets)+'×'+r.repsLow+'–'+r.repsHigh+'</small></span></div>').join(''):'<div class="plan-row"><span class="mini" aria-hidden="true">'+DEMO.svg('Easy conditioning',{still:true})+'</span><span><b>Walk or bike 20–30 min</b><small>Keep it conversational; stop if hip symptoms build.</small></span><span class="load">25<small>min</small></span></div>';
+  $('#planList').innerHTML=exs.length?exs.map(({e,r})=>'<div class="plan-row"><span class="mini" aria-hidden="true">'+DEMO.svg(e.name,{still:true,size:40})+'</span><span><b>'+esc(e.name)+'</b><small>'+esc(r.note)+'</small></span><span class="load">'+(r.load!=null?fmt(r.load,1)+' lb':'—')+'<small>'+(r.sets||e.sets)+'×'+r.repsLow+'–'+r.repsHigh+'</small></span></div>').join(''):'<div class="plan-row"><span class="mini" aria-hidden="true">'+DEMO.svg('Easy conditioning',{still:true,size:40})+'</span><span><b>Walk or bike 20–30 min</b><small>Keep it conversational; stop if hip symptoms build.</small></span><span class="load">25<small>min</small></span></div>';
   $('#targetsRow').innerHTML='<div><small>Calories</small><b>'+fmt(t.calories)+'</b></div><div><small>Protein</small><b>'+t.protein+' g</b></div><div><small>Steps</small><b>'+fmt(t.steps)+'</b></div><div><small>Sleep</small><b>'+fmt(t.sleepHours,1)+' h</b></div>';
   const sp=storedPlan(),sig=signals();
   const extra=(sp&&sp.answer?'<li><b>Q:</b> '+esc(sp.answer.question)+'<br><b>Claude:</b> '+esc(sp.answer.text)+'</li>':'')+(sp&&sp.weekly?'<li><b>Week:</b> '+esc(sp.weekly.headline)+'</li>':'')+sig.map(x=>'<li>'+esc(x)+'</li>').join('');
@@ -891,6 +897,6 @@
   coachCycle();
   setInterval(()=>{if(!document.hidden&&current==='home')renderers.home()},60000);
  }
- window.FitnessOSApp={openRecap,openAsk,signals,weekStats,needsDeload,show,refresh,buildSummary,validatePlan,recommend,sufficiency,targets,activePlan,openSheet,closeSheet};
+ window.FitnessOSApp={nextStrengthDate,openRecap,openAsk,signals,weekStats,needsDeload,show,refresh,buildSummary,validatePlan,recommend,sufficiency,targets,activePlan,openSheet,closeSheet};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
