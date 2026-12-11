@@ -64,7 +64,7 @@ jobs:
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save --no-package-lock playwright@1
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium || (sleep 30 && sudo apt-get update && npx playwright install --with-deps chromium)
       - name: Serve the site
         run: python3 -m http.server 8766 >/dev/null 2>&1 &
       - name: Browser regression suite
