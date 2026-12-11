@@ -1,5 +1,6 @@
 package com.rachitkaura.fitnessos.health
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.result.ActivityResult
@@ -7,6 +8,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.BloodPressureRecord
+import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
@@ -45,8 +47,37 @@ class FitnessHealthPlugin : Plugin() {
         HealthPermission.getReadPermission(SleepSessionRecord::class),
         HealthPermission.getReadPermission(RestingHeartRateRecord::class),
         HealthPermission.getReadPermission(WeightRecord::class),
-        HealthPermission.getReadPermission(BloodPressureRecord::class)
+        HealthPermission.getReadPermission(BloodPressureRecord::class),
+        HealthPermission.getReadPermission(BodyFatRecord::class)
     )
+
+    /** Home-screen widget: the web app pushes today's numbers here. */
+    @PluginMethod
+    fun setWidget(call: PluginCall) {
+        val prefs = context.getSharedPreferences(FitnessWidget.PREFS, Context.MODE_PRIVATE).edit()
+        listOf("title", "line1", "line2", "line3", "ring1", "ring2", "ring3", "ring4").forEach { k ->
+            call.getString(k)?.let { prefs.putString(k, it.take(80)) }
+        }
+        prefs.putLong("updated", System.currentTimeMillis()).apply()
+        FitnessWidget.refreshAll(context)
+        call.resolve()
+    }
+
+    /** Action the app was opened with from the widget (checkin, train, protein), then cleared. */
+    @PluginMethod
+    fun takeLaunchAction(call: PluginCall) {
+        val intent = activity?.intent
+        val a = intent?.getStringExtra(FitnessWidget.EXTRA_ACTION)
+        if (a != null) intent?.removeExtra(FitnessWidget.EXTRA_ACTION)
+        call.resolve(JSObject().put("action", a))
+    }
+
+    override fun handleOnNewIntent(intent: Intent) {
+        super.handleOnNewIntent(intent)
+        val a = intent.getStringExtra(FitnessWidget.EXTRA_ACTION) ?: return
+        intent.removeExtra(FitnessWidget.EXTRA_ACTION)
+        notifyListeners("widgetAction", JSObject().put("action", a))
+    }
 
     override fun handleOnDestroy() {
         super.handleOnDestroy()
@@ -70,6 +101,7 @@ class FitnessHealthPlugin : Plugin() {
         out.put("restingHeartRate", granted.contains(HealthPermission.getReadPermission(RestingHeartRateRecord::class)))
         out.put("weight", granted.contains(HealthPermission.getReadPermission(WeightRecord::class)))
         out.put("bloodPressure", granted.contains(HealthPermission.getReadPermission(BloodPressureRecord::class)))
+        out.put("bodyFat", granted.contains(HealthPermission.getReadPermission(BodyFatRecord::class)))
         out.put("any", granted.any { permissions.contains(it) })
         return out
     }
@@ -229,6 +261,10 @@ class FitnessHealthPlugin : Plugin() {
                                 sourceRow(src, pkg).put("systolic", Math.round(it.systolic.inMillimetersOfMercury))
                                     .put("diastolic", Math.round(it.diastolic.inMillimetersOfMercury))
                             } }
+                    }
+                    if (has(BodyFatRecord::class)) {
+                        readAll(BodyFatRecord::class, range).groupBy { it.metadata.dataOrigin.packageName }
+                            .forEach { (pkg, recs) -> recs.maxByOrNull { it.time }?.let { sourceRow(src, pkg).put("bodyFat", Math.round(it.percentage.value * 10) / 10.0) } }
                     }
                     val arr = JSArray()
                     src.forEach { (pkg, o) ->

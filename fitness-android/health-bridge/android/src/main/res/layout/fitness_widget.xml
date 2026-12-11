@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="14dp"
+    android:background="@drawable/fitness_widget_bg">
+    <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#F2F6F8" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginTop="8dp">
+        <TextView android:id="@+id/w_ring1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:textColor="#FF8B94" android:textSize="12sp" android:textStyle="bold" android:maxLines="2" />
+        <TextView android:id="@+id/w_ring2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:textColor="#B9F26E" android:textSize="12sp" android:textStyle="bold" android:maxLines="2" />
+        <TextView android:id="@+id/w_ring3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:textColor="#5FE1C1" android:textSize="12sp" android:textStyle="bold" android:maxLines="2" />
+        <TextView android:id="@+id/w_ring4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:textColor="#A99CFF" android:textSize="12sp" android:textStyle="bold" android:maxLines="2" />
+    </LinearLayout>
+    <TextView android:id="@+id/w_line1" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:textColor="#9AA7B0" android:textSize="12sp" android:maxLines="2" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginTop="10dp">
+        <TextView android:id="@+id/w_weight" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
+            android:gravity="center" android:text="Log weight" android:textColor="#0B1116" android:textStyle="bold"
+            android:textSize="13sp" android:background="@drawable/fitness_widget_btn" />
+        <TextView android:id="@+id/w_train" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
+            android:layout_marginStart="8dp" android:gravity="center" android:text="Train" android:textColor="#F2F6F8"
+            android:textStyle="bold" android:textSize="13sp" android:background="@drawable/fitness_widget_btn2" />
+    </LinearLayout>
+</LinearLayout>

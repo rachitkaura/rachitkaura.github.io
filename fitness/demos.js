@@ -111,8 +111,23 @@
    L(52,131,86,133)+pivot(72,128,0,12,L(72,128,46,128,WORK)+H(34,124,true)),
   'back-reset':()=>L(16,138,150,138,GEAR)+H(30,124)+L(42,128,96,128,TORSO)+L(96,128,116,100)+L(116,100,132,134)+L(132,134,142,134)+L(48,128,70,120)+L(70,120,84,126)+
    (still?P('M56 127 Q72 113 90 127',WORK):'<path d="M56 127 Q72 121 90 127" '+WORK+'><animate attributeName="d" values="M56 127 Q72 121 90 127;M56 127 Q72 109 90 127;M56 127 Q72 121 90 127" dur="4.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.45;1" keySplines=".45 0 .55 1;.45 0 .55 1"/></path>'),
+  /* Legs (machines). Leg press: reclined, partial hip-friendly range; the platform rides with the feet. */
+  'leg-press':()=>L(26,70,52,120,GEAR)+L(40,124,78,124,GEAR)+L(58,124,58,142,GEAR)+L(88,100,134,74,GEAR)+
+   shift(14.5,-8,L(90,80,102,100,'style="stroke:rgba(255,255,255,.4);stroke-width:5;stroke-linecap:round"'))+
+   L(58,112,36,78,TORSO)+H(30,64)+L(40,84,58,104)+
+   limb(58,112,28,-75,-30,28,90,0,WORK),
+  /* Seated leg curl: ankle pad behind the heels, knee bends to ~90°. */
+  'leg-curl':()=>legSeat()+L(70,98,100,98,GEAR)+limb(96,110,30,-4,92,0,0,0,WORK,REP,C(0,7,4.5,GEAR)),
+  /* Seated leg extension: pad on the front of the shins, knee straightens. */
+  'leg-extension':()=>legSeat()+limb(96,110,30,92,4,0,0,0,WORK,REP,C(0,-7,4.5,GEAR)),
+  /* Seated hip abduction, front view: knees open outward against the pads. */
+  'hip-abduction':()=>L(56,112,104,112,GEAR)+L(80,62,80,100,TORSO)+H(80,45)+L(66,62,94,62)+L(66,62,62,96)+L(94,62,98,96)+L(72,100,88,100)+L(44,144,116,144,GEAR)+
+   pivot(72,100,0,16,L(72,100,66,116,WORK)+L(66,116,66,140,WORK)+L(60,108,60,122,GEAR))+
+   pivot(88,100,0,-16,L(88,100,94,116,WORK)+L(94,116,94,140,WORK)+L(100,108,100,122,GEAR)),
   'generic':()=>front(false)+limb(66,62,22,110,215,20,-10,0,WORK)+limb(94,62,22,70,-35,20,10,0,WORK)
  };
+ /* Seated on a leg machine, side view: torso, arms on the handles, thigh to the knee at (96,110). */
+ function legSeat(){return L(50,58,50,112,GEAR)+L(40,116,100,116,GEAR)+L(64,116,64,142,GEAR)+L(62,108,64,66,TORSO)+H(66,50)+L(64,70,68,96)+L(68,96,80,104)+L(62,108,96,110)}
  /* Front-view horizontal arms that swing toward/away from the viewer (scaled). */
  function fly(y,band){
   const s0=.22,len=44,lx=66,rx=94;
@@ -140,6 +155,10 @@
  function kindFor(name){
   const n=String(name||'');
   if(/curl-up/i.test(n))return 'curl-up';
+  if(/leg press/i.test(n))return 'leg-press';
+  if(/leg curl|hamstring curl/i.test(n))return 'leg-curl';
+  if(/leg extension/i.test(n))return 'leg-extension';
+  if(/hip abduction|abductor/i.test(n))return 'hip-abduction';
   if(/biceps|\bcurl\b/i.test(n))return 'curl';
   for(const [re,k] of rules)if(re.test(n))return k;
   return 'generic';
@@ -148,7 +167,7 @@
  /* Tempo strip: what the working limb is doing, with a breathing cue. Same 2.6 s REP clock as the figure. */
  const VERB={'press':'Press','incline-press':'Press','row':'Pull','pulldown':'Pull down','curl':'Curl','triceps':'Extend','lateral-raise':'Raise',
   'reverse-fly':'Open','pull-apart':'Pull apart','chin-tuck':'Tuck','thoracic':'Extend','wall-slide':'Slide up','pec-stretch':'Lean in',
-  'bird-dog':'Reach','side-plank':'Lift','curl-up':'Lift','generic':'Move'};
+  'bird-dog':'Reach','side-plank':'Lift','curl-up':'Lift','leg-press':'Press','leg-curl':'Curl','leg-extension':'Extend','hip-abduction':'Open','generic':'Move'};
  const NO_GHOST={walk:1,'back-reset':1};
  function tempoStrip(kind){
   const verb=VERB[kind];if(!verb)return '';

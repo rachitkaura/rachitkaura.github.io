@@ -785,9 +785,9 @@ document.getElementById('workoutDate').value=today();
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 function showTab(id){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==id));if(id==='coach')generateSummary();window.scrollTo({top:0,behavior:'smooth'})}
 const templates={
-'Upper A':[['Seated chest press','2','10–12'],['Chest-supported row','2','10–12'],['Neutral-grip lat pulldown','2','10–12'],['Seated lateral raise','2','12–15'],['Cable triceps extension','2','12–15']],
-'Upper B':[['Incline chest press machine','2','10–12'],['Chest-supported row','2','10–12'],['Reverse pec deck','2','12–15'],['Seated biceps curl','2','12'],['Cable triceps extension','2','12']],
-'Upper C':[['Chest press machine','2','10–12'],['Lat pulldown','2','10–12'],['Supported seated row','2','10–12'],['Lateral raise','2','12–15'],['Biceps curl','2','12']]
+'Upper A':[['Seated chest press','2','10–12'],['Chest-supported row','2','10–12'],['Neutral-grip lat pulldown','2','10–12'],['Seated lateral raise','2','12–15'],['Cable triceps extension','2','12–15'],['Leg press machine','2','12–15']],
+'Upper B':[['Incline chest press machine','2','10–12'],['Chest-supported row','2','10–12'],['Reverse pec deck','2','12–15'],['Seated biceps curl','2','12'],['Cable triceps extension','2','12'],['Seated leg curl','2','12–15']],
+'Upper C':[['Chest press machine','2','10–12'],['Lat pulldown','2','10–12'],['Supported seated row','2','10–12'],['Lateral raise','2','12–15'],['Biceps curl','2','12'],['Leg extension machine','2','12–15']]
 };
 function num(x){if(x==='')return null;const n=Number(x);return Number.isFinite(n)?n:null}
 function validISODate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value}

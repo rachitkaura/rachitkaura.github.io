@@ -26,8 +26,8 @@
     Health Connect
     ------------------------------------------------------------------ */
  const HC_KEY='fos_health_connect_v1'; // device-only, never exported
- const FIELD_MAP={steps:'steps',sleepHours:'sleep',restingHeartRate:'rhr',weightLb:'weight',systolic:'sys',diastolic:'dia'};
- const LIMITS={steps:[0,100000],sleep:[0,24],rhr:[25,240],weight:[80,600],sys:[60,280],dia:[30,180]};
+ const FIELD_MAP={steps:'steps',sleepHours:'sleep',restingHeartRate:'rhr',weightLb:'weight',systolic:'sys',diastolic:'dia',bodyFat:'bodyFat'};
+ const LIMITS={steps:[0,100000],sleep:[0,24],rhr:[25,240],weight:[80,600],sys:[60,280],dia:[30,180],bodyFat:[3,70]};
  // Google Health is the renamed Fitbit app; Google Fit is listed in case older data exists.
  const GOOGLE_HEALTH=['com.fitbit.FitbitMobile','com.google.android.apps.fitness'];
  const isGoogle=pkg=>GOOGLE_HEALTH.includes(pkg);
@@ -63,7 +63,7 @@
     if(to==='steps'&&v===0)return;
     const cur=N(rec[to]),manual=cur!==null&&!src[to];
     if(manual)return; // never overwrite something you typed
-    const val=to==='sleep'?Math.round(v*100)/100:to==='weight'?Math.round(v*10)/10:Math.round(v);
+    const val=to==='sleep'?Math.round(v*100)/100:(to==='weight'||to==='bodyFat')?Math.round(v*10)/10:Math.round(v);
     if(cur!==val){rec[to]=val;src[to]=1;touched=true;changed++}
    });
    if(touched){rec.hcSync=src;if(ix>=0)db.daily[ix]=rec;else db.daily.push(rec)}
@@ -111,8 +111,10 @@
     Reminders (Android app, local notifications)
     ------------------------------------------------------------------ */
  const REM_KEY='fos_reminders_v1';
- const REM_DEFAULT={checkin:{on:true,time:'09:00'},workout:{on:true,time:'19:00'},food:{on:false,time:'20:30'},bp:{on:true,am:'07:30',pm:'21:00'}};
- const remPrefs=()=>{const p=ls.get(REM_KEY,{});return {checkin:{...REM_DEFAULT.checkin,...p.checkin},workout:{...REM_DEFAULT.workout,...p.workout},food:{...REM_DEFAULT.food,...p.food},bp:{...REM_DEFAULT.bp,...p.bp},enabled:!!p.enabled}};
+ const REM_DEFAULT={checkin:{on:true,time:'09:00'},workout:{on:true,time:'19:00'},food:{on:false,time:'20:30'},bp:{on:true,am:'07:30',pm:'21:00'},winddown:{on:true},protein:{on:true,time:'18:00'}};
+ const remPrefs=()=>{const p=ls.get(REM_KEY,{});return {checkin:{...REM_DEFAULT.checkin,...p.checkin},workout:{...REM_DEFAULT.workout,...p.workout},food:{...REM_DEFAULT.food,...p.food},bp:{...REM_DEFAULT.bp,...p.bp},winddown:{...REM_DEFAULT.winddown,...p.winddown},protein:{...REM_DEFAULT.protein,...p.protein},enabled:!!p.enabled}};
+ const bedtime=()=>{const b=db.profile&&db.profile.bedtime;return /^\d{2}:\d{2}$/.test(b||'')?b:'23:00'};
+ function minus(hhmm,min){const [h,m]=hhmm.split(':').map(Number);let t=(h*60+m-min+1440)%1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
  const WEEK=['Upper A','Easy conditioning','Upper B','Easy conditioning','Upper C','Recovery','Recovery'];
  const dayIdx=s=>(new Date(s+'T12:00:00').getDay()+6)%7;
  function doneFlags(date){
@@ -132,6 +134,8 @@
    if(p.workout.on&&!f.workout&&!/recovery/i.test(type))push('workout',2,at(date,p.workout.time),/conditioning/i.test(type)?'Easy conditioning today':type+' today',/conditioning/i.test(type)?'20–30 min at a talk-test pace.':'Your next loads are ready in Train.');
    if(p.checkin.on&&dayIdx(date)===6&&!(i===0&&hipDoneThisWeek()))push('hip',6,at(date,'10:30'),'Weekly hip check','30 seconds: rate stiffness, pain and putting on socks.');
    if(p.checkin.on&&dayIdx(date)===6){let lp='';try{lp=localStorage.getItem('fitnessOS_last_photo')||''}catch(e){}if(!lp||lp<addDays(date,-27))push('photo',7,at(date,'10:45'),'Monthly progress photo','Front and side, same spot and light. Stays on your phone.')}
+   if(p.winddown.on){push('winddown',8,at(date,minus(bedtime(),45)),'Wind down','Bed by '+bedtime()+'. Screens dim, lights low, tomorrow\'s clothes out.')}
+   if(p.protein.on){let pr=null,goal=180;try{const A=window.FitnessOSApp;if(i===0&&A&&A.todayFacts){pr=A.todayFacts().protein;goal=A.targets().protein}}catch(e){}if(i>0||pr===null||pr<goal*0.55)push('protein',9,at(date,p.protein.time),'Protein check',i===0&&pr!==null?(goal-pr)+' g to go. A shake, Greek yogurt or tuna closes most of it.':'Halfway through the day: are you on pace for your protein?')}
    if(p.food.on&&(f.meals||0)<3)push('food',3,at(date,p.food.time),'Fuel check','Tick the meals you ate so protein and calories stay on track.');
    if(p.bp.on&&bp&&bp.start&&date>=bp.start&&date<=addDays(bp.start,6)&&!bp.done){
     if(!f.bpAm)push('bpam',4,at(date,p.bp.am),'BP reading (morning)','Sit 5 minutes, then 2 readings 1 minute apart. Before caffeine and breakfast.');
@@ -298,7 +302,7 @@
   let html='<div class="form-stack">';
   html+='<span class="kicker">Google Health</span>';
   if(native){
-   html+=toggleRow('hcOn','Auto-fill from Google Health','Steps, sleep, resting heart rate, weight and blood pressure, read through Health Connect. Your own entries are never overwritten.',hc.enabled,'<small>'+esc(when)+(hc.lastError?' · '+esc(hc.lastError):'')+'</small>');
+   html+=toggleRow('hcOn','Auto-fill from Google Health','Steps, sleep, resting heart rate, weight, body fat and blood pressure, read through Health Connect. Your own entries are never overwritten.',hc.enabled,'<small>'+esc(when)+(hc.lastError?' · '+esc(hc.lastError):'')+'</small>');
    const seenNames=Object.entries(hc.seen||{}).map(([p,l])=>(isGoogle(p)?'✓ ':'')+(isGoogle(p)&&p==='com.fitbit.FitbitMobile'?'Google Health':l)).join(', ');
    html+='<div class="field"><label for="hcSource">Data source</label><select id="hcSource"><option value="google-first"'+(hc.source==='google-first'?' selected':'')+'>Google Health first, other apps if missing</option><option value="google-only"'+(hc.source==='google-only'?' selected':'')+'>Google Health only</option><option value="any"'+(hc.source==='any'?' selected':'')+'>Any app (Health Connect totals)</option></select><small>'+(seenNames?'Apps found: '+esc(seenNames):'In Google Health, open Connections → Partner apps → Health Connect and allow it to share.')+'</small></div>';
    html+='<div class="actions" style="margin-top:0"><button type="button" class="btn secondary" id="hcSync">Sync now (30 days)</button><button type="button" class="btn secondary" id="hcSettings">Health Connect settings</button></div>';
@@ -307,7 +311,7 @@
   if(native){
    html+=toggleRow('remOn','Smart reminders','Only fire if you haven\'t done the thing yet.',rp.enabled);
    const timeRow=(k,label,v)=>'<div class="formgrid" style="grid-template-columns:auto minmax(0,1fr) 120px;align-items:center"><input type="checkbox" id="r_'+k+'"'+(rp[k].on?' checked':'')+' aria-label="'+esc(label)+'" style="width:22px;height:22px;min-height:22px"><label for="r_'+k+'" style="font-size:13.5px">'+esc(label)+'</label><input type="time" id="t_'+k+'" value="'+esc(v)+'" aria-label="'+esc(label)+' time"></div>';
-   html+=timeRow('checkin','Morning check-in',rp.checkin.time)+timeRow('workout','Training days',rp.workout.time)+timeRow('food','Evening fuel check',rp.food.time);
+   html+=timeRow('checkin','Morning check-in',rp.checkin.time)+timeRow('workout','Training days',rp.workout.time)+timeRow('food','Evening fuel check',rp.food.time)+timeRow('protein','Protein pace check',rp.protein.time)+'<div class="formgrid" style="grid-template-columns:auto minmax(0,1fr);align-items:center"><input type="checkbox" id="r_winddown"'+(rp.winddown.on?' checked':'')+' style="width:22px;height:22px;min-height:22px"><label for="r_winddown" style="font-size:13.5px">Wind-down 45 min before bed ('+esc(bedtime())+', set in Goals & profile)</label></div>';
    html+='<div class="formgrid" style="grid-template-columns:auto minmax(0,1fr) 100px 100px;align-items:center"><input type="checkbox" id="r_bp"'+(rp.bp.on?' checked':'')+' aria-label="BP week reminders" style="width:22px;height:22px;min-height:22px"><label for="r_bp" style="font-size:13.5px">BP week (AM / PM)</label><input type="time" id="t_bpam" value="'+esc(rp.bp.am)+'" aria-label="Morning BP time"><input type="time" id="t_bppm" value="'+esc(rp.bp.pm)+'" aria-label="Evening BP time"></div>';
   }else html+='<p class="note">Reminders work in the Android app. In a browser, notifications only arrive while the page is open.</p>';
   html+='<span class="kicker" style="margin-top:8px">Hip</span><button type="button" class="btn secondary" id="hipOpen">'+(hipDoneThisWeek()?'✓ Hip check done this week · update':'Weekly hip check (30 s)')+'</button>';
@@ -320,7 +324,7 @@
   if($('#hcSource'))$('#hcSource').onchange=async e=>{ls.set(HC_KEY,{...hcState(),source:e.target.value});if(hcState().enabled)await healthSync(true)};
   if($('#hcSettings'))$('#hcSettings').onclick=()=>{const H=plugin('FitnessHealth');if(H)H.openSettings()};
   if($('#remOn'))$('#remOn').onchange=async e=>{const ok=await enableReminders(e.target.checked);if(!ok)e.target.checked=false;else toastSafe(e.target.checked?'Reminders on.':'Reminders off.')};
-  const savePrefs=()=>{const cur=ls.get(REM_KEY,{});ls.set(REM_KEY,{...cur,checkin:{on:$('#r_checkin').checked,time:$('#t_checkin').value||'09:00'},workout:{on:$('#r_workout').checked,time:$('#t_workout').value||'19:00'},food:{on:$('#r_food').checked,time:$('#t_food').value||'20:30'},bp:{on:$('#r_bp').checked,am:$('#t_bpam').value||'07:30',pm:$('#t_bppm').value||'21:00'}});scheduleReminders()};
+  const savePrefs=()=>{const cur=ls.get(REM_KEY,{});ls.set(REM_KEY,{...cur,checkin:{on:$('#r_checkin').checked,time:$('#t_checkin').value||'09:00'},workout:{on:$('#r_workout').checked,time:$('#t_workout').value||'19:00'},food:{on:$('#r_food').checked,time:$('#t_food').value||'20:30'},bp:{on:$('#r_bp').checked,am:$('#t_bpam').value||'07:30',pm:$('#t_bppm').value||'21:00'},protein:{on:$('#r_protein').checked,time:$('#t_protein').value||'18:00'},winddown:{on:$('#r_winddown').checked}});scheduleReminders()};
   $$('[id^="r_"],[id^="t_"]').forEach(el=>el.addEventListener('change',savePrefs));
   $('#hipOpen').onclick=()=>{A.closeSheet(true);openHipCheck()};
   $('#bpOpen').onclick=()=>{A.closeSheet(true);openBpWeek()};
@@ -356,8 +360,8 @@
  },true);
  // Keep reminders, sync and the device row current.
  const basePersist=window.persist;
- if(typeof basePersist==='function')window.persist=function(){const r=basePersist.apply(this,arguments);scheduleReminders();updateDeviceRow();return r};
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){healthSync(false);runAutoBackup();scheduleReminders();updateDeviceRow()}});
+ if(typeof basePersist==='function')window.persist=function(){const r=basePersist.apply(this,arguments);scheduleReminders();pushWidget();updateDeviceRow();return r};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){healthSync(false);runAutoBackup();scheduleReminders();pushWidget();updateDeviceRow()}});
  // Notification taps open the right place.
  const L=plugin('LocalNotifications');
  if(L&&L.addListener)L.addListener('localNotificationActionPerformed',ev=>{const k=ev&&ev.notification&&ev.notification.extra&&ev.notification.extra.k,A=App();
@@ -381,7 +385,19 @@
  function runAutoBackup(){try{if(window.FitnessOSSync)window.FitnessOSSync.autoBackup(false)}catch(e){}}
  // Android app draws under the status bar; if the WebView reports no safe-area inset, reserve room for it.
  function fixStatusBar(){if(!native)return;const probe=document.createElement('div');probe.style.cssText='position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top,0px);visibility:hidden';document.body.appendChild(probe);const inset=parseFloat(getComputedStyle(probe).paddingTop)||0;probe.remove();if(inset<1&&window.innerHeight>=window.screen.height-60)document.documentElement.style.setProperty('--native-top','30px')}
- function init(){fixStatusBar();addEntryPoints();setTimeout(runAutoBackup,4000);healthSync(false);scheduleReminders()}
- window.FitnessOSDevice={openHipCheck,hipDoneThisWeek,mergeHealthDays,pickValues,reminderPlan,bpStats,bpReportText,pdfFromLines,openBpWeek,openDeviceSheet,healthSync};
+ /* Home-screen widget (Android app): push today's numbers; handle its buttons */
+ let widgetT=0;
+ function pushWidget(){clearTimeout(widgetT);widgetT=setTimeout(()=>{const H=plugin('FitnessHealth'),A=window.FitnessOSApp;if(!H||!H.setWidget||!A||!A.todayFacts)return;try{
+  const f=A.todayFacts(),t=A.targets(),rd=A.readiness&&A.readiness(),pj=A.projection&&A.projection();
+  const kg=v=>Math.round(v).toLocaleString();
+  H.setWidget({title:(rd?{green:'🟢 ',amber:'🟡 ',red:'🔴 '}[rd.level]+rd.label:'Fitness OS')+' · '+new Date().toLocaleDateString(undefined,{weekday:'short'}),
+   ring1:'Check-in\n'+(f.checkin?'✓ Done':'—'),ring2:'Move\n'+(f.workout?'✓ '+f.workout.type.split(' ')[0]:kg(f.steps||0)+'/'+kg(t.steps)),ring3:'Fuel\n'+(f.protein||0)+'/'+t.protein+' g',ring4:'Reset\n'+(f.posture?'✓ Done':'—'),
+   line1:(N((db.daily.filter(d=>N(d.weight)!==null).sort((a,b)=>a.date.localeCompare(b.date)).pop()||{}).weight)?'Weight '+(db.daily.filter(d=>N(d.weight)!==null).sort((a,b)=>a.date.localeCompare(b.date)).pop().weight)+' lb':'No weigh-in yet')+(pj&&pj.eta?' · goal by '+new Date(pj.eta+'T12:00:00').toLocaleDateString(undefined,{month:'short',year:'numeric'}):'')}).catch(()=>{});
+ }catch(e){}},600)}
+ async function widgetActions(){const H=plugin('FitnessHealth'),A=window.FitnessOSApp;if(!H||!H.takeLaunchAction)return;
+  try{const r=await H.takeLaunchAction();if(r&&r.action&&A&&A.handleAction)setTimeout(()=>A.handleAction(r.action),500)}catch(e){}
+  try{H.addListener&&H.addListener('widgetAction',e=>{if(e&&e.action&&A&&A.handleAction)A.handleAction(e.action)})}catch(e){}}
+ function init(){fixStatusBar();addEntryPoints();setTimeout(runAutoBackup,4000);healthSync(false);scheduleReminders();pushWidget();widgetActions()}
+ window.FitnessOSDevice={scheduleReminders,pushWidget,openHipCheck,hipDoneThisWeek,mergeHealthDays,pickValues,reminderPlan,bpStats,bpReportText,pdfFromLines,openBpWeek,openDeviceSheet,healthSync};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,50),{once:true});else setTimeout(init,50);
 })();

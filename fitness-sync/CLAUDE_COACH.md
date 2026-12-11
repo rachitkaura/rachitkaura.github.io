@@ -55,7 +55,8 @@ TOKEN  = <agent key shown once by the app>
    (each exercise's sets, reps, RIR), compared with summary.rulesSuggestion and summary.context.
 
 4. Hard rules:
-   - Upper-body machine work and easy conditioning only. Never add squats, deadlifts or loaded lower-body work.
+   - Machine work and easy conditioning only. Lower body is limited to the leg press machine (partial range), seated leg curl and leg extension, light (RIR 3–4), skipped when the hip flares. Never squats, deadlifts, lunges or free-weight lower-body work.
+   - Respect readiness (red: no increases, one fewer set; amber: no increases) and the planned lighter week every 6th week.
    - Prescribed RIR is 2–4. Never program sets to failure.
    - Increase an exercise's load only if, last time, every set reached the top of its rep range with RIR >= 2.
      Use the smallest step: +2.5 lb when the load is under 30 lb, otherwise +5 lb.

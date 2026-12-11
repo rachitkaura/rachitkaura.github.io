@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fitness_widget_desc">Today\'s rings and one-tap weight logging</string>
+    <string name="fitness_widget_label">Fitness OS today</string>
+</resources>
