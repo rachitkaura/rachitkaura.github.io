@@ -245,7 +245,7 @@
   if(fl&&!$('#addFoodBtn')){const b=document.createElement('button');b.type='button';b.className='btn primary';b.id='addFoodBtn';b.textContent='➕ Add food';fl.prepend(b);fl.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';b.onclick=()=>openAddFood(today())}
   const g=$('#groceryBtn'),w=$('#weekBtn');if(g)g.textContent='🛒 Groceries';if(w)w.textContent='📅 Week';
   const tm=$('#trends .trend-more');
-  if(tm&&!$('#photosBtn')){const b=document.createElement('button');b.type='button';b.className='btn secondary';b.id='photosBtn';b.textContent='📸 Photos';tm.insertBefore(b,$('#historyBtn'));tm.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';b.onclick=openPhotos;const h=$('#historyBtn');if(h)h.textContent='History'}
+  if(false&&tm&&!$('#photosBtn')){const b=document.createElement('button');b.type='button';b.className='btn secondary';b.id='photosBtn';b.textContent='📸 Photos';tm.insertBefore(b,$('#historyBtn'));tm.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';b.onclick=openPhotos;const h=$('#historyBtn');if(h)h.textContent='History'}
  }
  window.FitnessOSExtras={pollEstimates,reviewEstimate,extraTotals,foodsFor,addFood,removeFood,openAddFood,openPhotos,fromOFF};
  function init(){addButtons();refreshBadge();pollEstimates();setInterval(()=>{if(!document.hidden)pollEstimates()},5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollEstimates()})}

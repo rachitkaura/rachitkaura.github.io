@@ -335,7 +335,7 @@
  document.head.appendChild(css);
  function addEntryPoints(){
   const coach=$('#coachhub');
-  if(coach&&!$('#deviceBtn')){
+  if(false&&coach&&!$('#deviceBtn')){
    const b=document.createElement('button');b.type='button';b.id='deviceBtn';b.className='panel sync-row tap';
    b.innerHTML='<span class="sync-dot" id="deviceDot"></span><span style="text-align:left"><b id="deviceTitle">Phone, reminders & BP week</b><small id="deviceSub"></small></span><svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2"><path d="m9 6 6 6-6 6"/></svg>';
    coach.appendChild(b);b.onclick=openDeviceSheet;

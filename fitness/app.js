@@ -161,8 +161,20 @@
   $$('.screen').forEach(s=>{const on=s.id===id;s.hidden=!on;if(on){s.classList.remove('enter');void s.offsetWidth;s.classList.add('enter')}});
   $$('.tabbar .tab').forEach(b=>{const on=b.dataset.tab===id;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   $('#appTitle').textContent=SCREENS[id];
+  $('#app').dataset.screen=id;
+  setSubtitle(id);
   if(renderers[id])renderers[id]();
   try{sessionStorage.setItem('fos_screen',id)}catch(e){}
+ }
+ function setSubtitle(id){
+  const el=$('#greet');if(!el)return;const f=todayFacts(),t=targets();
+  const h=new Date().getHours(),greet=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', Rachit';
+  const txt={home:(h<12?'Good morning':h<18?'Good afternoon':'Good evening'),
+   train:f.workout?'Done today: '+f.workout.type:/recovery/i.test(sessionTypeFor(f.date))?'Recovery day':'Planned: '+sessionTypeFor(f.date),
+   food:Math.max(0,t.calories-f.kcal).toLocaleString()+' kcal · '+Math.max(0,t.protein-f.protein)+' g protein to go',
+   trends:'Your progress over time',
+   coachhub:'Your plan for the next session'}[id]||'';
+  el.textContent=txt;
  }
  const legacyShow=window.showTab;
  window.showTab=function(id){
@@ -355,11 +367,9 @@
   $('#tiles').innerHTML=[
    '<button type="button" class="panel tile tap" data-metric="weight" style="--tile-c:var(--ring-1)"><span class="kicker">Weight</span><strong>'+fmt(lw,1)+'<small>lb</small></strong><span class="sub">'+(!w.length?(lw==null?'Log a weigh-in':'Start weight · log today\'s'):wd==null?'Log weigh-ins to see a trend':(wd<=0?'▼ ':'▲ ')+fmt(Math.abs(wd),1)+' lb · 14 days')+'</span><span class="spark">'+spark(w.map(p=>p.v),'#b9f26e')+'</span></button>',
    '<button type="button" class="panel tile tap" data-metric="sleep" style="--tile-c:var(--ring-4)"><span class="kicker">Sleep</span><strong>'+fmt(sleepNow,1)+'<small>h</small></strong><span class="sub">'+(sleepAvg==null?'Not logged yet':'14-day avg '+fmt(sleepAvg,1)+' h')+'</span><span class="spark">'+spark(sl.map(p=>p.v),'#a99cff')+'</span></button>',
-   '<button type="button" class="panel tile tap" data-metric="steps" style="--tile-c:var(--ring-2)"><span class="kicker">Steps</span><strong>'+fmt(f.steps)+'</strong><span class="sub">Goal '+fmt(t.steps)+'</span><span class="minibar"><i style="width:'+Math.round(clamp(f.steps/t.steps,0,1)*100)+'%"></i></span></button>',
-   '<button type="button" class="panel tile tap" data-metric="protein" style="--tile-c:var(--ring-3)"><span class="kicker">Protein</span><strong>'+fmt(f.protein)+'<small>g</small></strong><span class="sub">Goal '+t.protein+' g · '+fmt(f.kcal)+' kcal</span><span class="minibar"><i style="width:'+Math.round(clamp(f.protein/t.protein,0,1)*100)+'%"></i></span></button>'
   ].join('');
   const h=new Date().getHours();
-  $('#greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', Rachit';
+  setSubtitle('home');
   renderRankChip();
  };
  function ringAction(id){
@@ -749,7 +759,7 @@
   const p=activePlan(),stale=!p&&storedPlan(),date=T(),suf=sufficiency(date),meta=ls.get(META_KEY,{}),t=targets();
   const nextDate=p?p.forDate:nextStrengthDate(date);
   const type=p&&p.nextSession?p.nextSession.type:plannedType(nextDate);
-  $('#coachTitle').innerHTML=p?'Next session tuned by Claude':'Next session from your logs';
+  $('#coachTitle').textContent='Next session';
   $('#coachSub').innerHTML=(p?'<span class="badge claude">Claude</span> ':'<span class="badge">Rules engine</span> ')+esc(new Date(nextDate+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}))+' · '+esc(type);
   const exs=templates[type]?sessionExercises(type).map(e=>({e,r:recommend(e.name,e.reps,type)})):[];
   $('#planHead').innerHTML='<h3>'+esc(type)+'</h3><p class="note" style="font-size:12.5px">'+esc(p&&p.headline?p.headline:(exs.length?'Loads come from your last session and reps in reserve.':'Easy, symptom-free movement. Talk-test pace.'))+'</p>';
@@ -760,9 +770,10 @@
   const notes=(p?p.notes.concat(p.flags):[]);
   $('#coachNotes').innerHTML=extra+(notes.length?notes.map(n=>'<li>'+esc(n)+'</li>').join(''):'<li>'+(stale?'Last Claude plan was for '+esc(stale.forDate)+'. The rules engine is in charge until the next review.':'Claude’s notes will appear here after its first review.')+'</li><li>Progress only when every set reaches the top of the range with 2+ reps in reserve.</li><li>Upper-body only until your hip is assessed. Breathe through every rep.</li>');
   const ok=coachConfigured();
-  $('#syncDot').className='sync-dot '+(ok?(meta.lastError?'warn':'ok'):'');
-  $('#syncTitle').textContent=ok?(suf.ok?'Today is ready for Claude':'Today: '+suf.reason):'Daily Claude review is off';
-  $('#syncSub').textContent=ok?(meta.lastError?'Last error: '+meta.lastError:meta.lastUpload?'Last sent '+new Date(meta.lastUpload).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'Nothing sent yet'):'Connect your private Worker so Claude can tune each next session.';
+  const st=ok?(meta.lastError?['warn','Claude review: '+meta.lastError]:[suf.ok?'ok':'','Claude review on · '+(suf.ok?'today is ready':'today: '+suf.reason.toLowerCase())]):['','Claude review off · turn on in ☰ More'];
+  $('#coachSub').insertAdjacentHTML('afterend','');
+  let cs=$('#coachStatus');if(!cs){cs=document.createElement('p');cs.id='coachStatus';cs.className='coach-status';$('#coachSub').after(cs)}
+  cs.innerHTML='<i class="'+st[0]+'"></i>'+esc(st[1]);
  };
  const DEFAULT_WORKER='https://fitness-os-sync.rkaura94.workers.dev';
  function agentPrompt(worker,token){
@@ -814,6 +825,41 @@
   if($('#cOff'))$('#cOff').onclick=()=>{ls.setStr(TOKEN_KEY,'');status('Disconnected on this device.');refresh()};
  }
 
+ /* More: health checks, connections and data in one organized place */
+ function openMore(){
+  const D=window.FitnessOSDevice||{},X=window.FitnessOSExtras||{},meta=ls.get(META_KEY,{});
+  const chev='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  const row=(id,ico,title,sub)=>'<button type="button" class="more-row" data-more="'+id+'"><span class="ico" aria-hidden="true">'+ico+'</span><span><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span>'+chev+'</button>';
+  let bp='';try{const w=db.profile.bpWeek;bp=w&&!w.done?'In progress':'7-day home monitoring + report'}catch(e){}
+  let hc='';try{const s=JSON.parse(localStorage.getItem('fos_health_connect_v1')||'{}');hc=s.enabled?'Google Health sync on':'Google Health sync off'}catch(e){}
+  let rm='';try{rm=JSON.parse(localStorage.getItem('fos_reminders_v1')||'{}').enabled?'reminders on':'reminders off'}catch(e){}
+  openSheet('More','<span class="kicker">Health checks</span><div class="more-list" style="margin-top:8px">'+
+   row('posture','🧘','Posture & core routines','Guided, with animated demos')+
+   row('bp','🩺','Blood pressure week',bp)+
+   row('hip','🦴','Weekly hip check',(D.hipDoneThisWeek&&D.hipDoneThisWeek())?'Done this week':'30 seconds')+
+   row('photos','📸','Progress photos','On this device only')+
+   '</div><span class="kicker">Connections</span><div class="more-list" style="margin-top:8px">'+
+   row('claude','✨','Daily Claude review',coachConfigured()?(meta.lastError?'Needs attention':'Connected'):'Off')+
+   row('phone','📱','Google Health & reminders',(hc||'Android app')+(rm?' · '+rm:''))+
+   '</div><span class="kicker">Your data</span><div class="more-list" style="margin-top:8px">'+
+   row('checkin','📝','Full check-in','Waist, hip, BP, notes, macros')+
+   row('history','🗂️','History & hunter profile','Past check-ins, sessions, XP')+
+   row('backup','☁️','Backups & cloud sync','Export, import, encrypted sync')+
+   row('classic','🏋️','Classic workout logger','Rest timer and full session table')+'</div>');
+  $$('[data-more]',$('#sheetBody')).forEach(b=>b.onclick=()=>{const k=b.dataset.more;closeSheet(true);
+   if(k==='posture')return openPosture();
+   if(k==='bp'&&D.openBpWeek)return D.openBpWeek();
+   if(k==='hip'&&D.openHipCheck)return D.openHipCheck();
+   if(k==='photos'&&X.openPhotos)return X.openPhotos();
+   if(k==='claude')return openCoachSettings();
+   if(k==='phone'&&D.openDeviceSheet)return D.openDeviceSheet();
+   if(k==='checkin')return openLegacy('daily','Full check-in');
+   if(k==='history')return openLegacy('progress','History & hunter profile');
+   if(k==='backup')return openLegacy('progress','Backups & cloud sync',sec=>{const x=sec.querySelector('#syncPanel')||sec.querySelector('[data-backup]')||[...sec.querySelectorAll('.section-title,summary')].find(e=>/backup|sync/i.test(e.textContent));if(x){const d=x.closest('details');if(d)d.open=true;setTimeout(()=>x.scrollIntoView({block:'start'}),80)}});
+   if(k==='classic')return openLegacy('workout','Classic logger & rest timer');
+  });
+ }
+
  /* ------------------------------------------------------------------
     Wiring
     ------------------------------------------------------------------ */
@@ -826,6 +872,7 @@
    if(t.dataset.metric){chartState.metric=t.dataset.metric;chartState.first=true;return show('trends')}
    if(t.id==='nextBtn'){const f=todayFacts(),type=sessionTypeFor(f.date);if(!f.workout&&/recovery/i.test(type))return openPosture();return show('train')}
    if(t.id==='quickAdd')return openQuickLog();
+   if(t.id==='moreBtn')return openMore();
    if(t.id==='rankChip')return openLegacy('progress','Hunter profile',sec=>{const b=$('#ariseProgressPanel',sec);if(b)setTimeout(()=>b.scrollIntoView({block:'start'}),60)});
    if(t.dataset.type){train.type=t.dataset.type;train.page=0;stopRestPill();return renderers.train()}
    if(t.dataset.effort){train.draft.effort=t.dataset.effort;saveDraft();$$('[data-effort]').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));return}
@@ -897,6 +944,6 @@
   coachCycle();
   setInterval(()=>{if(!document.hidden&&current==='home')renderers.home()},60000);
  }
- window.FitnessOSApp={nextStrengthDate,openRecap,openAsk,signals,weekStats,needsDeload,show,refresh,buildSummary,validatePlan,recommend,sufficiency,targets,activePlan,openSheet,closeSheet};
+ window.FitnessOSApp={openMore,nextStrengthDate,openRecap,openAsk,signals,weekStats,needsDeload,show,refresh,buildSummary,validatePlan,recommend,sufficiency,targets,activePlan,openSheet,closeSheet};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
