@@ -56,6 +56,7 @@
   const date=T(),di=dayIdx(),rec=dailyFor(date)||{},state=mealState();
   let meals=0,kcal=0,protein=0;
   nutritionPlan[di].meals.forEach((m,mi)=>{if(mealDone(state,di,mi)){meals++;kcal+=m[2];protein+=m[3]}});
+  try{const ex=window.FitnessOSExtras&&FitnessOSExtras.extraTotals(date);if(ex&&ex.n){kcal+=Math.round(ex.k);protein+=Math.round(ex.p)}}catch(e){}
   const steps=N(rec.steps)||0,workout=db.workouts.find(w=>w.date===date)||null;
   let posture=false;try{posture=localStorage.getItem(postureStorageKey())==='1'}catch(e){}
   return {date,di,rec,checkin:N(rec.weight)!==null||N(rec.sleep)!==null,steps,workout,meals,kcal,protein,posture};
@@ -536,6 +537,7 @@
   $('#dayPick').innerHTML=nutritionPlan.map((d,i)=>{const done=d.meals.filter((m,mi)=>mealDone(state,i,mi)).length;return '<button type="button" class="'+(i===td?'today':'')+'" aria-pressed="'+(i===foodDay)+'" data-day="'+i+'" aria-label="'+esc(d.day)+(i===td?' (today)':'')+', '+done+' of 4 meals">'+esc(d.day.slice(0,3))+'<small>'+new Date(nutritionWeekDate(i)+'T12:00:00').getDate()+'</small><span class="done-dot"><i style="width:'+(done/4*100)+'%"></i></span></button>'}).join('');
   const day=nutritionPlan[foodDay];let k=0,p=0,c=0,fat=0;
   day.meals.forEach((m,mi)=>{if(mealDone(state,foodDay,mi)){k+=m[2];p+=m[3];c+=m[4];fat+=m[5]}});
+  try{const ex=window.FitnessOSExtras&&FitnessOSExtras.extraTotals(nutritionWeekDate(foodDay));if(ex&&ex.n){k+=Math.round(ex.k);p+=Math.round(ex.p);c+=Math.round(ex.c);fat+=Math.round(ex.f)}}catch(e){}
   const C=2*Math.PI*40,kp=clamp(k/t.calories,0,1);
   $('#kcalRing').innerHTML='<svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="40" stroke="rgba(255,255,255,.08)" stroke-width="9" fill="none"/><circle class="arc" cx="46" cy="46" r="40" stroke="url(#kg)" stroke-width="9" fill="none" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'" data-to="'+(C*(1-kp))+'"/><defs><linearGradient id="kg"><stop offset="0" stop-color="#b9f26e"/><stop offset="1" stop-color="#5fe1c1"/></linearGradient></defs></svg><div><strong>'+fmt(k)+'</strong><small>of '+fmt(t.calories)+' kcal</small></div>';
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const a=$('#kcalRing .arc');if(a)a.style.strokeDashoffset=a.dataset.to}));

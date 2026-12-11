@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
     <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />
 
+    <!-- Barcode scanning and progress photos -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
         <!-- Google Health (formerly Fitbit) and Google Fit, to show their names as data sources -->

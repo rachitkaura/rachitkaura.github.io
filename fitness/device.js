@@ -131,6 +131,7 @@
    if(p.checkin.on&&!f.checkin)push('checkin',1,at(date,p.checkin.time),'Morning check-in','Weight and sleep: one minute keeps your coach accurate.');
    if(p.workout.on&&!f.workout&&!/recovery/i.test(type))push('workout',2,at(date,p.workout.time),/conditioning/i.test(type)?'Easy conditioning today':type+' today',/conditioning/i.test(type)?'20–30 min at a talk-test pace.':'Your next loads are ready in Train.');
    if(p.checkin.on&&dayIdx(date)===6&&!(i===0&&hipDoneThisWeek()))push('hip',6,at(date,'10:30'),'Weekly hip check','30 seconds: rate stiffness, pain and putting on socks.');
+   if(p.checkin.on&&dayIdx(date)===6){let lp='';try{lp=localStorage.getItem('fitnessOS_last_photo')||''}catch(e){}if(!lp||lp<addDays(date,-27))push('photo',7,at(date,'10:45'),'Monthly progress photo','Front and side, same spot and light. Stays on your phone.')}
    if(p.food.on&&(f.meals||0)<3)push('food',3,at(date,p.food.time),'Fuel check','Tick the meals you ate so protein and calories stay on track.');
    if(p.bp.on&&bp&&bp.start&&date>=bp.start&&date<=addDays(bp.start,6)&&!bp.done){
     if(!f.bpAm)push('bpam',4,at(date,p.bp.am),'BP reading (morning)','Sit 5 minutes, then 2 readings 1 minute apart. Before caffeine and breakfast.');
@@ -360,7 +361,7 @@
  // Notification taps open the right place.
  const L=plugin('LocalNotifications');
  if(L&&L.addListener)L.addListener('localNotificationActionPerformed',ev=>{const k=ev&&ev.notification&&ev.notification.extra&&ev.notification.extra.k,A=App();
-  if(k==='workout'&&A.show)A.show('train');else if(k==='food'&&A.show)A.show('food');else if((k==='bpam'||k==='bppm'))openBpWeek();else if(k==='hip')openHipCheck();else if(k==='checkin'){const q=$('#quickAdd');if(q)q.click()}});
+  if(k==='workout'&&A.show)A.show('train');else if(k==='food'&&A.show)A.show('food');else if((k==='bpam'||k==='bppm'))openBpWeek();else if(k==='hip')openHipCheck();else if(k==='photo'&&window.FitnessOSExtras)FitnessOSExtras.openPhotos();else if(k==='checkin'){const q=$('#quickAdd');if(q)q.click()}});
  // Offline web app
  if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname!=='localhost')window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(e=>console.warn('Service worker registration failed',e))});
  // In the Android app, browser downloads don't save anywhere, so export by copy or share.
