@@ -111,9 +111,20 @@
     Reminders (Android app, local notifications)
     ------------------------------------------------------------------ */
  const REM_KEY='fos_reminders_v1';
- const REM_DEFAULT={checkin:{on:true,time:'09:00'},workout:{on:true,time:'19:00'},food:{on:false,time:'20:30'},bp:{on:true,am:'07:30',pm:'21:00'},winddown:{on:true},protein:{on:true,time:'18:00'}};
+ const REM_DEFAULT={checkin:{on:true,time:'09:00'},workout:{on:true,time:'19:00'},food:{on:false,time:'20:30'},bp:{on:true,am:'07:30',pm:'21:00'},winddown:{on:true,lead:45,lightsOut:true},protein:{on:true,time:'18:00'}};
  const remPrefs=()=>{const p=ls.get(REM_KEY,{});return {checkin:{...REM_DEFAULT.checkin,...p.checkin},workout:{...REM_DEFAULT.workout,...p.workout},food:{...REM_DEFAULT.food,...p.food},bp:{...REM_DEFAULT.bp,...p.bp},winddown:{...REM_DEFAULT.winddown,...p.winddown},protein:{...REM_DEFAULT.protein,...p.protein},enabled:!!p.enabled}};
- const bedtime=()=>{const b=db.profile&&db.profile.bedtime;return /^\d{2}:\d{2}$/.test(b||'')?b:'23:00'};
+ const bedPlanFor=date=>{try{const A=window.FitnessOSApp;if(A&&A.bedPlan)return A.bedPlan(date)}catch(e){}const b=db.profile&&db.profile.bedtime;const bed=/^\d{2}:\d{2}$/.test(b||'')?b:'23:00';return {bed,label:bed,shift:0,why:'',wake:null,target:7.5}};
+ const bedtime=()=>bedPlanFor().label;
+ function bedReminders(date,i,p,push){
+  // Wind-down (lead minutes before bed) and lights-out, worded with tomorrow's plan and recent sleep.
+  if(!p.winddown.on)return;
+  const bp=bedPlanFor(date),lead=[30,45,60,90].includes(Number(p.winddown.lead))?Number(p.winddown.lead):45;
+  let tomorrow='';try{const A=window.FitnessOSApp,ty=A&&A.sessionTypeFor?A.sessionTypeFor(addDays(date,1)):WEEK[dayIdx(addDays(date,1))];tomorrow=/recovery/i.test(ty)?'Recovery day tomorrow.':ty+' tomorrow.'}catch(e){}
+  const hrs=bp.wake?' for '+bp.target+' h before your '+fmtClock(bp.wake)+' alarm':'';
+  push('winddown',8,at(date,minus(bp.bed,lead)),'Wind down · bed by '+bp.label,(bp.shift?'Bed '+bp.shift+' min earlier tonight: your last 3 nights averaged '+(Math.round(bp.avg*10)/10)+' h. ':'')+'Dim lights, screens away'+hrs+'. '+tomorrow);
+  if(p.winddown.lightsOut)push('lightsout',0,at(date,bp.bed),'Lights out','Phone on the charger, away from the bed. '+(bp.wake?'Alarm '+fmtClock(bp.wake)+'.':''));
+ }
+ const fmtClock=h=>{try{return new Date('2000-01-01T'+h).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}catch(e){return h}};
  function minus(hhmm,min){const [h,m]=hhmm.split(':').map(Number);let t=(h*60+m-min+1440)%1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
  const WEEK=['Upper A','Easy conditioning','Upper B','Easy conditioning','Upper C','Recovery','Recovery'];
  const dayIdx=s=>(new Date(s+'T12:00:00').getDay()+6)%7;
@@ -134,7 +145,7 @@
    if(p.workout.on&&!f.workout&&!/recovery/i.test(type))push('workout',2,at(date,p.workout.time),/conditioning/i.test(type)?'Easy conditioning today':type+' today',/conditioning/i.test(type)?'20–30 min at a talk-test pace.':'Your next loads are ready in Train.');
    if(p.checkin.on&&dayIdx(date)===6&&!(i===0&&hipDoneThisWeek()))push('hip',6,at(date,'10:30'),'Weekly hip check','30 seconds: rate stiffness, pain and putting on socks.');
    if(p.checkin.on&&dayIdx(date)===6){let lp='';try{lp=localStorage.getItem('fitnessOS_last_photo')||''}catch(e){}if(!lp||lp<addDays(date,-27))push('photo',7,at(date,'10:45'),'Monthly progress photo','Front and side, same spot and light. Stays on your phone.')}
-   if(p.winddown.on){push('winddown',8,at(date,minus(bedtime(),45)),'Wind down','Bed by '+bedtime()+'. Screens dim, lights low, tomorrow\'s clothes out.')}
+   bedReminders(date,i,p,push);
    if(p.protein.on){let pr=null,goal=180;try{const A=window.FitnessOSApp;if(i===0&&A&&A.todayFacts){pr=A.todayFacts().protein;goal=A.targets().protein}}catch(e){}if(i>0||pr===null||pr<goal*0.55)push('protein',9,at(date,p.protein.time),'Protein check',i===0&&pr!==null?(goal-pr)+' g to go. A shake, Greek yogurt or tuna closes most of it.':'Halfway through the day: are you on pace for your protein?')}
    if(p.food.on&&(f.meals||0)<3)push('food',3,at(date,p.food.time),'Fuel check','Tick the meals you ate so protein and calories stay on track.');
    if(p.bp.on&&bp&&bp.start&&date>=bp.start&&date<=addDays(bp.start,6)&&!bp.done){
@@ -311,7 +322,7 @@
   if(native){
    html+=toggleRow('remOn','Smart reminders','Only fire if you haven\'t done the thing yet.',rp.enabled);
    const timeRow=(k,label,v)=>'<div class="formgrid" style="grid-template-columns:auto minmax(0,1fr) 120px;align-items:center"><input type="checkbox" id="r_'+k+'"'+(rp[k].on?' checked':'')+' aria-label="'+esc(label)+'" style="width:22px;height:22px;min-height:22px"><label for="r_'+k+'" style="font-size:13.5px">'+esc(label)+'</label><input type="time" id="t_'+k+'" value="'+esc(v)+'" aria-label="'+esc(label)+' time"></div>';
-   html+=timeRow('checkin','Morning check-in',rp.checkin.time)+timeRow('workout','Training days',rp.workout.time)+timeRow('food','Evening fuel check',rp.food.time)+timeRow('protein','Protein pace check',rp.protein.time)+'<div class="formgrid" style="grid-template-columns:auto minmax(0,1fr);align-items:center"><input type="checkbox" id="r_winddown"'+(rp.winddown.on?' checked':'')+' style="width:22px;height:22px;min-height:22px"><label for="r_winddown" style="font-size:13.5px">Wind-down 45 min before bed ('+esc(bedtime())+', set in Goals & profile)</label></div>';
+   html+=timeRow('checkin','Morning check-in',rp.checkin.time)+timeRow('workout','Training days',rp.workout.time)+timeRow('food','Evening fuel check',rp.food.time)+timeRow('protein','Protein pace check',rp.protein.time)+'<div class="formgrid" style="grid-template-columns:auto minmax(0,1fr) 120px;align-items:center"><input type="checkbox" id="r_winddown"'+(rp.winddown.on?' checked':'')+' aria-label="Wind-down reminder" style="width:22px;height:22px;min-height:22px"><label for="r_winddown" style="font-size:13.5px">Wind-down before bed</label><select id="t_winddown" aria-label="Minutes before bed">'+[30,45,60,90].map(m=>'<option value="'+m+'"'+(Number(rp.winddown.lead)===m?' selected':'')+'>'+m+' min</option>').join('')+'</select></div><div class="formgrid" style="grid-template-columns:auto minmax(0,1fr);align-items:center"><input type="checkbox" id="r_lightsout"'+(rp.winddown.lightsOut?' checked':'')+' style="width:22px;height:22px;min-height:22px"><label for="r_lightsout" style="font-size:13.5px">Lights-out at bedtime</label></div><p class="note" style="font-size:12px;margin:-2px 0 0">Tonight: bed by <b>'+esc(bedtime())+'</b>'+(bedPlanFor().why?' ('+esc(bedPlanFor().why)+')':'')+'. Change it in Goals &amp; profile.</p>';
    html+='<div class="formgrid" style="grid-template-columns:auto minmax(0,1fr) 100px 100px;align-items:center"><input type="checkbox" id="r_bp"'+(rp.bp.on?' checked':'')+' aria-label="BP week reminders" style="width:22px;height:22px;min-height:22px"><label for="r_bp" style="font-size:13.5px">BP week (AM / PM)</label><input type="time" id="t_bpam" value="'+esc(rp.bp.am)+'" aria-label="Morning BP time"><input type="time" id="t_bppm" value="'+esc(rp.bp.pm)+'" aria-label="Evening BP time"></div>';
   }else html+='<p class="note">Reminders work in the Android app. In a browser, notifications only arrive while the page is open.</p>';
   html+='<span class="kicker" style="margin-top:8px">Hip</span><button type="button" class="btn secondary" id="hipOpen">'+(hipDoneThisWeek()?'✓ Hip check done this week · update':'Weekly hip check (30 s)')+'</button>';
@@ -324,7 +335,7 @@
   if($('#hcSource'))$('#hcSource').onchange=async e=>{ls.set(HC_KEY,{...hcState(),source:e.target.value});if(hcState().enabled)await healthSync(true)};
   if($('#hcSettings'))$('#hcSettings').onclick=()=>{const H=plugin('FitnessHealth');if(H)H.openSettings()};
   if($('#remOn'))$('#remOn').onchange=async e=>{const ok=await enableReminders(e.target.checked);if(!ok)e.target.checked=false;else toastSafe(e.target.checked?'Reminders on.':'Reminders off.')};
-  const savePrefs=()=>{const cur=ls.get(REM_KEY,{});ls.set(REM_KEY,{...cur,checkin:{on:$('#r_checkin').checked,time:$('#t_checkin').value||'09:00'},workout:{on:$('#r_workout').checked,time:$('#t_workout').value||'19:00'},food:{on:$('#r_food').checked,time:$('#t_food').value||'20:30'},bp:{on:$('#r_bp').checked,am:$('#t_bpam').value||'07:30',pm:$('#t_bppm').value||'21:00'},protein:{on:$('#r_protein').checked,time:$('#t_protein').value||'18:00'},winddown:{on:$('#r_winddown').checked}});scheduleReminders()};
+  const savePrefs=()=>{const cur=ls.get(REM_KEY,{});ls.set(REM_KEY,{...cur,checkin:{on:$('#r_checkin').checked,time:$('#t_checkin').value||'09:00'},workout:{on:$('#r_workout').checked,time:$('#t_workout').value||'19:00'},food:{on:$('#r_food').checked,time:$('#t_food').value||'20:30'},bp:{on:$('#r_bp').checked,am:$('#t_bpam').value||'07:30',pm:$('#t_bppm').value||'21:00'},protein:{on:$('#r_protein').checked,time:$('#t_protein').value||'18:00'},winddown:{on:$('#r_winddown').checked,lead:Number($('#t_winddown').value)||45,lightsOut:$('#r_lightsout').checked}});scheduleReminders()};
   $$('[id^="r_"],[id^="t_"]').forEach(el=>el.addEventListener('change',savePrefs));
   $('#hipOpen').onclick=()=>{A.closeSheet(true);openHipCheck()};
   $('#bpOpen').onclick=()=>{A.closeSheet(true);openBpWeek()};

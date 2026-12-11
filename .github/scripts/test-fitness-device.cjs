@@ -53,6 +53,23 @@ assert.ok(!kinds.includes("checkin"), "check-in reminder is skipped once logged"
 assert.ok(kinds.includes("workout"), "Thursday conditioning reminder is scheduled");
 assert.ok(D.reminderPlan(morning).every(r => r.id >= 20000 && r.id < 20100), "reminder ids stay in their own range");
 console.log("PASS reminders skip completed items");
+{
+  const bedPlan = d => ({ bed: "22:30", label: "10:30 PM", shift: d === T ? 20 : 0, avg: 6.4, wake: "06:30", target: 7.5, why: "" });
+  ctx.window.FitnessOSApp = { bedPlan, sessionTypeFor: () => "Upper C" };
+  store.fos_reminders_v1 = JSON.stringify({ enabled: true, winddown: { on: true, lead: 60, lightsOut: true } });
+  const tonight = D.reminderPlan(morning).filter(r => r.extra.date === T);
+  const wd = tonight.find(r => r.extra.k === "winddown"), lo = tonight.find(r => r.extra.k === "lightsout");
+  assert.ok(wd && lo, "wind-down and lights-out are both scheduled");
+  assert.equal(wd.at.getHours() * 60 + wd.at.getMinutes(), 21 * 60 + 30, "wind-down fires the chosen lead time before bed");
+  assert.equal(lo.at.getHours() * 60 + lo.at.getMinutes(), 22 * 60 + 30, "lights-out fires at bedtime");
+  assert.match(wd.body, /20 min earlier/, "a short-sleep streak moves bed earlier and says why");
+  assert.match(wd.body, /Upper C tomorrow/, "wind-down mentions tomorrow's session");
+  assert.equal(new Set(D.reminderPlan(morning).map(r => r.id)).size, D.reminderPlan(morning).length, "reminder ids are unique");
+  store.fos_reminders_v1 = JSON.stringify({ enabled: true, winddown: { on: true, lightsOut: false } });
+  assert.ok(!D.reminderPlan(morning).some(r => r.extra.k === "lightsout"), "lights-out can be turned off");
+  delete ctx.window.FitnessOSApp;
+  console.log("PASS bedtime reminders: lead time, lights-out, catch-up and tomorrow's plan");
+}
 
 const week = { start: "2026-12-01", readings: [] };
 for (let i = 0; i < 7; i++) for (const slot of ["am", "pm"]) for (const k of [1, 2])

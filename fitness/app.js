@@ -102,7 +102,24 @@
  const prof=()=>db.profile||{};
  const userName=()=>String(prof().name||'Rachit').slice(0,30);
  const goalWeight=()=>N(prof().target)||180;
- const bedtime=()=>/^\d{2}:\d{2}$/.test(prof().bedtime||'')?prof().bedtime:'23:00';
+ const HHMM=/^\d{2}:\d{2}$/;
+ const toMin=h=>{const [a,b]=h.split(':').map(Number);return a*60+b};
+ const toHHMM=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+ const clock=h=>new Date('2000-01-01T'+h).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+ /* Bedtime plan. 'wake' mode: wake time − sleep target − 15 min to fall asleep.
+    If the last 3 logged nights average 30+ min under target, bed moves earlier by
+    half the shortfall (max 30 min) until you catch up. */
+ function bedPlan(date){
+  date=date||T();const p=prof(),target=N(p.sleepTarget)||7.5,wake=HHMM.test(p.wakeTime||'')?p.wakeTime:null;
+  const mode=p.bedMode==='fixed'||!wake?'fixed':'wake';
+  const base=mode==='wake'?toHHMM(toMin(wake)-target*60-15):(HHMM.test(p.bedtime||'')?p.bedtime:'23:00');
+  const nights=seriesFor('sleep',addDays(date,-10)).filter(x=>x.date<=date).slice(-3);
+  const avg=nights.length===3?nights.reduce((a,b)=>a+b.v,0)/3:null,short=avg!==null?target-avg:0;
+  const shift=short>=0.5?Math.min(30,Math.round(short*60/2/5)*5):0;
+  const bed=toHHMM(toMin(base)-shift);
+  return {bed,base,wake:mode==='wake'?wake:null,mode,target,avg,shift,label:clock(bed),why:shift?'3-night average '+fmt(avg,1)+' h, so bed '+shift+' min earlier until you catch up':''};
+ }
+ const bedtime=()=>bedPlan().bed;
  const ageYears=()=>{const y=N(prof().birthYear)||1994;return y&&y>1920?new Date().getFullYear()-y:null};
  function hrZone(){const a=ageYears();if(!a)return null;const max=Math.round(208-0.7*a);return {max,lo:Math.round(max*0.6),hi:Math.round(max*0.7)}}
  /* Rising step floor: last week's average rounded to 500, plus 500 (5,000–10,000), recalculated each Monday */
@@ -458,7 +475,7 @@
   const sleepNow=N(f.rec.sleep),sleepAvg=sl.length?sl.reduce((a,b)=>a+b.v,0)/sl.length:null;
   $('#tiles').innerHTML=[
    '<button type="button" class="panel tile tap" data-metric="weight" style="--tile-c:var(--ring-1)"><span class="kicker">Weight</span><strong>'+fmt(lw,1)+'<small>lb</small></strong><span class="sub">'+(!w.length?(lw==null?'Log a weigh-in':'Start weight · log today\'s'):wd==null?'Log weigh-ins to see a trend':(wd<=0?'▼ ':'▲ ')+fmt(Math.abs(wd),1)+' lb · 14 days')+(()=>{const pj=projection();return pj&&pj.eta?' · '+goalWeight()+' by '+monthYear(pj.eta):''})()+'</span><span class="spark">'+spark(w.map(p=>p.v),'#b9f26e')+'</span></button>',
-   '<button type="button" class="panel tile tap" data-metric="sleep" style="--tile-c:var(--ring-4)"><span class="kicker">Sleep</span><strong>'+fmt(sleepNow,1)+'<small>h</small></strong><span class="sub">'+(sleepAvg==null?'Not logged yet':'14-day avg '+fmt(sleepAvg,1)+' h')+' · bed by '+new Date('2000-01-01T'+bedtime()).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</span><span class="spark">'+spark(sl.map(p=>p.v),'#a99cff')+'</span></button>',
+   '<button type="button" class="panel tile tap" data-metric="sleep" style="--tile-c:var(--ring-4)"><span class="kicker">Sleep</span><strong>'+fmt(sleepNow,1)+'<small>h</small></strong><span class="sub">'+(sleepAvg==null?'Not logged yet':'14-day avg '+fmt(sleepAvg,1)+' h')+' · bed by '+bedPlan().label+(bedPlan().shift?' (catch-up)':'')+'</span><span class="spark">'+spark(sl.map(p=>p.v),'#a99cff')+'</span></button>',
   ].join('');
   const h=new Date().getHours();
   setSubtitle('home');
@@ -959,17 +976,23 @@
    '<div class="formgrid">'+num('pfStart','Start weight (lb)',p.startWeight,'0.1','lb')+num('pfGoal','Goal weight (lb)',p.target,'0.1','lb')+'</div>'+
    '<div class="formgrid">'+num('pfWaist','Start waist (in)',p.startWaist,'0.1','in')+num('pfBirth','Birth year',p.birthYear||1994,'1','',null)+'</div>'+
    '<div class="formgrid">'+num('pfKcal','Calories / day',p.calories,'10','kcal')+num('pfProtein','Protein / day (g)',p.protein,'5','g')+'</div>'+
-   '<div class="formgrid"><div class="field"><label for="pfBed">Bedtime</label><input id="pfBed" type="time" value="'+esc(bedtime())+'"></div>'+num('pfSleep','Sleep target (h)',p.sleepTarget||7.5,'0.25','h')+'</div>'+
+   (()=>{const bp=bedPlan(),wm=bp.mode==='wake';return '<div class="field"><label for="pfBedMode">Bedtime</label><select id="pfBedMode"><option value="wake"'+(wm?' selected':'')+'>Work it out from my wake-up time</option><option value="fixed"'+(wm?'':' selected')+'>Fixed bedtime</option></select></div>'+
+    '<div class="formgrid"><div class="field" id="pfWakeWrap"'+(wm?'':' hidden')+'><label for="pfWake">Wake-up time</label><input id="pfWake" type="time" value="'+esc(p.wakeTime||'06:30')+'"></div><div class="field" id="pfBedWrap"'+(wm?' hidden':'')+'><label for="pfBed">Bedtime</label><input id="pfBed" type="time" value="'+esc(HHMM.test(p.bedtime||'')?p.bedtime:'23:00')+'"></div>'+num('pfSleep','Sleep target (h)',p.sleepTarget||7.5,'0.25','h')+'</div>'+
+    '<p class="note" id="pfBedNote" style="font-size:12px;margin-top:-4px"></p>'})()+
    '<div class="field"><label for="pfStepMode">Daily steps</label><select id="pfStepMode"><option value="auto"'+(fm?'':' selected')+'>Rising floor: last week\'s average + 500 (now '+fmt(stepFloor())+')</option><option value="fixed"'+(fm?' selected':'')+'>Fixed goal</option></select></div>'+
    '<div class="field" id="pfStepWrap"'+(fm?'':' hidden')+'><label for="pfSteps">Fixed step goal</label><input id="pfSteps" type="number" step="500" value="'+esc(p.stepGoal||8000)+'"></div>'+
    '<p class="note" style="font-size:12px">'+(hrZone()?'Easy cardio zone: <b>'+hrZone().lo+'–'+hrZone().hi+' bpm</b> (60–70% of estimated max '+hrZone().max+').':'')+' Your Claude coach can still override targets in its plan.</p>'+
    '<button type="button" class="btn primary" id="pfSave" style="width:100%">'+(first?'Start':'Save')+'</button></div>');
   $('#pfStepMode').onchange=e=>{$('#pfStepWrap').hidden=e.target.value!=='fixed'};
+  const bedNote=()=>{const wm=$('#pfBedMode').value==='wake';$('#pfWakeWrap').hidden=!wm;$('#pfBedWrap').hidden=wm;const tg=N($('#pfSleep').value)||7.5;
+   if(wm&&HHMM.test($('#pfWake').value)){const b=toHHMM(toMin($('#pfWake').value)-tg*60-15);$('#pfBedNote').textContent='Bed by '+clock(b)+': '+fmt(tg,2)+' h of sleep plus 15 min to fall asleep before '+clock($('#pfWake').value)+'.'}
+   else $('#pfBedNote').textContent='Wind-down reminders follow this bedtime.'};
+  ['pfBedMode','pfWake','pfSleep'].forEach(id=>$('#'+id).addEventListener('input',bedNote));$('#pfBedMode').onchange=bedNote;bedNote();
   $('#pfSave').onclick=()=>{
    const v=id=>{const x=N($('#'+id).value);return x};
    const d=db.profile;d.name=($('#pfName').value||'').trim().slice(0,30)||'Rachit';
    [['pfStart','startWeight',80,700],['pfGoal','target',80,700],['pfWaist','startWaist',20,80],['pfBirth','birthYear',1920,new Date().getFullYear()-10],['pfKcal','calories',1000,6000],['pfProtein','protein',40,400],['pfSleep','sleepTarget',4,12]].forEach(([id,k,lo,hi])=>{const x=v(id);if(x!==null&&x>=lo&&x<=hi)d[k]=x});
-   if(/^\d{2}:\d{2}$/.test($('#pfBed').value))d.bedtime=$('#pfBed').value;
+   d.bedMode=$('#pfBedMode').value;if(HHMM.test($('#pfWake').value))d.wakeTime=$('#pfWake').value;if(HHMM.test($('#pfBed').value))d.bedtime=$('#pfBed').value;
    d.stepMode=$('#pfStepMode').value;const sg=v('pfSteps');if(sg&&sg>=2000&&sg<=30000)d.stepGoal=sg;delete d.stepFloor;d.onboarded=true;
    persist();closeSheet();refresh();try{if(window.FitnessOSDevice&&FitnessOSDevice.scheduleReminders)FitnessOSDevice.scheduleReminders()}catch(e){}
    toastSafe(first?'All set. Log your first check-in when you\'re ready.':'Saved.');queueCoachUpload();
@@ -1098,6 +1121,6 @@
   coachCycle();
   setInterval(()=>{if(!document.hidden&&current==='home')renderers.home()},60000);
  }
- window.FitnessOSApp={handleAction,openProfile,openProtein,readiness,projection,stepFloor,muscleSets,sessionPRs,programWeek,isDeloadWeek,hipFlare,hrZone,todayFacts,openMore,nextStrengthDate,openRecap,openAsk,signals,weekStats,needsDeload,show,refresh,buildSummary,validatePlan,recommend,sufficiency,targets,activePlan,openSheet,closeSheet};
+ window.FitnessOSApp={bedPlan,sessionTypeFor,handleAction,openProfile,openProtein,readiness,projection,stepFloor,muscleSets,sessionPRs,programWeek,isDeloadWeek,hipFlare,hrZone,todayFacts,openMore,nextStrengthDate,openRecap,openAsk,signals,weekStats,needsDeload,show,refresh,buildSummary,validatePlan,recommend,sufficiency,targets,activePlan,openSheet,closeSheet};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
