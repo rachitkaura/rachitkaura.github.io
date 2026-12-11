@@ -559,7 +559,7 @@ html{scroll-padding-bottom:120px}
  html{scroll-behavior:auto}
  *,*:before,*:after{animation:none!important;transition:none!important}
 }
-</style><link rel="stylesheet" href="./app.css?v=20261211-v16">
+</style><link rel="stylesheet" href="./app.css?v=20261211-v18">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -622,13 +622,13 @@ html{scroll-padding-bottom:120px}
     <div class="field"><label for="quickSleep">Sleep · hours</label><input id="quickSleep" type="number" step=".25" inputmode="decimal" placeholder="e.g. 7"></div>
     <div class="field"><label for="quickRhr">Resting HR · bpm</label><input id="quickRhr" type="number" inputmode="numeric" placeholder="Optional"></div>
     <div class="field"><label for="quickSteps">Steps</label><input id="quickSteps" type="number" min="0" max="100000" step="100" inputmode="numeric" placeholder="e.g. 8,000"></div>
-    <details class="quick-extra"><summary>MORE READINGS · ENERGY & BLOOD PRESSURE</summary><div class="formgrid">
+    <details class="quick-extra"><summary>Energy and blood pressure</summary><div class="formgrid">
      <div class="field"><label for="quickEnergy">Energy</label><select id="quickEnergy"><option value="">Not recorded</option><option value="1">1 · Very low</option><option value="2">2 · Low</option><option value="3">3 · Moderate</option><option value="4">4 · Good</option><option value="5">5 · High</option></select></div>
      <div class="field"><label for="quickSys">BP systolic</label><input id="quickSys" type="number" inputmode="numeric" placeholder="Optional"></div>
      <div class="field"><label for="quickDia">BP diastolic</label><input id="quickDia" type="number" inputmode="numeric" placeholder="Optional"></div>
     </div></details>
    </div>
-   <div class="actions"><button class="btn primary" onclick="saveTodayQuick()">SAVE CHECK-IN</button><button class="btn secondary" onclick="showTab('daily')">MORE METRICS</button></div>
+   <div class="actions"><button class="btn primary" onclick="saveTodayQuick()">Save check-in</button><button class="btn secondary" onclick="showTab('daily')">More metrics</button></div>
    <p class="note" id="quickCheckinStatus">Weight and sleep are the minimum useful daily inputs; BP is optional unless you're in a monitoring week.</p>
   </div>
   <div class="card today-action-card">
@@ -1572,7 +1572,7 @@ paintRest();
 })();
 </script>
 
-<script src="./enhancements.js?v=20261211-v16"></script>
+<script src="./enhancements.js?v=20261211-v18"></script>
 <script>
 (function(){
  'use strict';
@@ -1630,8 +1630,8 @@ paintRest();
 })();
 </script>
 
-<script src="./demos.js?v=20261211-v16"></script>
-<script src="./app.js?v=20261211-v16"></script>
-<script src="./device.js?v=20261211-v16"></script>
-<script src="./extras.js?v=20261211-v16"></script>
+<script src="./demos.js?v=20261211-v18"></script>
+<script src="./app.js?v=20261211-v18"></script>
+<script src="./device.js?v=20261211-v18"></script>
+<script src="./extras.js?v=20261211-v18"></script>
 </body></html>

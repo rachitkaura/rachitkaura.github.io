@@ -90,7 +90,7 @@
   const A=App();if(!A.openSheet)return;
   const recent=ls.get(RECENT_KEY,[]),list=foodsFor(date);
   A.openSheet('Add food','<div class="form-stack">'+
-   '<div class="actions" style="margin-top:0"><button type="button" class="btn primary" id="fScan">📷 Scan barcode</button><label class="btn secondary" for="fPhoto">🍽️ Photo estimate</label><button type="button" class="btn secondary" id="fManualBtn">✏️ Manual</button></div>'+
+   '<div class="actions" style="margin-top:0"><button type="button" class="btn primary" id="fScan">'+(window.FitnessOSIcon||(()=>''))('scan')+'<span>Scan barcode</span></button><label class="btn secondary" for="fPhoto">'+(window.FitnessOSIcon||(()=>''))('camera')+'<span>Photo estimate</span></label><button type="button" class="btn secondary" id="fManualBtn">'+(window.FitnessOSIcon||(()=>''))('edit')+'<span>Manual</span></button></div>'+
    '<input id="fPhoto" type="file" accept="image/*" capture="environment" hidden>'+
    '<div id="fPhotoNote" hidden class="panel" style="padding:12px"><div class="field"><label for="fPhotoText">Anything Claude should know? (optional)</label><input id="fPhotoText" maxlength="200" placeholder="e.g. large portion, cooked in butter, ate half"></div><button type="button" class="btn primary" id="fPhotoSend" style="width:100%;margin-top:10px">Send for estimate</button><p class="note" style="font-size:12px;margin-top:8px">Claude checks for photos hourly from about 8 AM to 10 PM using your Claude plan. The photo is deleted from your server once it\'s estimated.</p></div>'+
    photoSection(date)+
@@ -99,7 +99,7 @@
    '<div class="formgrid" style="grid-template-columns:minmax(0,1fr) auto"><div class="field"><label for="fCode">Barcode or search</label><input id="fCode" inputmode="search" placeholder="e.g. 0068100084245 or \'oikos 0%\'"></div><button type="button" class="btn secondary" id="fFind" style="align-self:end">Find</button></div>'+
    '<div id="fResults" class="plan-list"></div>'+
    '<div id="fForm" hidden class="panel" style="padding:14px"><div class="field"><label for="fName">Food</label><input id="fName" maxlength="80"></div><div class="formgrid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px"><div class="field"><label for="fK">kcal</label><input id="fK" type="number" inputmode="decimal"></div><div class="field"><label for="fP">Protein g</label><input id="fP" type="number" inputmode="decimal"></div><div class="field"><label for="fC">Carbs g</label><input id="fC" type="number" inputmode="decimal"></div><div class="field"><label for="fF">Fat g</label><input id="fF" type="number" inputmode="decimal"></div></div><div class="formgrid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:10px"><div class="field"><label for="fS">Servings</label><input id="fS" type="number" inputmode="decimal" value="1" step="0.25" min="0.25"></div><div class="field"><label>Per</label><input id="fU" readonly></div></div><button type="button" class="btn primary" id="fAdd" style="width:100%;margin-top:12px">Add to today</button></div>'+
-   (recent.length?'<span class="kicker">Recent</span><div class="plan-list">'+recent.slice(0,8).map((f,i)=>'<button type="button" class="plan-row tap" data-recent="'+i+'" style="text-align:left;color:var(--text);width:100%"><span class="mini" style="display:grid;place-items:center;font-size:22px">🍽️</span><span><b>'+esc(f.name)+'</b><small>'+esc(f.brand?f.brand+' · ':'')+f.kcal+' kcal · P '+f.protein+' g per '+esc(f.unit)+'</small></span><span class="load">+</span></button>').join('')+'</div>':'')+
+   (recent.length?'<span class="kicker">Recent</span><div class="plan-list">'+recent.slice(0,8).map((f,i)=>'<button type="button" class="plan-row tap" data-recent="'+i+'" style="text-align:left;color:var(--text);width:100%"><span class="mini" style="display:grid;place-items:center;">'+(window.FitnessOSIcon||(()=>''))('bowl')+'</span><span><b>'+esc(f.name)+'</b><small>'+esc(f.brand?f.brand+' · ':'')+f.kcal+' kcal · P '+f.protein+' g per '+esc(f.unit)+'</small></span><span class="load">+</span></button>').join('')+'</div>':'')+
    (list.length?'<span class="kicker">Logged today</span><div class="plan-list">'+list.map(f=>'<div class="plan-row"><span class="mini" style="display:grid;place-items:center;font-size:22px">✓</span><span><b>'+esc(f.name)+'</b><small>'+Math.round((N(f.kcal)||0)*(N(f.servings)||1))+' kcal · P '+r1((N(f.protein)||0)*(N(f.servings)||1))+' g'+((N(f.servings)||1)!==1?' · '+f.servings+'×':'')+'</small></span><button type="button" class="btn secondary" data-del-food="'+esc(f.id)+'" aria-label="Remove '+esc(f.name)+'" style="min-height:36px;padding:0 10px">✕</button></div>').join('')+'</div>':'')+
    '<p class="note" style="font-size:11.5px">Product data from Open Food Facts (community database). Check the label if numbers look off.</p></div>',stopScan);
   const show=f=>{$('#fForm').hidden=false;$('#fName').value=f.name+(f.brand?' ('+f.brand+')':'');$('#fK').value=f.kcal??'';$('#fP').value=f.protein??'';$('#fC').value=f.carbs??'';$('#fF').value=f.fat??'';$('#fU').value=f.unit||'serving';$('#fForm').dataset.code=f.code||'';$('#fForm').scrollIntoView({block:'nearest'})};
@@ -114,7 +114,7 @@
   $$('[data-pm-dismiss]').forEach(b=>b.onclick=()=>{const l=ls.get(PM_KEY,[]).filter(x=>x.id!==b.dataset.pmDismiss);ls.set(PM_KEY,l);refreshBadge();App().closeSheet(true);openAddFood(date)});
   $('#fFind').onclick=async()=>{const q=$('#fCode').value.trim();if(!q)return;if(/^\d{8,14}$/.test(q))return byCode(q);msg('Searching…');
    try{const rs=await searchFoods(q);msg(rs.length?'':'No matches. Try other words or enter it manually.');
-    $('#fResults').innerHTML=rs.map((f,i)=>'<button type="button" class="plan-row tap" data-res="'+i+'" style="text-align:left;color:var(--text);width:100%"><span class="mini" style="display:grid;place-items:center;font-size:22px">🔎</span><span><b>'+esc(f.name)+'</b><small>'+esc(f.brand?f.brand+' · ':'')+f.kcal+' kcal · P '+f.protein+' g per '+esc(f.unit)+'</small></span><span class="load">+</span></button>').join('');
+    $('#fResults').innerHTML=rs.map((f,i)=>'<button type="button" class="plan-row tap" data-res="'+i+'" style="text-align:left;color:var(--text);width:100%"><span class="mini" style="display:grid;place-items:center;">'+(window.FitnessOSIcon||(()=>''))('scan')+'</span><span><b>'+esc(f.name)+'</b><small>'+esc(f.brand?f.brand+' · ':'')+f.kcal+' kcal · P '+f.protein+' g per '+esc(f.unit)+'</small></span><span class="load">+</span></button>').join('');
     $$('[data-res]').forEach(b=>b.onclick=()=>show(rs[Number(b.dataset.res)]));
    }catch(e){msg('Search failed: '+(e.message||e))}};
   $('#fCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#fFind').click()});
@@ -166,7 +166,7 @@
   }catch(e){console.warn('Estimate check failed',e)}
   finally{polling=false;refreshBadge()}
  }
- function refreshBadge(){const b=$('#addFoodBtn');if(!b)return;const n=ls.get(PM_KEY,[]).filter(x=>x.status==='ready').length;b.textContent=n?'➕ Add food · '+n+' ready':'➕ Add food'}
+ function refreshBadge(){const b=$('#addFoodBtn');if(!b)return;const n=ls.get(PM_KEY,[]).filter(x=>x.status==='ready').length;const ic=window.FitnessOSIcon?window.FitnessOSIcon('plus'):'';b.innerHTML=ic+'<span>Add food</span>'+(n?'<b class="btn-badge">'+n+'</b>':'');b.setAttribute('aria-label',n?'Add food, '+n+' photo estimates ready':'Add food')}
  function photoSection(date){
   const list=ls.get(PM_KEY,[]).filter(x=>x.status!=='done'&&x.status!=='dismissed');
   if(!list.length)return '';
@@ -183,12 +183,12 @@
   A.openSheet('Review estimate','<div class="form-stack"><img src="'+x.thumb+'" alt="Your meal" style="width:100%;max-height:220px;object-fit:cover;border-radius:16px">'+
    '<div class="plan-list">'+(r.items||[]).map(i=>'<div class="plan-row" style="grid-template-columns:minmax(0,1fr) auto"><span><b>'+esc(i.name)+'</b><small>'+esc(i.portion||'')+'</small></span><span class="load">'+Math.round(N(i.kcal)||0)+'<small>P '+r1(N(i.protein)||0)+' g</small></span></div>').join('')+'</div>'+
    (r.note?'<p class="note">'+esc(r.note)+'</p>':'')+
-   '<div class="field"><label for="peName">Name</label><input id="peName" maxlength="80" value="'+esc('📸 '+((r.items||[]).map(i=>i.name).slice(0,2).join(' + ')||'Meal'))+'"></div>'+
+   '<div class="field"><label for="peName">Name</label><input id="peName" maxlength="80" value="'+esc(((r.items||[]).map(i=>i.name).slice(0,2).join(' + ')||'Meal'))+'"></div>'+
    '<div class="formgrid" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="field"><label for="peK">kcal</label><input id="peK" type="number" value="'+Math.round(N(t.kcal)||0)+'"></div><div class="field"><label for="peP">Protein</label><input id="peP" type="number" value="'+r1(N(t.protein)||0)+'"></div><div class="field"><label for="peC">Carbs</label><input id="peC" type="number" value="'+r1(N(t.carbs)||0)+'"></div><div class="field"><label for="peF">Fat</label><input id="peF" type="number" value="'+r1(N(t.fat)||0)+'"></div></div>'+
    '<p class="note" style="font-size:12px">Photo estimates are often 20–30% off, mostly from oils, sauces and hidden portions. Adjust anything that looks wrong.</p>'+
    '<button type="button" class="btn primary" id="peAdd">Add to '+(x.date===today()?'today':esc(x.date))+'</button></div>');
   $('#peAdd').onclick=()=>{const k=N($('#peK').value);if(k===null||k<0||k>4000){toastSafe('Check the calories.');return}
-   addFood(x.date,{name:$('#peName').value.trim()||'📸 Meal',kcal:k,protein:N($('#peP').value)||0,carbs:N($('#peC').value)||0,fat:N($('#peF').value)||0,servings:1,unit:'photo estimate'});
+   addFood(x.date,{name:$('#peName').value.trim()||'Photo meal',kcal:k,protein:N($('#peP').value)||0,carbs:N($('#peC').value)||0,fat:N($('#peF').value)||0,servings:1,unit:'photo estimate'});
    const l2=ls.get(PM_KEY,[]);const y=l2.find(l=>l.id===id);if(y){y.status='done';delete y.thumb}ls.set(PM_KEY,l2.filter(l=>l.status!=='done'));refreshBadge();toastSafe('Added.');A.closeSheet()};
  }
 
@@ -217,7 +217,7 @@
   const last=photos[0];
   A.openSheet('Progress photos','<div class="form-stack">'+
    '<p class="note">Photos stay on this device only. They are not uploaded, synced or included in backups. Same spot, same light, once a month works best.</p>'+
-   '<div class="actions" style="margin-top:0"><label class="btn primary" for="phFront">📷 Front</label><label class="btn secondary" for="phSide">📷 Side</label></div>'+
+   '<div class="actions" style="margin-top:0"><label class="btn primary" for="phFront">'+(window.FitnessOSIcon||(()=>''))('camera')+'<span>Front</span></label><label class="btn secondary" for="phSide">'+(window.FitnessOSIcon||(()=>''))('camera')+'<span>Side</span></label></div>'+
    '<input id="phFront" type="file" accept="image/*" capture="environment" hidden><input id="phSide" type="file" accept="image/*" capture="environment" hidden>'+
    (last?'<p class="note">Last photo: '+esc(new Date(last.date+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'}))+'</p>':'')+
    (dates.length>=2?'<span class="kicker">Compare</span><div class="formgrid" style="grid-template-columns:repeat(3,minmax(0,1fr))"><select id="cmpA" aria-label="Before date">'+dates.map((d,i)=>'<option'+(i===dates.length-1?' selected':'')+'>'+d+'</option>').join('')+'</select><select id="cmpB" aria-label="After date">'+dates.map((d,i)=>'<option'+(i===0?' selected':'')+'>'+d+'</option>').join('')+'</select><select id="cmpPose" aria-label="Pose"><option value="front">Front</option><option value="side">Side</option></select></div><div id="cmpBox" style="position:relative;border-radius:16px;overflow:hidden;background:var(--inset);aspect-ratio:3/4"></div><input id="cmpSlider" type="range" min="0" max="100" value="50" aria-label="Before and after slider" style="min-height:44px;padding:0!important;accent-color:#b9f26e">':'')+
@@ -242,8 +242,8 @@
     ------------------------------------------------------------------ */
  function addButtons(){
   const fl=$('#food .food-links');
-  if(fl&&!$('#addFoodBtn')){const b=document.createElement('button');b.type='button';b.className='btn primary';b.id='addFoodBtn';b.textContent='➕ Add food';fl.prepend(b);fl.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';b.onclick=()=>openAddFood(today())}
-  const g=$('#groceryBtn'),w=$('#weekBtn');if(g)g.textContent='🛒 Groceries';if(w)w.textContent='📅 Week';
+  if(fl&&!$('#addFoodBtn')){const b=document.createElement('button');b.type='button';b.className='btn primary';b.id='addFoodBtn';fl.prepend(b);refreshBadge();fl.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';b.onclick=()=>openAddFood(today())}
+  const g=$('#groceryBtn'),w=$('#weekBtn'),I=window.FitnessOSIcon||(()=>'');if(g)g.innerHTML=I('cart')+'<span>Groceries</span>';if(w)w.innerHTML=I('calendar')+'<span>Week</span>';
   const tm=$('#trends .trend-more');
   if(false&&tm&&!$('#photosBtn')){const b=document.createElement('button');b.type='button';b.className='btn secondary';b.id='photosBtn';b.textContent='📸 Photos';tm.insertBefore(b,$('#historyBtn'));tm.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';b.onclick=openPhotos;const h=$('#historyBtn');if(h)h.textContent='History'}
  }

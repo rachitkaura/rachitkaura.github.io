@@ -1,7 +1,7 @@
 /* Fitness OS offline support: network first, cached copy when offline.
    Only same-origin GET requests under /fitness/ are handled; the private
    sync Worker and everything else go straight to the network. */
-const CACHE = 'fitness-os-v18';
+const CACHE = 'fitness-os-v20';
 const SHELL = ['./', './index.html', './app.css', './app.js', './demos.js', './device.js', './extras.js', './enhancements.js', './manifest.webmanifest', './icons/icon-192.png'];
 
 self.addEventListener('install', event => {

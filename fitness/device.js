@@ -373,7 +373,7 @@
  }
  // Quick check-in sheet gets a BP week shortcut.
  document.addEventListener('click',e=>{
-  if(e.target.closest('#quickAdd'))setTimeout(()=>{const body=$('#sheetBody');if(!body||$('#bpQuick',body))return;const b=document.createElement('button');b.type='button';b.id='bpQuick';b.className='btn secondary';b.style.cssText='width:100%;margin-top:10px';const s=bpState();b.textContent=s&&!s.done?'🩺 Log BP week reading':'🩺 Blood pressure week';b.onclick=()=>{App().closeSheet(true);openBpWeek()};body.appendChild(b)},60);
+  if(e.target.closest('#quickAdd'))setTimeout(()=>{const body=$('#sheetBody');if(!body||$('#bpQuick',body))return;const b=document.createElement('button');b.type='button';b.id='bpQuick';b.className='btn secondary';b.style.cssText='width:100%;margin-top:10px';const s=bpState();const I=window.FitnessOSIcon||(()=>'');b.innerHTML=I('heart')+'<span>'+(s&&!s.done?'Log BP week reading':'Blood pressure week')+'</span>';b.onclick=()=>{App().closeSheet(true);openBpWeek()};body.appendChild(b)},60);
  },true);
  // Keep reminders, sync and the device row current.
  const basePersist=window.persist;

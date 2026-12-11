@@ -461,3 +461,51 @@ body.shell{height:100vh;height:100dvh;overflow:hidden}
 /* Demo rests after a few reps; tap to replay */
 .demo-idle{cursor:pointer}
 .ex-stage.demo-idle:after,.guide-stage.demo-idle:after{content:"↻ Tap to replay";position:absolute;right:10px;bottom:10px;padding:4px 9px;border-radius:99px;background:rgba(0,0,0,.45);color:var(--muted,#9aa7b0);font-size:11px;font-weight:600;pointer-events:none}
+
+/* ------------------------------------------------------------------
+   v16 design pass
+   ------------------------------------------------------------------ */
+/* Labels in sentence case: quieter, easier to read than tracked capitals */
+.kicker{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:650}
+.meal-card .kind{text-transform:none;letter-spacing:0;font-size:12px;font-weight:650}
+.sheet-body .btn,.sheet-body summary,.sheet-body .section-title,.sheet-body label{text-transform:none!important;letter-spacing:normal!important}
+/* Classic tab-switch buttons don't work inside sheets; the sheet offers its own route */
+.sheet-body [onclick^="showTab"]{display:none!important}
+/* Number fields: steppers and the keypad do the work; browser spin arrows add clutter */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+/* Icon buttons share one line-icon language */
+.btn svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn:has(> svg){display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#0b1116;color:var(--accent);font-size:11.5px;font-weight:800}
+.more-row .ico svg{width:20px;height:20px;stroke:var(--text-2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Session facts read as facts, not as buttons; only choices are pills */
+.ex-target{gap:4px 14px}
+.ex-target span{padding:0;background:none;border-radius:0;color:var(--text-2);font-size:12.5px}
+.ex-target span.hl{background:none;color:var(--accent);font-weight:750}
+.field-label{margin:10px 0 6px;font-size:12.5px;font-weight:650;color:var(--muted)}
+/* Bigger reps-in-reserve targets for sweaty thumbs */
+.rir{gap:6px}
+.rir button{min-width:38px;height:36px;font-size:13px;border-radius:10px}
+/* Coach plan: no load yet is a prompt, not an accent-coloured dash */
+.plan-row .load.unset{color:var(--muted);font-weight:650;font-size:12px}
+/* Home tiles: an empty value says so instead of a dash */
+.tile-empty{font-size:16px;font-weight:650;color:var(--muted);letter-spacing:0}
+.tile .sub{line-height:1.45}
+/* Meal photos are mood, not content: cap their height so name, macros and actions lead */
+
+
+/* Chart legend for the dashed average line */
+.chart-legend{position:absolute;left:40px;top:4px;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);pointer-events:none}
+.chart-legend i{width:16px;border-top:2px dashed rgba(255,255,255,.55)}
+.plan-row .mini>svg:not(.demo-svg){width:22px;height:22px;margin:9px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.plan-row .mini:has(>svg:not(.demo-svg)){display:grid;place-items:center;border-radius:12px;background:var(--surface-3)}
+.wrap-stage>svg{width:56px;height:56px;fill:none;stroke:var(--text-2);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.sheet-body .today-action-card .actions+p,.sheet-body .today-action-card .actions~.note,.sheet-body .today-action-card .actions~small{display:block;margin-top:10px;padding:0 2px}
+.rings-center small{letter-spacing:0;font-weight:600}
+/* Short phones: keep all four ring rows visible by dropping their secondary line */
+@media (max-height:700px) and (orientation:portrait){
+ .ring-legend{gap:0}
+ .ring-row{min-height:30px;padding:1px 6px}
+ .ring-row small{display:none}
+}
