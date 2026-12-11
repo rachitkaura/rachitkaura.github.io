@@ -199,12 +199,41 @@
   const shadow=mini?'':'<ellipse cx="80" cy="145" rx="56" ry="7" style="fill:url(#'+uid+'s);stroke:none"/>';
   return '<svg class="demo-svg demo-'+kind+(tempo?' tempo':'')+'" viewBox="0 0 160 '+vh+'" width="'+size+'" height="'+Math.round(size*vh/160)+'" role="img" aria-label="'+label+'" focusable="false" xmlns="http://www.w3.org/2000/svg">'+defs()+shadow+ghost+body+tempo+'</svg>';
  }
+ /* Battery governor. SMIL demos redraw every frame, which kept the CPU busy while the
+    app sat idle. A demo now plays a few reps when it scrolls into view, then rests on
+    its start pose. Tap it (or its card stage) to replay. Off-screen and background
+    tabs are always paused. */
+ const PLAY_MS=3*REP.dur*1000+300,timers=new WeakMap(),seen=new WeakSet();
+ const isDemo=el=>el&&el.classList&&el.classList.contains('demo-svg');
+ const holder=el=>el.closest('.ex-stage,.guide-stage,.posture-demo,.next-thumb,#nextThumb')||el.parentElement;
+ function rest(el){clearTimeout(timers.get(el));timers.delete(el);try{el.pauseAnimations();el.setCurrentTime(0)}catch(e){}const h=holder(el);if(h)h.classList.add('demo-idle')}
+ function play(el){
+  if(!isDemo(el)||reducedMotion()||(hasDoc&&document.hidden))return;
+  clearTimeout(timers.get(el));try{el.setCurrentTime(0);el.unpauseAnimations()}catch(e){}
+  const h=holder(el);if(h)h.classList.remove('demo-idle');
+  timers.set(el,setTimeout(()=>rest(el),PLAY_MS));
+ }
+ const hasDoc=typeof document!=='undefined';
+ const io=hasDoc&&window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(en=>{en.isIntersecting&&en.intersectionRatio>=.5?play(en.target):rest(en.target)}),{threshold:[0,.5]}):null;
+ function track(root){
+  if(!root||!root.querySelectorAll)return;
+  const list=isDemo(root)?[root]:root.querySelectorAll('svg.demo-svg');
+  list.forEach(el=>{if(seen.has(el))return;seen.add(el);if(io){try{el.pauseAnimations()}catch(e){}io.observe(el)}});
+ }
+ if(hasDoc&&window.MutationObserver){
+  const mo=new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)track(n)});
+  const start=()=>{mo.observe(document.body,{childList:true,subtree:true});track(document.body)};
+  if(document.body)start();else document.addEventListener('DOMContentLoaded',start,{once:true});
+ }
+ if(hasDoc)document.addEventListener('visibilitychange',()=>{if(document.hidden)document.querySelectorAll('svg.demo-svg').forEach(rest)});
+ if(hasDoc)document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;if(t.closest('button,input,select,textarea,a'))return;const h=t.closest('.ex-stage,.guide-stage,.posture-demo,#nextThumb');const el=h?h.querySelector('svg.demo-svg'):(t.closest('svg.demo-svg'));if(el)play(el)});
  function pauseAll(root){
-  (root||document).querySelectorAll('svg').forEach(s=>{try{s.pauseAnimations()}catch(e){}});
+  (root||document).querySelectorAll('svg').forEach(s=>{if(isDemo(s))rest(s);else try{s.pauseAnimations()}catch(e){}});
  }
  function resumeAll(root){
   if(reducedMotion())return;
-  (root||document).querySelectorAll('svg').forEach(s=>{try{s.unpauseAnimations()}catch(e){}});
+  track(root||document.body);
+  (root||document).querySelectorAll('svg.demo-svg').forEach(el=>{const r=el.getBoundingClientRect();if(r.width&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth)play(el)});
  }
- window.FitnessDemos={svg,kindFor,kinds:Object.keys(draw),pauseAll,resumeAll};
+ window.FitnessDemos={svg,kindFor,kinds:Object.keys(draw),pauseAll,resumeAll,play,rest};
 })();

@@ -41,6 +41,12 @@
     ------------------------------------------------------------------ */
  const DEFAULT_TARGETS={calories:2300,protein:180,steps:8000,sleepHours:7.5};
  const WEEK_PLAN=['Upper A','Easy conditioning','Upper B','Easy conditioning','Upper C','Recovery','Recovery'];
+ /* Per-tick memo: one render pass (e.g. six exercise cards) shares sorted history and
+    readiness instead of recomputing it per card. Cleared at the end of the tick, so it
+    can never serve stale data across edits. */
+ const tickCache=new Map();
+ function memo(key,fn){if(tickCache.has(key))return tickCache.get(key);if(!tickCache.size)queueMicrotask(()=>tickCache.clear());const v=fn();tickCache.set(key,v);return v}
+ const workoutsDesc=()=>memo('wdesc',()=>db.workouts.filter(w=>w&&Array.isArray(w.exercises)&&typeof w.date==='string').sort((a,b)=>b.date.localeCompare(a.date)));
  function dailyFor(date){return db.daily.find(x=>x.date===date)||null}
  function seriesFor(key,fromDate){
   return db.daily.filter(x=>x&&x.date>=fromDate&&N(x[key])!==null).map(x=>({date:x.date,v:N(x[key])})).sort((a,b)=>a.date.localeCompare(b.date));
@@ -65,8 +71,7 @@
  function sessionExercises(type){return (templates[type]||[]).map(([name,sets,reps])=>({name,sets:Number(sets)||2,reps}))}
  function repRange(r){const m=String(r||'').match(/(\d+)\D+(\d+)/);if(m)return [Number(m[1]),Number(m[2])];const n=parseInt(r,10);return Number.isFinite(n)?[n,n]:[10,12]}
  function lastSetsFor(name){
-  const ws=db.workouts.filter(w=>Array.isArray(w.exercises)).sort((a,b)=>b.date.localeCompare(a.date));
-  for(const w of ws){const e=w.exercises.find(x=>x&&x.name===name);if(e&&Array.isArray(e.sets)){const sets=e.sets.filter(s=>s&&typeof s==='object'&&(N(s.weight)!==null||N(s.reps)!==null));if(sets.length)return {date:w.date,sets}}}
+  for(const w of workoutsDesc()){const e=w.exercises.find(x=>x&&x.name===name);if(e&&Array.isArray(e.sets)){const sets=e.sets.filter(s=>s&&typeof s==='object'&&(N(s.weight)!==null||N(s.reps)!==null));if(sets.length)return {date:w.date,sets}}}
   return null;
  }
 
@@ -133,8 +138,9 @@
   return v;
  }
  /* Readiness: last night's sleep, resting HR vs your 28-day baseline, energy and hip score */
- function readiness(date){
-  date=date||T();const rec=dailyFor(date)||{};let score=100,used=0;const why=[];
+ function readiness(date){date=date||T();return memo('rd:'+date,()=>readinessNow(date))}
+ function readinessNow(date){
+ const rec=dailyFor(date)||{};let score=100,used=0;const why=[];
   const sl=N(rec.sleep);if(sl!==null){used++;if(sl<6){score-=25;why.push('short sleep ('+fmt(sl,1)+' h)')}else if(sl<6.5){score-=15;why.push('sleep under 6.5 h')}else if(sl<7){score-=5}}
   const rhr=N(rec.rhr),base=seriesFor('rhr',addDays(date,-28)).filter(p=>p.date<date).map(p=>p.v).sort((a,b)=>a-b);
   if(rhr!==null&&base.length>=5){used++;const med=base[Math.floor(base.length/2)];if(rhr>=med+6){score-=25;why.push('resting HR '+Math.round(rhr-med)+' above usual')}else if(rhr>=med+3){score-=10;why.push('resting HR a bit high')}}
@@ -146,14 +152,15 @@
  }
  /* Planned lighter week every 6th week of training */
  function programWeek(date){
-  const firsts=db.workouts.filter(w=>templates[w.type]).map(w=>w.date).sort();if(!firsts.length)return null;
+  const first=memo('firstTraining',()=>{let f=null;db.workouts.forEach(w=>{if(w&&templates[w.type]&&typeof w.date==='string'&&(!f||w.date<f))f=w.date});return f});if(!first)return null;const firsts=[first];
   const start=addDays(firsts[0],-dayIdx(firsts[0])),cur=addDays(date||T(),-dayIdx(date||T()));
   return Math.floor((new Date(cur+'T12:00:00')-new Date(start+'T12:00:00'))/(7*864e5))+1;
  }
  const isDeloadWeek=d=>{const w=programWeek(d);return !!w&&w%6===0};
  /* Lower body: machines only, skipped when hips flare */
  const LEG_RE=/leg press|leg curl|leg extension/i;
- function hipFlare(){const rec=dailyFor(T())||{},h=N(rec.hip);if(h!==null&&h>=6)return 'hip '+h+'/10 today';const hc=Array.isArray(prof().hipChecks)?prof().hipChecks:[];const a=hc[hc.length-1],b=hc[hc.length-2];if(a&&b&&a.date>=addDays(T(),-7)&&['stiffness','pain','socks'].some(k=>N(a[k])>=N(b[k])+2))return 'hip check got worse this week';return null}
+ function hipFlare(){return memo('hipFlare',hipFlareNow)}
+ function hipFlareNow(){const rec=dailyFor(T())||{},h=N(rec.hip);if(h!==null&&h>=6)return 'hip '+h+'/10 today';const hc=Array.isArray(prof().hipChecks)?prof().hipChecks:[];const a=hc[hc.length-1],b=hc[hc.length-2];if(a&&b&&a.date>=addDays(T(),-7)&&['stiffness','pain','socks'].some(k=>N(a[k])>=N(b[k])+2))return 'hip check got worse this week';return null}
  /* Estimated 1-rep max and personal bests */
  const e1=(w,r)=>w>0&&r>0?w*(1+r/30):0;
  function bestBefore(name,date){let b=0;db.workouts.forEach(w=>{if(w.date>=date||!Array.isArray(w.exercises))return;const e=w.exercises.find(x=>x&&x.name===name);(e&&e.sets||[]).forEach(s=>{b=Math.max(b,e1(N(s&&s.weight)||0,N(s&&s.reps)||0))})});return b}
@@ -190,7 +197,9 @@
   $$('[data-boost]',$('#sheetBody')).forEach(btn=>btn.onclick=()=>{const b=PROTEIN_BOOSTERS[Number(btn.dataset.boost)];if(window.FitnessOSExtras)FitnessOSExtras.addFood(T(),{name:b[0],kcal:b[1],protein:b[2],carbs:b[3],fat:b[4],servings:1,unit:'serving'});toastSafe('Logged '+b[2]+' g protein.');closeSheet()});
  }
  function historyFor(name,n){
-  return db.workouts.filter(w=>Array.isArray(w.exercises)).sort((a,b)=>b.date.localeCompare(a.date)).map(w=>{const e=w.exercises.find(x=>x&&x.name===name);if(!e||!Array.isArray(e.sets))return null;const best=Math.max(0,...e.sets.filter(s=>s&&typeof s==='object').map(s=>(N(s.weight)||0)*(1+(N(s.reps)||0)/30)));return best>0?{date:w.date,best,sets:e.sets}:null}).filter(Boolean).slice(0,n||4);
+  n=n||4;const out=[];
+  for(const w of workoutsDesc()){const e=w.exercises.find(x=>x&&x.name===name);if(!e||!Array.isArray(e.sets))continue;const best=Math.max(0,...e.sets.filter(s=>s&&typeof s==='object').map(s=>(N(s.weight)||0)*(1+(N(s.reps)||0)/30)));if(best>0){out.push({date:w.date,best,sets:e.sets});if(out.length>=n)break}}
+  return out;
  }
  // Two sessions in a row below the one before → suggest a lighter week for that exercise.
  function needsDeload(name){const h=historyFor(name,3);return h.length===3&&h[0].best<h[1].best*0.98&&h[1].best<h[2].best*0.98}
@@ -311,8 +320,22 @@
   if(immediate||calm()){done();return}
   sheet.classList.add('closing');setTimeout(done,230);
  }
+ /* The classic screens are hidden in the app shell, so their re-render after each save
+    runs at idle time instead of on the tap. Opening one renders it first. */
+ let legacyQueued=false,legacyFlushing=false;const legacyFns=new Set();
+ const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:1500}):f=>setTimeout(f,250);
+ function flushLegacy(){legacyQueued=false;legacyFlushing=true;const fns=[...legacyFns];legacyFns.clear();try{if(typeof window.render==='function')window.render();fns.forEach(f=>f())}catch(e){console.warn('Classic view render failed',e)}finally{legacyFlushing=false}}
+ /* Same for the classic nutrition list, re-rendered after every meal tap. */
+ function deferRenderer(name){const fn=window[name];if(typeof fn!=='function'||fn._deferred)return;const w=function(){if(window.__deferLegacy&&window.__deferLegacy()){legacyFns.add(fn);return}return fn.apply(this,arguments)};w._deferred=true;window[name]=w}
+ window.__deferLegacy=function(){
+  if(legacyFlushing||!document.body.classList.contains('shell'))return false;
+  const sh=document.getElementById('sheet');if(sh&&!sh.hidden&&sh.querySelector('#sheetBody .view'))return false;
+  if(!legacyQueued){legacyQueued=true;idle(flushLegacy)}
+  return true;
+ };
  function openLegacy(sectionId,title,after){
   const sec=document.getElementById(sectionId);if(!sec)return;
+  if(legacyQueued)flushLegacy();
   const home=sec.parentNode,marker=document.createComment('legacy:'+sectionId);
   home.insertBefore(marker,sec);
   sec.classList.remove('hidden');
@@ -1112,6 +1135,7 @@
  function init(){
   if(!$('#app'))return;
   document.body.classList.add('shell');
+  deferRenderer('renderNutrition');
   wire();
   $$('.posture-item').forEach(it=>{if(it.dataset.demo)return;const b=$('b',it);if(!b)return;const name=b.textContent.replace(/^\d+\.\s*/,'');if(/progression/i.test(name))return;const box=document.createElement('div');box.className='posture-demo';box.setAttribute('aria-hidden','true');box.innerHTML=DEMO.svg(name,{size:58});const txt=document.createElement('div');[...it.childNodes].forEach(n=>txt.appendChild(n));it.append(box,txt);it.dataset.demo='1'});
   let start='home';try{const s=sessionStorage.getItem('fos_screen');if(SCREENS[s])start=s}catch(e){}

@@ -559,7 +559,7 @@ html{scroll-padding-bottom:120px}
  html{scroll-behavior:auto}
  *,*:before,*:after{animation:none!important;transition:none!important}
 }
-</style><link rel="stylesheet" href="./app.css?v=20261211-v14">
+</style><link rel="stylesheet" href="./app.css?v=20261211-v16">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -778,7 +778,11 @@ function load(){try{
  }else data.workouts=cleaned;
  return data;
  }catch(e){console.error('Fitness OS could not read its saved data safely.',e);return structuredClone(BASE)}}
-function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+let dbWriteQueued=false;
+/* Several saves in one tick (legacy save, XP award, sync) become one write. Microtask: lands before the browser can suspend the page. */
+function writeDb(){if(dbWriteQueued)return;dbWriteQueued=true;queueMicrotask(()=>{dbWriteQueued=false;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){console.warn('Fitness OS could not save to this device',e)}})}
+window.writeDb=writeDb;
+function persist(){writeDb();render()}
 function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 document.getElementById('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 document.getElementById('workoutDate').value=today();
@@ -794,7 +798,7 @@ function validISODate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.
 function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
 function latest(){return db.daily.filter(x=>x&&typeof x.date==='string').slice().sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
 function latestMetric(key){return db.daily.filter(x=>x&&x[key]!==null&&x[key]!==undefined&&x[key]!==''&&Number.isFinite(Number(x[key]))).slice().sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
-function render(){let l=latest(),lw=latestMetric('weight'),lwa=latestMetric('waist'),w=lw?.weight??db.profile.startWeight,wa=lwa?.waist??db.profile.startWaist;document.getElementById('currentWeight').textContent=w+' lb';document.getElementById('currentWaist').textContent=wa+' in';document.getElementById('toGo').textContent=Math.max(0,w-db.profile.target).toFixed(1)+' lb';let goalRange=Number(db.profile.startWeight)-Number(db.profile.target),pct=goalRange>0?Math.max(0,Math.min(100,(Number(db.profile.startWeight)-Number(w))/goalRange*100)):0;document.getElementById('pct').textContent=pct.toFixed(0)+'%';document.getElementById('goalBar').style.width=pct+'%';document.getElementById('latestCheck').textContent=l?l.date+' · '+(l.weight??'—')+' lb · sleep '+(l.sleep??'—')+' h · protein '+(l.protein??'—')+' g':'No check-ins yet. Log today\'s metrics in Daily check-in.';document.getElementById('pWeight').textContent=w+' lb';document.getElementById('pWaist').textContent=wa+' in';document.getElementById('pWorkouts').textContent=db.workouts.length;let sleeps=db.daily.map(x=>x.sleep).filter(x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))).map(Number);document.getElementById('pSleep').textContent=sleeps.length?(sleeps.reduce((a,b)=>a+b,0)/sleeps.length).toFixed(1)+' h':'—';let vals=db.daily.filter(x=>x.weight!==null&&x.weight!==undefined&&x.weight!==''&&Number.isFinite(Number(x.weight))).slice(-12);let chart=document.getElementById('weightChart');if(!vals.length)chart.innerHTML='<div class="empty">Log weigh-ins to see your trend.</div>';else{let min=Math.min(...vals.map(x=>x.weight))-2,max=Math.max(...vals.map(x=>x.weight))+2;chart.innerHTML=vals.map(x=>'<div class="barcol" title="'+escapeHTML(x.date)+': '+escapeHTML(x.weight)+' lb" style="height:'+Math.max(10,((x.weight-min)/(max-min||1))*125+15)+'px"><small>'+x.date.slice(5)+'</small></div>').join('')}let bpVals=db.daily.filter(x=>x.sys!==null&&x.sys!==undefined&&x.sys!==''&&x.dia!==null&&x.dia!==undefined&&x.dia!==''&&Number.isFinite(Number(x.sys))&&Number.isFinite(Number(x.dia))).slice(-12),bpChart=document.getElementById('bpTrend');if(!bpVals.length)bpChart.innerHTML='<div class="empty">Log paired blood-pressure readings to see your trend.</div>';else{let bpScale=Math.max(180,...bpVals.map(x=>Number(x.sys)));bpChart.innerHTML=bpVals.map(x=>'<div class="bp-pair" title="'+escapeHTML(x.date)+' · '+escapeHTML(x.sys)+'/'+escapeHTML(x.dia)+' mmHg"><i style="height:'+Math.max(8,Number(x.sys)/bpScale*120)+'px"></i><b style="height:'+Math.max(8,Number(x.dia)/bpScale*120)+'px"></b><small>'+escapeHTML(x.date.slice(5))+'</small></div>').join('')}let hist=[...db.daily].reverse().slice(0,10);document.getElementById('history').innerHTML=hist.length?'<table class="table"><tr><th>Date</th><th>Weight</th><th>Waist</th><th>Sleep</th><th>Protein</th><th>BP</th></tr>'+hist.map(x=>'<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.weight??'—')+'</td><td>'+escapeHTML(x.waist??'—')+'</td><td>'+escapeHTML(x.sleep??'—')+'</td><td>'+escapeHTML(x.protein??'—')+'</td><td>'+escapeHTML(x.sys&&x.dia?x.sys+'/'+x.dia:'—')+'</td></tr>').join('')+'</table>':'<div class="empty">No history yet.</div>';if(document.getElementById('coachText'))generateSummary()}
+function render(){if(window.__deferLegacy&&window.__deferLegacy())return;let l=latest(),lw=latestMetric('weight'),lwa=latestMetric('waist'),w=lw?.weight??db.profile.startWeight,wa=lwa?.waist??db.profile.startWaist;document.getElementById('currentWeight').textContent=w+' lb';document.getElementById('currentWaist').textContent=wa+' in';document.getElementById('toGo').textContent=Math.max(0,w-db.profile.target).toFixed(1)+' lb';let goalRange=Number(db.profile.startWeight)-Number(db.profile.target),pct=goalRange>0?Math.max(0,Math.min(100,(Number(db.profile.startWeight)-Number(w))/goalRange*100)):0;document.getElementById('pct').textContent=pct.toFixed(0)+'%';document.getElementById('goalBar').style.width=pct+'%';document.getElementById('latestCheck').textContent=l?l.date+' · '+(l.weight??'—')+' lb · sleep '+(l.sleep??'—')+' h · protein '+(l.protein??'—')+' g':'No check-ins yet. Log today\'s metrics in Daily check-in.';document.getElementById('pWeight').textContent=w+' lb';document.getElementById('pWaist').textContent=wa+' in';document.getElementById('pWorkouts').textContent=db.workouts.length;let sleeps=db.daily.map(x=>x.sleep).filter(x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))).map(Number);document.getElementById('pSleep').textContent=sleeps.length?(sleeps.reduce((a,b)=>a+b,0)/sleeps.length).toFixed(1)+' h':'—';let vals=db.daily.filter(x=>x.weight!==null&&x.weight!==undefined&&x.weight!==''&&Number.isFinite(Number(x.weight))).slice(-12);let chart=document.getElementById('weightChart');if(!vals.length)chart.innerHTML='<div class="empty">Log weigh-ins to see your trend.</div>';else{let min=Math.min(...vals.map(x=>x.weight))-2,max=Math.max(...vals.map(x=>x.weight))+2;chart.innerHTML=vals.map(x=>'<div class="barcol" title="'+escapeHTML(x.date)+': '+escapeHTML(x.weight)+' lb" style="height:'+Math.max(10,((x.weight-min)/(max-min||1))*125+15)+'px"><small>'+x.date.slice(5)+'</small></div>').join('')}let bpVals=db.daily.filter(x=>x.sys!==null&&x.sys!==undefined&&x.sys!==''&&x.dia!==null&&x.dia!==undefined&&x.dia!==''&&Number.isFinite(Number(x.sys))&&Number.isFinite(Number(x.dia))).slice(-12),bpChart=document.getElementById('bpTrend');if(!bpVals.length)bpChart.innerHTML='<div class="empty">Log paired blood-pressure readings to see your trend.</div>';else{let bpScale=Math.max(180,...bpVals.map(x=>Number(x.sys)));bpChart.innerHTML=bpVals.map(x=>'<div class="bp-pair" title="'+escapeHTML(x.date)+' · '+escapeHTML(x.sys)+'/'+escapeHTML(x.dia)+' mmHg"><i style="height:'+Math.max(8,Number(x.sys)/bpScale*120)+'px"></i><b style="height:'+Math.max(8,Number(x.dia)/bpScale*120)+'px"></b><small>'+escapeHTML(x.date.slice(5))+'</small></div>').join('')}let hist=[...db.daily].reverse().slice(0,10);document.getElementById('history').innerHTML=hist.length?'<table class="table"><tr><th>Date</th><th>Weight</th><th>Waist</th><th>Sleep</th><th>Protein</th><th>BP</th></tr>'+hist.map(x=>'<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.weight??'—')+'</td><td>'+escapeHTML(x.waist??'—')+'</td><td>'+escapeHTML(x.sleep??'—')+'</td><td>'+escapeHTML(x.protein??'—')+'</td><td>'+escapeHTML(x.sys&&x.dia?x.sys+'/'+x.dia:'—')+'</td></tr>').join('')+'</table>':'<div class="empty">No history yet.</div>';if(document.getElementById('coachText'))generateSummary()}
 function generateSummary(){let recent=[...db.daily].sort((a,b)=>a.date.localeCompare(b.date)).slice(-14),work=[...db.workouts].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10),l=latest(),bp=latestMetric('sys');let avg=key=>{let a=recent.map(x=>x[key]).filter(x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))).map(Number);return a.length?(a.reduce((p,c)=>p+c,0)/a.length).toFixed(1):'not logged'};let lines=['FITNESS COACH UPDATE','Generated: '+today(),'','BASELINE / GOAL','Starting weight: 235 lb | Starting waist: 43 in | Initial weight milestone: 180 lb','Current latest weight: '+(l?.weight??'not logged')+' lb | Latest waist: '+(l?.waist??'not logged')+' in','14-day average weight: '+avg('weight')+' lb','Average sleep: '+avg('sleep')+' h | Average protein: '+avg('protein')+' g | Average calories: '+avg('calories')+' kcal','Average resting HR: '+avg('rhr')+' bpm | Average hip discomfort: '+avg('hip')+'/10','Most recent BP: '+(bp?.sys&&bp?.dia?bp.sys+'/'+bp.dia:'not logged'),'','CURRENT CONTEXT','Vyvanse 50 mg at 9 AM; training around 7:30 PM; 5 planned days/week, 45 minutes; 2 meals/day; no red meat (chicken, fish, eggs).','Current provisional nutrition target: 2,300 kcal and 180 g protein. Sleep baseline ~6 h.','Hip stiffness: significant bilateral restriction; avoid loaded lower-body work and aggressive stretching pending physiotherapy assessment. Avoid conventional squats/deadlifts. BP previously reviewed and cleared by clinician; continue monitoring as advised.','Current block: Upper A/B/C strength + 2 easy symptom-free conditioning days. RIR 3–4; no maximal lifting or breath-holding.','', 'RECENT DAILY LOGS'];recent.slice().reverse().forEach(x=>lines.push([x.date,'wt '+(x.weight??'—'),'waist '+(x.waist??'—'),'sleep '+(x.sleep??'—'),'kcal '+(x.calories??'—'),'protein '+(x.protein??'—'),'BP '+(x.sys&&x.dia?x.sys+'/'+x.dia:'—'),'hip '+(x.hip??'—')].join(' | ')));lines.push('','RECENT WORKOUTS');work.forEach(x=>lines.push(x.date+' · '+x.type+' · '+x.exercises.map(e=>e.name+' ['+(Array.isArray(e.sets)?e.sets.map(z=>typeof z==='object'?(z.weight||'—')+' lb × '+(z.reps||'—')+' reps':z+' lb').join(' / '):'not logged')+']').join(', ')+' · '+(x.notes||'no notes')));lines.push('','Please assess trends, adherence, recovery, BP and hip symptoms. Recommend only evidence-based adjustments; do not progress lower-body loading until hip assessment and symptom tolerance support it.');document.getElementById('coachText').value=lines.join('\n')}
 async function copySummary(){generateSummary();let t=document.getElementById('coachText').value;try{await navigator.clipboard.writeText(t);document.getElementById('copyStatus').textContent='Copied. Paste this into your ChatGPT coaching conversation.'}catch(e){document.getElementById('coachText').select();document.getElementById('copyStatus').textContent='Select and copy the summary above.'}}
 function exportData(){v2ExportAll()}
@@ -998,12 +1002,16 @@ function v2Snapshot(){
 const v2OriginalPersist=persist;
 persist=function(){
  try{
-  const previous=localStorage.getItem(KEY);
-  if(previous){let old;try{old=JSON.parse(previous)}catch(e){}
-   if(old&&Array.isArray(old.daily)&&Array.isArray(old.workouts)){
-    const prior={version:2,savedAt:new Date().toISOString(),db:old,nutrition:localStorage.getItem(nutritionKey()),preferences:localStorage.getItem(V2_PREF_KEY),extras:{}};
-    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))prior.extras[k]=localStorage.getItem(k)}
-    localStorage.setItem(V2_BACKUP_KEY,JSON.stringify(prior));
+  // "Restore previous snapshot" returns to the state before the latest burst of edits.
+  // Taken at most every 2 minutes; the stored text is embedded as-is instead of parsed and re-serialized.
+  const now=Date.now();
+  if(now-(window.__v2SnapAt||0)>120000){
+   const previous=localStorage.getItem(KEY);
+   if(previous&&previous.charAt(0)==='{'&&previous.indexOf('"daily":[')>-1&&previous.indexOf('"workouts":[')>-1){
+    const extras={};
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('fitnessOS_posture_done_'))extras[k]=localStorage.getItem(k)}
+    localStorage.setItem(V2_BACKUP_KEY,'{"version":2,"savedAt":'+JSON.stringify(new Date().toISOString())+',"db":'+previous+',"nutrition":'+JSON.stringify(localStorage.getItem(nutritionKey()))+',"preferences":'+JSON.stringify(localStorage.getItem(V2_PREF_KEY))+',"extras":'+JSON.stringify(extras)+'}');
+    window.__v2SnapAt=now;
    }
   }
  }catch(e){console.warn('Local safety snapshot unavailable',e)}
@@ -1163,7 +1171,7 @@ function v2RenderAll(){
  /* Recovery review is shown on the dashboard to avoid duplicating the daily form. */
  const type=document.getElementById('workoutType');if(type)type.addEventListener('change',v2RenderProgression);
  const date=document.getElementById('workoutDate');if(date)date.addEventListener('change',v2RenderProgression);
- const oldRender=render;render=function(){oldRender();v2RenderAll()};
+ const oldRender=render;render=function(){oldRender();if(!(window.__deferLegacy&&window.__deferLegacy()))v2RenderAll()};
  v2RenderAll();
  if(!localStorage.getItem(V2_BACKUP_KEY)){try{localStorage.setItem(V2_BACKUP_KEY,JSON.stringify(v2Snapshot()))}catch(e){}}
 })();
@@ -1564,7 +1572,7 @@ paintRest();
 })();
 </script>
 
-<script src="./enhancements.js?v=20261210-xp-legacy-xp-fix"></script>
+<script src="./enhancements.js?v=20261211-v16"></script>
 <script>
 (function(){
  'use strict';
@@ -1622,8 +1630,8 @@ paintRest();
 })();
 </script>
 
-<script src="./demos.js?v=20261211-v14"></script>
-<script src="./app.js?v=20261211-v14"></script>
-<script src="./device.js?v=20261211-v14"></script>
-<script src="./extras.js?v=20261211-v14"></script>
+<script src="./demos.js?v=20261211-v16"></script>
+<script src="./app.js?v=20261211-v16"></script>
+<script src="./device.js?v=20261211-v16"></script>
+<script src="./extras.js?v=20261211-v16"></script>
 </body></html>

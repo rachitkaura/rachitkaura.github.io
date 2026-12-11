@@ -4,29 +4,15 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "fitness/index.html"
-      - "fitness/enhancements.js"
-      - "fitness/app.js"
-      - "fitness/demos.js"
-      - ".github/scripts/test-fitness-demos.cjs"
+      - "fitness/**"
       - "fitness-sync/**"
-      - ".github/scripts/check-fitness-scripts.cjs"
-      - ".github/scripts/test-fitness-logic.cjs"
-      - ".github/scripts/test-fitness-sync.cjs"
-      - ".github/scripts/test-fitness-arise.cjs"
+      - ".github/scripts/**"
       - ".github/workflows/fitness-os-checks.yml"
   pull_request:
     paths:
-      - "fitness/index.html"
-      - "fitness/enhancements.js"
-      - "fitness/app.js"
-      - "fitness/demos.js"
-      - ".github/scripts/test-fitness-demos.cjs"
+      - "fitness/**"
       - "fitness-sync/**"
-      - ".github/scripts/check-fitness-scripts.cjs"
-      - ".github/scripts/test-fitness-logic.cjs"
-      - ".github/scripts/test-fitness-sync.cjs"
-      - ".github/scripts/test-fitness-arise.cjs"
+      - ".github/scripts/**"
       - ".github/workflows/fitness-os-checks.yml"
 
 permissions:
@@ -64,3 +50,22 @@ jobs:
         run: node --check fitness/extras.js && node .github/scripts/test-fitness-extras.cjs
       - name: Exercise demos and coach next-session test
         run: node .github/scripts/test-fitness-demos.cjs
+
+  browser:
+    # Full click-through regression on a 4-month dataset: every screen, sheet and logging flow.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: Serve the site
+        run: python3 -m http.server 8766 >/dev/null 2>&1 &
+      - name: Browser regression suite
+        run: node .github/scripts/test-fitness-e2e.cjs http://localhost:8766/fitness/

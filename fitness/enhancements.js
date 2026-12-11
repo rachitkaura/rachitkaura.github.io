@@ -22,7 +22,7 @@
   db.profile.arise=s;
   return s;
  }
- function saveState(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){console.warn('ARISE progression could not be saved',e)}}
+ function saveState(){if(typeof window.writeDb==='function')return window.writeDb();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){console.warn('ARISE progression could not be saved',e)}}
  function mealCompletionBits(nutrition,day,date){
   let bits=0;
   nutritionPlan[day].meals.forEach((m,i)=>{if(nutrition[nutritionMealKey(date,day,i)]===true)bits|=1<<i});

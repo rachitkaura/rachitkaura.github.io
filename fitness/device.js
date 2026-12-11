@@ -86,6 +86,8 @@
  async function healthSync(manual){
   const H=plugin('FitnessHealth'),st=hcState();
   if(!H||!st.enabled||syncing)return {skipped:true};
+  // Opening the app repeatedly shouldn't re-read Health Connect each time: auto-sync at most every 10 minutes.
+  if(!manual&&st.lastSync&&Date.now()-new Date(st.lastSync).getTime()<10*60*1000&&!st.lastError)return {skipped:true,recent:true};
   syncing=true;
   try{
    const res=await H.readDays({days:manual?30:7});
@@ -155,14 +157,18 @@
   }
   return out;
  }
- let remTimer=0;
+ let remTimer=0,lastRemSig='';
  function scheduleReminders(){clearTimeout(remTimer);remTimer=setTimeout(applyReminders,800)}
  async function applyReminders(){
   const L=plugin('LocalNotifications');if(!L)return;
   const p=remPrefs();
   try{
+   // Skip the native cancel/reschedule when nothing about the next week of reminders changed.
+   const sig=p.enabled?JSON.stringify(reminderPlan(new Date()).map(n=>[n.id,+n.at,n.title,n.body])):'off';
+   if(sig===lastRemSig)return;
    const pending=await L.getPending();const mine=(pending.notifications||[]).filter(n=>n.id>=20000&&n.id<20100);
    if(mine.length)await L.cancel({notifications:mine.map(n=>({id:n.id}))});
+   lastRemSig=sig;
    if(!p.enabled)return;
    const list=reminderPlan(new Date());
    if(list.length)await L.schedule({notifications:list.map(n=>({id:n.id,title:n.title,body:n.body,schedule:{at:n.at,allowWhileIdle:true},extra:n.extra,smallIcon:'ic_stat_fitness',iconColor:'#B9F26E'}))});
