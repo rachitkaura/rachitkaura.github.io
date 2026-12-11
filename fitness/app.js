@@ -459,7 +459,15 @@
   const date=T();
   if(!train.type||train.date!==date){train.type=db.workouts.find(w=>w.date===date)?.type||sessionTypeFor(date);if(!templates[train.type]&&!/conditioning/i.test(train.type))train.type=/recovery/i.test(train.type)?'Easy conditioning':'Upper A';train.date=date}
   const planned=sessionTypeFor(date);
-  $('#trainChips').innerHTML=['Upper A','Upper B','Upper C','Easy conditioning'].map(t=>'<button type="button" class="chip'+(t===planned?' planned':'')+'" aria-pressed="'+(t===train.type)+'" data-type="'+esc(t)+'">'+esc(t==='Easy conditioning'?'Cardio':t)+'</button>').join('');
+  // Week strip: Mon–Sun schedule, ticks for done days; tap a day to load its session (logs to today).
+  const mon=addDays(date,-dayIdx(date)),short=ty=>/recovery/i.test(ty)?'Rest':/conditioning/i.test(ty)?'Cardio':ty.replace('Upper ','');
+  const strip=$('#trainChips');strip.className='daypick week-strip';strip.setAttribute('aria-label','This week\'s schedule');
+  strip.innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=addDays(mon,i),ty=sessionTypeFor(d),done=db.workouts.find(w=>w.date===d),rest=/recovery/i.test(ty);
+   const sel=!rest&&(train.viewDay!=null?train.viewDay===i:(d===date&&ty===train.type));
+   return '<button type="button" class="'+(d===date?'today ':'')+(done?'done ':'')+(rest?'rest':'')+'" aria-pressed="'+sel+'" '+(rest?'data-rest-day="1"':'data-type="'+esc(ty)+'" data-view-day="'+i+'"')+' aria-label="'+esc(new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'}))+': '+esc(ty)+(done?', done':'')+(d===date?', today':'')+'">'+esc(new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'}))+'<small>'+(done?'✓ ':'')+esc(short(done?done.type:ty))+'</small></button>'}).join('');
+  const off=train.type!==planned&&!db.workouts.some(w=>w.date===date);
+  let hint=$('#trainHint');if(!hint){hint=document.createElement('p');hint.id='trainHint';hint.className='train-hint';strip.after(hint)}
+  hint.textContent=off?'Showing '+train.type+'. It will be logged for today ('+planned+' was planned).':'';hint.hidden=!off;
   train.draft=loadDraft(train.type,date);
   const pager=$('#pager');
   if(/conditioning/i.test(train.type)){
@@ -874,7 +882,8 @@
    if(t.id==='quickAdd')return openQuickLog();
    if(t.id==='moreBtn')return openMore();
    if(t.id==='rankChip')return openLegacy('progress','Hunter profile',sec=>{const b=$('#ariseProgressPanel',sec);if(b)setTimeout(()=>b.scrollIntoView({block:'start'}),60)});
-   if(t.dataset.type){train.type=t.dataset.type;train.page=0;stopRestPill();return renderers.train()}
+   if(t.dataset.restDay)return openPosture();
+   if(t.dataset.type){train.viewDay=t.dataset.viewDay!=null?Number(t.dataset.viewDay):null;train.type=t.dataset.type;train.page=0;stopRestPill();return renderers.train()}
    if(t.dataset.effort){train.draft.effort=t.dataset.effort;saveDraft();$$('[data-effort]').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));return}
    if(t.dataset.go!=null){const p=$('#pager');p.scrollTo({left:Number(t.dataset.go)*p.clientWidth,behavior:calm()?'auto':'smooth'});return}
    const st=t.closest('.stepper');
