@@ -559,7 +559,7 @@ html{scroll-padding-bottom:120px}
  html{scroll-behavior:auto}
  *,*:before,*:after{animation:none!important;transition:none!important}
 }
-</style><link rel="stylesheet" href="./app.css?v=20261211-v18">
+</style><link rel="stylesheet" href="./app.css?v=20261211-v19">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -654,7 +654,7 @@ html{scroll-padding-bottom:120px}
  <div class="card span6"><div class="section-title">Latest check-in</div><div id="latestCheck" class="empty">No check-ins yet.</div><p class="note" id="backupReminder"></p></div>
  <div class="card span12"><div class="section-title">Recovery review</div><div id="v2Recovery"></div></div>
  </div></div></details>
-</section><section id="workout" class="view hidden"><h2>Workout logger</h2><div class="grid"><div class="card span12"><div class="rest-head"><div><div class="section-title">Rest timer</div><div class="note">Stay on top of your recovery between sets.</div></div><span class="pill" id="restMode">READY</span></div><div class="rest-main"><div class="rest-time-wrap"><div class="metric" id="restClock" aria-live="off">01:30</div><div class="note" id="restStatus" role="status">Ready for your next set</div></div><div class="rest-progress"><i id="restProgress"></i></div><div class="rest-presets"><button class="btn secondary" onclick="startRest(60)">60 sec</button><button class="btn primary" onclick="startRest(90)">90 sec</button><button class="btn secondary" onclick="startRest(120)">2 min</button><button class="btn secondary" onclick="startRest(180)">3 min</button></div><div class="rest-controls"><button class="btn primary" id="restPauseBtn" onclick="pauseRest()" disabled>Pause</button><button class="btn secondary" id="restResetBtn" onclick="resetRest()">Reset</button><button class="btn secondary" onclick="stopRest()">Stop</button></div></div></div><div class="card span4"><div class="field"><label>Workout</label><select id="workoutType"><option>Upper A</option><option>Upper B</option><option>Upper C</option><option>Easy conditioning</option><option>Other / recovery</option></select></div><div class="field" style="margin-top:10px"><label>Date</label><input type="date" id="workoutDate"></div><p class="note" style="margin-top:12px">Start light. Choose loads that leave 3–4 reps in reserve. Rest 60–120 seconds. Breathe continuously; do not strain or hold your breath.</p><div class="actions"><button class="btn primary" onclick="loadTemplate()">Load exercises</button></div></div><div class="card span8"><div class="row"><div class="section-title">Session exercises</div><span class="pill" id="exerciseCount">0 exercises</span></div><div id="exerciseList"><div class="empty">Choose a workout and load its exercises.</div></div><div class="field"><label>Session notes / discomfort / effort</label><textarea id="workoutNotes" rows="2" placeholder="How did it feel? Any symptoms?"></textarea></div><div class="actions"><button class="btn primary" onclick="saveWorkout()">Save workout</button><button class="btn secondary" onclick="clearWorkout()">Clear</button></div>
+</section><section id="workout" class="view hidden"><h2>Workout logger</h2><div class="grid"><div class="card span12"><div class="rest-head"><div><div class="section-title">Rest timer</div><div class="note">Stay on top of your recovery between sets.</div></div><span class="pill" id="restMode">READY</span></div><div class="rest-main"><div class="rest-time-wrap"><div class="metric" id="restClock" aria-live="off">01:30</div><div class="note" id="restStatus" role="status">Ready for your next set</div></div><div class="rest-progress"><i id="restProgress"></i></div><div class="rest-presets"><button class="btn secondary" onclick="startRest(60)">60 sec</button><button class="btn primary" onclick="startRest(90)">90 sec</button><button class="btn secondary" onclick="startRest(120)">2 min</button><button class="btn secondary" onclick="startRest(180)">3 min</button></div><div class="rest-controls"><button class="btn primary" id="restPauseBtn" onclick="pauseRest()" disabled>Pause</button><button class="btn secondary" id="restResetBtn" onclick="resetRest()">Reset</button><button class="btn secondary" onclick="stopRest()">Stop</button></div></div></div><div class="card span4"><div class="field"><label>Workout</label><select id="workoutType"><option>Upper A</option><option>Upper B</option><option>Upper C</option><option>Easy conditioning</option><option>Other / recovery</option></select></div><div class="field" style="margin-top:10px"><label>Date</label><input type="date" id="workoutDate"></div><p class="note" style="margin-top:12px">Machines first. Compounds and leg machines: stop 2–3 reps short of failure; arm, lateral-raise and calf isolation: 1–2. Rest 60–120 seconds. Breathe continuously; do not strain or hold your breath.</p><div class="actions"><button class="btn primary" onclick="loadTemplate()">Load exercises</button></div></div><div class="card span8"><div class="row"><div class="section-title">Session exercises</div><span class="pill" id="exerciseCount">0 exercises</span></div><div id="exerciseList"><div class="empty">Choose a workout and load its exercises.</div></div><div class="field"><label>Session notes / discomfort / effort</label><textarea id="workoutNotes" rows="2" placeholder="How did it feel? Any symptoms?"></textarea></div><div class="actions"><button class="btn primary" onclick="saveWorkout()">Save workout</button><button class="btn secondary" onclick="clearWorkout()">Clear</button></div>
 <div class="card span12" id="posturePlan">
  <div class="row"><div><div class="section-title">Posture & desk-reset</div><p class="note">A short daily mobility routine plus trunk-strength work to address forward-head posture, rounded shoulders and lower-back stiffness.</p></div><span class="pill">6–8 MIN DAILY</span></div>
  <div class="posture-grid">
@@ -789,9 +789,9 @@ document.getElementById('workoutDate').value=today();
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 function showTab(id){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==id));if(id==='coach')generateSummary();window.scrollTo({top:0,behavior:'smooth'})}
 const templates={
-'Upper A':[['Seated chest press','2','10–12'],['Chest-supported row','2','10–12'],['Neutral-grip lat pulldown','2','10–12'],['Seated lateral raise','2','12–15'],['Cable triceps extension','2','12–15'],['Leg press machine','2','12–15']],
-'Upper B':[['Incline chest press machine','2','10–12'],['Chest-supported row','2','10–12'],['Reverse pec deck','2','12–15'],['Seated biceps curl','2','12'],['Cable triceps extension','2','12'],['Seated leg curl','2','12–15']],
-'Upper C':[['Chest press machine','2','10–12'],['Lat pulldown','2','10–12'],['Supported seated row','2','10–12'],['Lateral raise','2','12–15'],['Biceps curl','2','12'],['Leg extension machine','2','12–15']]
+'Upper A':[['Seated chest press','3','8–12'],['Chest-supported row','3','10–12'],['Leg press machine','3','10–15'],['Seated leg curl','3','10–15'],['Seated lateral raise','3','12–15'],['Cable triceps extension','2','12–15'],['Seated calf raise','3','12–20']],
+'Upper B':[['Incline chest press machine','3','8–12'],['Neutral-grip lat pulldown','3','10–12'],['Leg extension machine','3','12–15'],['Lying leg curl','3','10–15'],['Chest-supported row','2','10–12'],['Seated biceps curl','2','10–12'],['Hip abduction machine','2','15–20'],['Seated calf raise','2','12–20']],
+'Upper C':[['Chest press machine','3','8–12'],['Supported seated row','3','10–12'],['Leg press machine','3','10–15'],['Leg extension machine','2','12–15'],['Seated leg curl','2','10–15'],['Lateral raise','3','12–15'],['Biceps curl','2','10–12'],['Cable triceps extension','2','12–15']]
 };
 function num(x){if(x==='')return null;const n=Number(x);return Number.isFinite(n)?n:null}
 function validISODate(value){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value}
@@ -1572,7 +1572,7 @@ paintRest();
 })();
 </script>
 
-<script src="./enhancements.js?v=20261211-v18"></script>
+<script src="./enhancements.js?v=20261211-v19"></script>
 <script>
 (function(){
  'use strict';
@@ -1630,8 +1630,8 @@ paintRest();
 })();
 </script>
 
-<script src="./demos.js?v=20261211-v18"></script>
-<script src="./app.js?v=20261211-v18"></script>
-<script src="./device.js?v=20261211-v18"></script>
-<script src="./extras.js?v=20261211-v18"></script>
+<script src="./demos.js?v=20261211-v19"></script>
+<script src="./app.js?v=20261211-v19"></script>
+<script src="./device.js?v=20261211-v19"></script>
+<script src="./extras.js?v=20261211-v19"></script>
 </body></html>

@@ -55,7 +55,8 @@ TOKEN  = <agent key shown once by the app>
    (each exercise's sets, reps, RIR), compared with summary.rulesSuggestion and summary.context.
 
 4. Hard rules:
-   - Machine work and easy conditioning only. Lower body is limited to the leg press machine (partial range), seated leg curl and leg extension, light (RIR 3–4), skipped when the hip flares. Never squats, deadlifts, lunges or free-weight lower-body work.
+   - Machines first, dumbbells only when no machine exists. Full-body plan: legs every session on leg press (knees to about 90°), leg extension, seated or lying leg curl, hip abduction and seated calf raise at RIR 2–3, skipped for the day when the hip flares. Never barbell squats, deadlifts, lunges or free-weight lower-body work.
+   - Target about 9–12 hard sets per major muscle per week; isolation for arms, lateral raises and calves may go to RIR 1–2.
    - Respect readiness (red: no increases, one fewer set; amber: no increases) and the planned lighter week every 6th week.
    - Prescribed RIR is 2–4. Never program sets to failure.
    - Increase an exercise's load only if, last time, every set reached the top of its rep range with RIR >= 2.

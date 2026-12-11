@@ -176,7 +176,10 @@
  }
  const isDeloadWeek=d=>{const w=programWeek(d);return !!w&&w%6===0};
  /* Lower body: machines only, skipped when hips flare */
- const LEG_RE=/leg press|leg curl|leg extension/i;
+ const LEG_RE=/leg press|leg curl|leg extension|abduction/i;
+ /* Effort targets: arm, delt and calf isolation can go to 1 rep in reserve; compounds and leg machines stay at 2. */
+ const ISO_RE=/lateral raise|biceps|\bcurl\b|triceps|pec deck|fly|calf/i;
+ const rirTarget=name=>ISO_RE.test(name)&&!/leg curl/i.test(name)?1:2;
  function hipFlare(){return memo('hipFlare',hipFlareNow)}
  function hipFlareNow(){const rec=dailyFor(T())||{},h=N(rec.hip);if(h!==null&&h>=6)return 'hip '+h+'/10 today';const hc=Array.isArray(prof().hipChecks)?prof().hipChecks:[];const a=hc[hc.length-1],b=hc[hc.length-2];if(a&&b&&a.date>=addDays(T(),-7)&&['stiffness','pain','socks'].some(k=>N(a[k])>=N(b[k])+2))return 'hip check got worse this week';return null}
  /* Estimated 1-rep max and personal bests */
@@ -186,9 +189,9 @@
   return (record.exercises||[]).map(e=>{let top=null;(e.sets||[]).forEach(s=>{const v=e1(N(s.weight)||0,N(s.reps)||0);if(!top||v>top.v)top={v,w:N(s.weight),r:N(s.reps)}});const prev=bestBefore(e.name,record.date);return top&&prev>0&&top.v>prev*1.005?{name:e.name,w:top.w,r:top.r,e1:Math.round(top.v),gain:Math.round(top.v-prev)}:null}).filter(Boolean);
  }
  /* Hard sets per muscle group this week */
- const MUSCLE=[[/incline|chest press|seated chest/i,'Chest'],[/row|pulldown/i,'Back'],[/lateral raise|reverse pec/i,'Shoulders'],[/biceps|curl(?!.*leg)/i,'Biceps'],[/triceps/i,'Triceps'],[/leg press|leg extension/i,'Quads'],[/leg curl|leg press/i,'Hamstrings & glutes']];
+ const MUSCLE=[[/incline|chest press|seated chest/i,'Chest'],[/row|pulldown/i,'Back'],[/lateral raise|reverse pec/i,'Shoulders'],[/biceps|curl(?!.*leg)/i,'Biceps'],[/triceps/i,'Triceps'],[/leg press|leg extension/i,'Quads'],[/leg curl|leg press|abduction/i,'Hamstrings & glutes'],[/calf/i,'Calves']];
  function muscleSets(fromDate,toDate){
-  const out={Chest:0,Back:0,Shoulders:0,Biceps:0,Triceps:0,Quads:0,'Hamstrings & glutes':0};
+  const out={Chest:0,Back:0,Shoulders:0,Biceps:0,Triceps:0,Quads:0,'Hamstrings & glutes':0,Calves:0};
   db.workouts.forEach(w=>{if(w.date<fromDate||w.date>toDate)return;(w.exercises||[]).forEach(e=>{const n=(e.sets||[]).filter(s=>s&&(N(s.reps)||0)>0).length;if(!n)return;MUSCLE.forEach(([re,m])=>{if(re.test(e.name)&&!(m==='Biceps'&&/leg/i.test(e.name)))out[m]+=n})})});
   return out;
  }
@@ -237,7 +240,7 @@
  }
  function recommend(name,repsText,type){
   const r=baseRecommend(name,repsText,type);
-  if(LEG_RE.test(name)){const fl=hipFlare();if(fl)return {...r,skip:true,load:r.load,sets:0,note:'Skip today ('+fl+'). Upper-body work only until it settles.'};if(!r.note||/^First time/.test(r.note))r.note='Machine only, light: stop 3–4 reps short of failure and in a pain-free range'+(/press/i.test(name)?' (knees to about 90°).':'.')}
+  if(LEG_RE.test(name)){const fl=hipFlare();if(fl)return {...r,skip:true,load:r.load,sets:0,note:'Skip today ('+fl+'). Upper-body work only until it settles.'};if(!r.note||/^First time/.test(r.note))r.note='Machine only: stop 2–3 reps short of failure and keep the range pain-free'+(/press/i.test(name)?' (knees to about 90° for now).':'.')}
   const step=v=>v==null?v:Math.max(0,Math.round(v/2.5)*2.5);
   if(isDeloadWeek(T())&&r.load!=null)return {...r,load:step(r.load*0.9),sets:Math.max(1,(r.sets||2)-1),note:'Planned lighter week (every 6th week): about −10% and one fewer set. Recover, then build back.'};
   const rd=readiness();
@@ -251,17 +254,17 @@
    const e=p.nextSession.exercises.find(x=>x.name.toLowerCase()===name.toLowerCase());
    if(e){const [lo,hi]=repRange(repsText);return {source:'claude',load:e.load,repsLow:e.repsLow||lo,repsHigh:e.repsHigh||hi,rir:e.rir,sets:e.sets,note:e.cue||p.headline||''}}
   }
-  const [lo,hi]=repRange(repsText),last=lastSetsFor(name);
-  if(!last)return {source:'rules',load:null,repsLow:lo,repsHigh:hi,rir:3,note:'First time: pick a load that leaves 3–4 reps in reserve.'};
+  const [lo,hi]=repRange(repsText),last=lastSetsFor(name),tg=rirTarget(name);
+  if(!last)return {source:'rules',load:null,repsLow:lo,repsHigh:hi,rir:tg,note:'First time: pick a load that leaves '+tg+'–'+(tg+1)+' reps in reserve.'};
   const ws=last.sets.map(s=>N(s.weight)).filter(v=>v!==null),w=ws.length?Math.max(...ws):null;
   const reps=last.sets.map(s=>N(s.reps)||0),rirs=last.sets.map(s=>N(s.rir));
-  const allTop=reps.length&&reps.every(r=>r>=hi),rirKnown=rirs.every(r=>r!==null),rirOk=rirKnown&&rirs.every(r=>r>=2),hard=rirs.some(r=>r!==null&&r<=1);
-  if(w!==null&&needsDeload(name)){const d=Math.max(0,Math.round(w*0.9/2.5)*2.5);return {source:'rules',load:d,repsLow:lo,repsHigh:hi,rir:3,note:'Down two sessions in a row: lighter week at '+fmt(d,1)+' lb to recover, then build back.'}}
-  if(w!==null&&allTop&&rirOk){const step=w<30?2.5:5;return {source:'rules',increase:true,prevLoad:w,load:w+step,repsLow:lo,repsHigh:hi,rir:3,note:'Every set hit '+hi+' reps with 2+ in reserve last time, so add '+step+' lb.'}}
-  if(hard)return {source:'rules',load:w,repsLow:lo,repsHigh:hi,rir:3,note:'Last session was close to failure. Repeat the load and own the technique.'};
-  if(!rirKnown)return {source:'rules',load:w,repsLow:lo,repsHigh:hi,rir:3,note:'Record RIR before increasing. Repeat '+fmt(w,1)+' lb.'};
+  const allTop=reps.length&&reps.every(r=>r>=hi),rirKnown=rirs.every(r=>r!==null),rirOk=rirKnown&&rirs.every(r=>r>=tg),hard=rirs.some(r=>r!==null&&r<tg);
+  if(w!==null&&needsDeload(name)){const d=Math.max(0,Math.round(w*0.9/2.5)*2.5);return {source:'rules',load:d,repsLow:lo,repsHigh:hi,rir:tg+1,note:'Down two sessions in a row: lighter week at '+fmt(d,1)+' lb to recover, then build back.'}}
+  if(w!==null&&allTop&&rirOk){const step=w<30?2.5:5;return {source:'rules',increase:true,prevLoad:w,load:w+step,repsLow:lo,repsHigh:hi,rir:tg,note:'Every set hit '+hi+' reps with '+tg+'+ in reserve last time, so add '+step+' lb.'}}
+  if(hard)return {source:'rules',load:w,repsLow:lo,repsHigh:hi,rir:tg,note:'Last session was close to failure. Repeat the load and own the technique.'};
+  if(!rirKnown)return {source:'rules',load:w,repsLow:lo,repsHigh:hi,rir:tg,note:'Record RIR before increasing. Repeat '+fmt(w,1)+' lb.'};
   const avg=Math.round(reps.reduce((a,b)=>a+b,0)/reps.length);
-  return {source:'rules',load:w,repsLow:lo,repsHigh:hi,rir:3,targetReps:Math.min(hi,avg+1),note:'Same load, aim for '+Math.min(hi,avg+1)+' reps per set.'};
+  return {source:'rules',load:w,repsLow:lo,repsHigh:hi,rir:tg,targetReps:Math.min(hi,avg+1),note:'Same load, aim for '+Math.min(hi,avg+1)+' reps per set.'};
  }
  function sessionTypeFor(date){
   const p=activePlan();
@@ -865,7 +868,7 @@
    schema:SUMMARY_SCHEMA,date,generatedAt:new Date().toISOString(),app:'fitness-os-v8',
    sufficient:suf.ok,sufficiency:suf,
    profile:{startWeight:N(db.profile.startWeight),startWaist:N(db.profile.startWaist),goalWeight:N(db.profile.target),targets:t,units:{weight:'lb',waist:'in'}},
-   context:'Vyvanse 50 mg at 9 AM; training ~7:30 PM; 5 planned days/week, 45 min; no red meat (chicken, fish, eggs). Significant bilateral hip stiffness. Lower body: machines only (leg press partial range, seated leg curl, leg extension), light, RIR 3–4, skipped when the hip flares; never free-weight squats, deadlifts or lunges. Previously: no loaded lower-body work, no squats/deadlifts, no aggressive stretching pending physio. BP previously reviewed by clinician; keep monitoring. Current block: Upper A/B/C machine-based strength 3x/week + 2 easy conditioning days, RIR 3–4, no maximal lifts or breath-holding.',
+   context:'Vyvanse 50 mg at 9 AM; training ~7:30 PM; 5 planned days/week, 45 min; no red meat (chicken, fish, eggs). Significant bilateral hip stiffness. Full-body machine plan (3 days/week, about 9–11 hard sets per major muscle). Lower body: machines only (leg press with knees to about 90°, leg extension, seated and lying leg curl, hip abduction, seated calf raise), RIR 2–3, skipped when the hip flares; dumbbells only when no machine exists; never barbell squats, deadlifts or lunges. Previously: no loaded lower-body work, no squats/deadlifts, no aggressive stretching pending physio. BP previously reviewed by clinician; keep monitoring. Current block: Upper A/B/C machine-based strength 3x/week + 2 easy conditioning days, RIR 3–4, no maximal lifts or breath-holding.',
    weeklyPlan:WEEK_PLAN,
    templates:Object.fromEntries(Object.entries(templates).map(([k,v])=>[k,v.map(([name,sets,reps])=>({name,sets:Number(sets),reps}))])),
    last14Days:db.daily.filter(x=>x.date>=from&&x.date<=date).map(pick),
@@ -951,7 +954,7 @@
   const sp=storedPlan(),sig=signals();
   const extra=(sp&&sp.answer?'<li><b>Q:</b> '+esc(sp.answer.question)+'<br><b>Claude:</b> '+esc(sp.answer.text)+'</li>':'')+(sp&&sp.weekly?'<li><b>Week:</b> '+esc(sp.weekly.headline)+'</li>':'')+sig.map(x=>'<li>'+esc(x)+'</li>').join('');
   const notes=(p?p.notes.concat(p.flags):[]);
-  $('#coachNotes').innerHTML=extra+(notes.length?notes.map(n=>'<li>'+esc(n)+'</li>').join(''):'<li>'+(stale?'Last Claude plan was for '+esc(stale.forDate)+'. The rules engine is in charge until the next review.':'Claude’s notes will appear here after its first review.')+'</li><li>Progress only when every set reaches the top of the range with 2+ reps in reserve.</li><li>Leg work is machines only and light; skip it when your hip flares. Breathe through every rep.</li>');
+  $('#coachNotes').innerHTML=extra+(notes.length?notes.map(n=>'<li>'+esc(n)+'</li>').join(''):'<li>'+(stale?'Last Claude plan was for '+esc(stale.forDate)+'. The rules engine is in charge until the next review.':'Claude’s notes will appear here after its first review.')+'</li><li>Progress only when every set reaches the top of the range with 2+ reps in reserve.</li><li>Full-body machine plan: legs every session at 2–3 reps in reserve, skipped for the day if your hip flares. Breathe through every rep.</li>');
   const ok=coachConfigured();
   const st=ok?(meta.lastError?['warn','Claude review: '+meta.lastError]:[suf.ok?'ok':'','Claude review on · '+(suf.ok?'today is ready':'today: '+suf.reason.toLowerCase())]):['','Claude review off · turn on in ☰ More'];
   $('#coachSub').insertAdjacentHTML('afterend','');
@@ -964,7 +967,7 @@
   '1. Run: curl -sS -H "Authorization: Bearer TOKEN" WORKER/coach/agent/summary\n   If it fails, reply "Fitness OS review failed: <error>" and stop. If the host is blocked by network settings, add: "Allow '+worker.replace(/^https?:\/\//,'')+' in Claude Settings → Capabilities."\n\n'+
   '2. Let S = summary, P = S.currentPlan (may be null). Decide the mode:\n   - FULL review if S.sufficient is true, S.date is today or yesterday (America/Toronto), and P?.basedOn is not S.date.\n   - ANSWER-ONLY if FULL does not apply but S.question is not null.\n   - Otherwise stop and reply "No Fitness OS review today: <reason>".\n\n'+
   '3. FULL: review last14Days (7-day average weight vs the prior week, waist, sleep, resting HR, blood pressure, hip score, energy, steps, calories, protein, notes), recentWorkouts (sets, reps, RIR per exercise), hipChecks and S.signals, against S.rulesSuggestion and S.context.\n\n'+
-  '4. Hard rules: machine work and easy conditioning only. Lower body is limited to Leg press machine (partial range, knees to about 90°), Seated leg curl and Leg extension machine, light, RIR 3–4, smallest load steps; drop them for the day if S.hipFlare is set or the hip score is >= 6. Never squats, deadlifts, lunges or free-weight lower-body work. If S.readiness.level is red: no load increases and one fewer set; amber: no load increases. If S.deloadWeek is true: loads about 10% lower and one fewer set. Prescribed RIR 2–4, never to failure. Raise a load only if last time every set of that exercise reached the top of its rep range with RIR >= 2, by the smallest step (+2.5 lb under 30 lb, else +5 lb). If any set had RIR <= 1, reps fell below range, or S.signals reports a dip for that exercise, keep or cut the load 5–10%. Calories 1,800–2,600 and protein 160–200 g unless clearly justified. Set targets.steps to S.stepFloor (my rising weekly step floor) unless there is a clear reason to lower it. If the 7-day BP average is >= 140/90, any reading is >= 180/120, or notes or hipChecks show new or worse hip/back symptoms, chest pain or dizziness: no load increases, and add a flag telling me to contact my clinician. Never give medication advice. Use exercise names exactly as in S.templates.\n\n'+
+  '4. Hard rules: machine work and easy conditioning only. Use machines; dumbbells only if no machine exists for the movement. Lower body uses only the leg machines in S.templates (leg press with knees to about 90°, leg extension, seated or lying leg curl, hip abduction, seated calf raise) at RIR 2–3; drop the leg-press, leg-curl, leg-extension and abduction work for the day if S.hipFlare is set or the hip score is >= 6. Never barbell squats, deadlifts, lunges or free-weight lower-body work. Keep weekly hard sets near 9–12 per major muscle; do not cut sets except for readiness, deload, BP or hip rules. If S.readiness.level is red: no load increases and one fewer set; amber: no load increases. If S.deloadWeek is true: loads about 10% lower and one fewer set. Prescribed RIR 2–3 for compounds and leg machines, 1–2 for arm, lateral-raise and calf isolation; never to failure. Raise a load only if last time every set of that exercise reached the top of its rep range at or above its RIR target (2, or 1 for isolation), by the smallest step (+2.5 lb under 30 lb, else +5 lb). If any set had RIR <= 1, reps fell below range, or S.signals reports a dip for that exercise, keep or cut the load 5–10%. Calories 1,800–2,600 and protein 160–200 g unless clearly justified. Set targets.steps to S.stepFloor (my rising weekly step floor) unless there is a clear reason to lower it. If the 7-day BP average is >= 140/90, any reading is >= 180/120, or notes or hipChecks show new or worse hip/back symptoms, chest pain or dizziness: no load increases, and add a flag telling me to contact my clinician. Never give medication advice. Use exercise names exactly as in S.templates.\n\n'+
   '5. Write plan.json:\n   FULL: {"schema":"fitness-os-coach-plan/1","forDate":"<S.rulesSuggestion.forDate or tomorrow>","basedOn":"<S.date>","generatedAt":"<ISO timestamp>","headline":"<max 160 chars>","notes":["<max 4>"],"flags":["<safety only, max 3>"],"targets":{"calories":2300,"protein":180,"steps":8000,"sleepHours":7.5},"nextSession":{"type":"Upper A|Upper B|Upper C|Easy conditioning","note":"<optional>","exercises":[{"name":"...","sets":2,"repsLow":10,"repsHigh":12,"load":40,"rir":3,"cue":"<max 160 chars>"}]}}\n     Use null for load with no history. If S.isSunday is true, also add "weekly":{"weekOf":"<Monday date>","headline":"<this week vs last, max 200 chars>","wins":["<max 3>"],"focus":["<max 3 for next week>"]}.\n   ANSWER-ONLY: copy P exactly (or a minimal valid plan with forDate tomorrow and basedOn S.date if P is null) and only update generatedAt.\n   BOTH: if S.question is not null, add "answer":{"question":"<S.question.text>","askedAt":"<S.question.askedAt>","text":"<direct answer, max 1,000 chars, within the hard rules; say to contact a clinician for anything medical>"}.\n\n'+
   '6. Run: curl -sS -X PUT -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" --data @plan.json WORKER/coach/agent/plan\n   Confirm the response contains "ok": true.\n\n'+
   '7. Reply with three lines: what changed, why, and what to watch tomorrow (or the answer, in ANSWER-ONLY mode).';

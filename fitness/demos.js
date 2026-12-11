@@ -120,6 +120,9 @@
   'leg-curl':()=>legSeat()+L(70,98,100,98,GEAR)+limb(96,110,30,-4,92,0,0,0,WORK,REP,C(0,7,4.5,GEAR)),
   /* Seated leg extension: pad on the front of the shins, knee straightens. */
   'leg-extension':()=>legSeat()+limb(96,110,30,92,4,0,0,0,WORK,REP,C(0,-7,4.5,GEAR)),
+  /* Seated calf raise: pad on the knees, balls of the feet on a block; heels rise around the toes. */
+  'calf-raise':()=>legSeat()+L(104,146,124,146,GEAR)+L(84,102,104,102,GEAR)+
+   pivot(116,142,0,-16,L(96,110,98,140,WORK)+L(98,140,116,142,WORK)),
   /* Seated hip abduction, front view: knees open outward against the pads. */
   'hip-abduction':()=>L(56,112,104,112,GEAR)+L(80,62,80,100,TORSO)+H(80,45)+L(66,62,94,62)+L(66,62,62,96)+L(94,62,98,96)+L(72,100,88,100)+L(44,144,116,144,GEAR)+
    pivot(72,100,0,16,L(72,100,66,116,WORK)+L(66,116,66,140,WORK)+L(60,108,60,122,GEAR))+
@@ -156,6 +159,7 @@
   const n=String(name||'');
   if(/curl-up/i.test(n))return 'curl-up';
   if(/leg press/i.test(n))return 'leg-press';
+  if(/calf/i.test(n))return 'calf-raise';
   if(/leg curl|hamstring curl/i.test(n))return 'leg-curl';
   if(/leg extension/i.test(n))return 'leg-extension';
   if(/hip abduction|abductor/i.test(n))return 'hip-abduction';
@@ -167,7 +171,7 @@
  /* Tempo strip: what the working limb is doing, with a breathing cue. Same 2.6 s REP clock as the figure. */
  const VERB={'press':'Press','incline-press':'Press','row':'Pull','pulldown':'Pull down','curl':'Curl','triceps':'Extend','lateral-raise':'Raise',
   'reverse-fly':'Open','pull-apart':'Pull apart','chin-tuck':'Tuck','thoracic':'Extend','wall-slide':'Slide up','pec-stretch':'Lean in',
-  'bird-dog':'Reach','side-plank':'Lift','curl-up':'Lift','leg-press':'Press','leg-curl':'Curl','leg-extension':'Extend','hip-abduction':'Open','generic':'Move'};
+  'bird-dog':'Reach','side-plank':'Lift','curl-up':'Lift','leg-press':'Press','leg-curl':'Curl','leg-extension':'Extend','hip-abduction':'Open','calf-raise':'Rise','generic':'Move'};
  const NO_GHOST={walk:1,'back-reset':1};
  function tempoStrip(kind){
   const verb=VERB[kind];if(!verb)return '';
