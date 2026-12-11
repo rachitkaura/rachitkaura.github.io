@@ -6,6 +6,9 @@ on:
     paths:
       - "fitness/index.html"
       - "fitness/enhancements.js"
+      - "fitness/app.js"
+      - "fitness/demos.js"
+      - ".github/scripts/test-fitness-demos.cjs"
       - "fitness-sync/**"
       - ".github/scripts/check-fitness-scripts.cjs"
       - ".github/scripts/test-fitness-logic.cjs"
@@ -16,6 +19,9 @@ on:
     paths:
       - "fitness/index.html"
       - "fitness/enhancements.js"
+      - "fitness/app.js"
+      - "fitness/demos.js"
+      - ".github/scripts/test-fitness-demos.cjs"
       - "fitness-sync/**"
       - ".github/scripts/check-fitness-scripts.cjs"
       - ".github/scripts/test-fitness-logic.cjs"
@@ -56,3 +62,5 @@ jobs:
         run: node .github/scripts/test-fitness-photo-queue.cjs
       - name: Extras test
         run: node --check fitness/extras.js && node .github/scripts/test-fitness-extras.cjs
+      - name: Exercise demos and coach next-session test
+        run: node .github/scripts/test-fitness-demos.cjs
