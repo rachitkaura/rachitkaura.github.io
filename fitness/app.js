@@ -703,7 +703,7 @@
     FOOD
     ------------------------------------------------------------------ */
  let foodDay=dayIdx();
- const FOOD_ART=[[/burger/i,'🍔','#4a2f1b,#1d1410'],[/wrap|burrito/i,'🌯','#3c3a1f,#16170f'],[/pizza|naan/i,'🍕','#4b2318,#1b1210'],[/taco/i,'🌮','#4a3a16,#1a160c'],[/sushi|salmon/i,'🍣','#43221f,#171012'],[/rice bowl|korean/i,'🍚','#2f3640,#13161b'],[/mac|tenders/i,'🧀','#4a3d12,#1a160a'],[/potato/i,'🥔','#3d3220,#16120c'],[/shawarma|pita/i,'🥙','#3d3220,#15120c'],[/nachos/i,'🧀','#4a3a12,#1a150a'],[/pasta|pesto/i,'🍝','#2e3f22,#121a0e'],[/caesar/i,'🥗','#24402a,#0e1a12'],[/smoothie/i,'🥤','#3b2a40,#161019'],[/quesadilla/i,'🫓','#46361a,#19140b'],[/muffin|egg/i,'🍳','#463d1a,#19160b'],[/turkey|plate|crackers/i,'🧺','#3f2e22,#17110d'],[/pineapple/i,'🍍','#46401a,#19170b'],[/banana/i,'🍌','#46431a,#19180b'],[/oats/i,'🥣','#3a3226,#15120e'],[/parfait|yogurt|berry/i,'🫐','#2c2d4a,#111220']];
+ const FOOD_ART=[[/on the rocks|osmow/i,'🥙','#3d3220,#15120c'],[/karahi/i,'🍛','#4a2a16,#1b120c'],[/tikka brunch|lahori/i,'🍢','#4a2618,#1b110c'],[/chilli chicken|hakka/i,'🥡','#4a1f1a,#1b0f0e'],[/burger/i,'🍔','#4a2f1b,#1d1410'],[/wrap|burrito/i,'🌯','#3c3a1f,#16170f'],[/pizza|naan/i,'🍕','#4b2318,#1b1210'],[/taco/i,'🌮','#4a3a16,#1a160c'],[/sushi|salmon/i,'🍣','#43221f,#171012'],[/rice bowl|korean/i,'🍚','#2f3640,#13161b'],[/mac|tenders/i,'🧀','#4a3d12,#1a160a'],[/potato/i,'🥔','#3d3220,#16120c'],[/shawarma|pita/i,'🥙','#3d3220,#15120c'],[/nachos/i,'🧀','#4a3a12,#1a150a'],[/pasta|pesto/i,'🍝','#2e3f22,#121a0e'],[/caesar/i,'🥗','#24402a,#0e1a12'],[/smoothie/i,'🥤','#3b2a40,#161019'],[/quesadilla/i,'🫓','#46361a,#19140b'],[/muffin|egg/i,'🍳','#463d1a,#19160b'],[/turkey|plate|crackers/i,'🧺','#3f2e22,#17110d'],[/pineapple/i,'🍍','#46401a,#19170b'],[/banana/i,'🍌','#46431a,#19180b'],[/oats/i,'🥣','#3a3226,#15120e'],[/parfait|yogurt|berry/i,'🫐','#2c2d4a,#111220']];
  function foodArt(name){const f=FOOD_ART.find(([re])=>re.test(name))||[null,'🍽️','#25313b,#10161c'];const [a,b]=f[2].split(',');return {emoji:f[1],bg:'linear-gradient(135deg,'+a+','+b+')'}}
  renderers.food=function(){
   const state=mealState(),td=dayIdx(),t=targets();
@@ -720,11 +720,33 @@
   const pb=$('#paceBtn');if(pb)pb.onclick=openProtein;
   $('#macroPanel').setAttribute('aria-label',day.day+': '+k+' of '+t.calories+' kcal, '+p+' g protein');
   $('#meals').innerHTML=day.meals.map((m,mi)=>{const done=mealDone(state,foodDay,mi),[kind,name]=m[0].split(' · '),art=foodArt(m[0]);
-   return '<article class="panel meal-card'+(done?' done':'')+'" style="--art:'+art.bg+'"><div class="meal-art" aria-hidden="true"><span>'+art.emoji+'</span></div><div><div class="kind">'+esc(kind)+'</div><h4>'+esc(name||m[0])+'</h4></div><div class="meal-macros"><span>'+m[2]+' kcal</span><span>P '+m[3]+'</span><span>C '+m[4]+'</span><span>F '+m[5]+'</span></div><div class="meal-actions"><button type="button" class="btn secondary eat" data-eat="'+mi+'" aria-pressed="'+done+'">'+(done?'✓ Eaten':'Mark eaten')+'</button><button type="button" class="btn secondary" data-recipe="'+mi+'" aria-label="Recipe for '+esc(name||m[0])+'">Recipe</button><button type="button" class="btn secondary" data-swap-open="'+mi+'" aria-label="Swap '+esc(name||m[0])+'">⇄</button></div></article>'}).join('');
+   return '<article class="panel meal-card'+(done?' done':'')+'" style="--art:'+art.bg+'"><div class="meal-art" aria-hidden="true"><span>'+art.emoji+'</span></div><div><div class="kind">'+esc(kind)+'</div><h4>'+esc(name||m[0])+'</h4></div><div class="meal-macros"><span>'+m[2]+' kcal</span><span>P '+m[3]+'</span><span>C '+m[4]+'</span><span>F '+m[5]+'</span></div><div class="meal-actions"><button type="button" class="btn secondary eat" data-eat="'+mi+'" aria-pressed="'+done+'">'+(done?'✓ Eaten':'Mark eaten')+'</button><button type="button" class="btn secondary" data-recipe="'+mi+'" aria-label="Recipe for '+esc(name||m[0])+'">'+(window.FitnessRecipes&&(FitnessRecipes.get(m[0].split(' · ')[1]||'')||{}).out?'Order':'Recipe')+'</button><button type="button" class="btn secondary" data-swap-open="'+mi+'" aria-label="Swap '+esc(name||m[0])+'">⇄</button></div></article>'}).join('');
  };
  function openRecipe(mi){
-  const m=nutritionPlan[foodDay].meals[mi],steps=(recipeSteps[foodDay]&&recipeSteps[foodDay][mi])||[],art=foodArt(m[0]);
-  openSheet(m[0].split(' · ')[1]||m[0],'<div class="recipe-hero" style="--art:'+art.bg+'">'+art.emoji+'</div><div class="meal-macros" style="margin-bottom:10px"><span>'+m[2]+' kcal</span><span>Protein '+m[3]+' g</span><span>Carbs '+m[4]+' g</span><span>Fat '+m[5]+' g</span></div><p class="note"><b>Ingredients:</b> '+esc(m[1])+'</p><ol class="recipe-steps">'+steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol><button type="button" class="btn primary" style="width:100%;margin-top:18px" data-eat-sheet="'+mi+'">'+(mealDone(mealState(),foodDay,mi)?'✓ Eaten · undo':'Mark as eaten')+'</button>');
+  const m=nutritionPlan[foodDay].meals[mi],name=m[0].split(' · ')[1]||m[0],kind=m[0].split(' · ')[0],art=foodArt(m[0]);
+  const R=window.FitnessRecipes&&FitnessRecipes.get(name),steps=(recipeSteps[foodDay]&&recipeSteps[foodDay][mi])||[];
+  const macros='<div class="meal-macros recipe-macros"><span><b>'+m[2]+'</b> kcal</span><span><b>'+m[3]+' g</b> protein</span><span><b>'+m[4]+' g</b> carbs</span><span><b>'+m[5]+' g</b> fat</span></div>';
+  const done=mealDone(mealState(),foodDay,mi);
+  let body;
+  if(R&&R.out){
+   const o=R.out,alts=FitnessRecipes.alts(name);
+   body='<div class="recipe-hero" style="--art:'+art.bg+'">'+art.emoji+'</div>'+
+    '<div class="out-head"><div><b>'+esc(o.place)+'</b><small>'+esc(o.area)+' · '+esc(o.hours)+'</small></div><a class="btn" href="'+esc(o.map)+'" target="_blank" rel="noopener">'+'<span>Directions</span>'+icon('chev')+'</a></div>'+
+    macros+'<p class="note recipe-est">Estimated for the order below. Restaurant portions vary, so treat it as a ballpark.</p>'+
+    '<h3 class="recipe-h">What to order</h3><ul class="order-list">'+o.order.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
+    '<h3 class="recipe-h">Skip</h3><p class="note">'+esc(o.skip)+'</p>'+
+    (alts.length?'<h3 class="recipe-h">If it’s busy or closed</h3><div class="alt-list">'+alts.map(a=>'<a class="alt" href="'+esc(a[2])+'" target="_blank" rel="noopener"><b>'+esc(a[0])+'</b><small>'+esc(a[1])+'</small></a>').join('')+'</div>':'')+
+    '<p class="note" style="font-size:12px;margin-top:12px">Your snacks still count today: they keep protein on track around the meals out.</p>';
+  }else if(R){
+   body='<div class="recipe-hero" style="--art:'+art.bg+'">'+art.emoji+'</div>'+macros+
+    '<div class="recipe-meta"><span>'+icon('clock')+esc(R.time)+'</span><span>Serves 1</span></div>'+
+    '<h3 class="recipe-h">Ingredients</h3><ul class="ing-list">'+R.ing.map(([a,b])=>'<li><span class="amt">'+esc(a)+'</span><span>'+esc(b)+'</span></li>').join('')+'</ul>'+
+    '<h3 class="recipe-h">Method</h3><ol class="recipe-steps">'+R.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+
+    (R.tip?'<p class="recipe-tip"><b>Tip</b> '+esc(R.tip)+'</p>':'');
+  }else{
+   body='<div class="recipe-hero" style="--art:'+art.bg+'">'+art.emoji+'</div>'+macros+'<p class="note"><b>Ingredients:</b> '+esc(m[1])+'</p><ol class="recipe-steps">'+steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>';
+  }
+  openSheet((R&&R.out?kind+': ':'')+name,body+'<button type="button" class="btn primary" style="width:100%;margin-top:18px" data-eat-sheet="'+mi+'">'+(done?'✓ Eaten · undo':(R&&R.out?'Mark as eaten out':'Mark as eaten'))+'</button>');
  }
  function toggleEat(mi){
   const date=nutritionWeekDate(foodDay),key=nutritionMealKey(date,foodDay,mi),state=mealState();

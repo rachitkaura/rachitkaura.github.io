@@ -559,7 +559,7 @@ html{scroll-padding-bottom:120px}
  html{scroll-behavior:auto}
  *,*:before,*:after{animation:none!important;transition:none!important}
 }
-</style><link rel="stylesheet" href="./app.css?v=20261211-v19">
+</style><link rel="stylesheet" href="./app.css?v=20261211-v20">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -887,16 +887,16 @@ const nutritionPlan=[
 {day:'Wednesday',meals:[['Meal 1 · Crispy chicken tacos','Tortillas, chicken, cheese, salsa, lettuce and avocado.',700,55,66,24],['Meal 2 · Chicken burrito bowl','Chicken, rice, black beans, peppers, salsa and Greek yogurt.',690,62,82,10],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey, berries and 10 g pumpkin seeds.',386,51,29,8],['Snack 2 · Egg & cheddar breakfast muffin','2 eggs, whole-wheat English muffin and cheddar, plus 2 medium green kiwis.',510,26,56,20]]},
 {day:'Thursday',meals:[['Meal 1 · Korean chicken rice bowl','Chicken, rice, 150 g broccoli, soy, honey and garlic.',710,62,78,12],['Meal 2 · Salmon sushi bowl','120 g salmon, rice, edamame, cucumber, Greek yogurt and sriracha.',660,46,69,20],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey, berries and 10 g pumpkin seeds.',386,51,29,8],['Snack 2 · Pineapple protein yogurt crunch bowl','Greek yogurt, a little whey, pineapple chunks and crunchy granola, plus 2 medium green kiwis.',440,38,65,6]]},
 {day:'Friday',meals:[['Meal 1 · Chicken tenders & mac','Chicken tenders, macaroni, cheddar and 150 g broccoli.',760,58,78,22],['Meal 2 · Loaded chicken potato','Chicken, potato, Greek yogurt, cheese and green onion.',620,64,55,14],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey, berries and 10 g pumpkin seeds.',386,51,29,8],['Snack 2 · Chicken & cheese quesadilla','Chicken, small tortilla, cheddar and salsa dip, plus 2 medium green kiwis.',450,32,51,14]]},
-{day:'Saturday',meals:[['Meal 1 · Chicken shawarma pita','Chicken shawarma, pita, garlic-yogurt sauce, lettuce, 30 g baby spinach, tomato and cucumber.',720,65,68,18],['Meal 2 · Loaded chicken nachos','Chicken, tortilla chips, black beans, cheese, salsa and lettuce.',690,60,66,20],['Snack 1 · Banana protein yogurt','Greek yogurt, whey, banana and 10 g pumpkin seeds.',426,51,42,8],['Snack 2 · Turkey & cheddar snack plate','Turkey slices, cheddar, whole-grain crackers and grapes, plus 2 medium green kiwis.',450,34,58,11]]},
-{day:'Sunday',meals:[['Meal 1 · Salmon burger & sweet potato fries','Salmon, whole-wheat bun, yogurt sauce, lettuce and sweet potato fries.',690,42,65,25],['Meal 2 · Chicken pesto pasta','Chicken, pasta, pesto, spinach and parmesan.',700,62,68,19],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey, berries and 10 g pumpkin seeds.',386,51,29,8],['Snack 2 · Banana peanut-butter protein smoothie','Milk, whey, banana, peanut butter and ice, plus 2 medium green kiwis on the side.',480,39,64,10]]}
+{day:'Saturday',meals:[['Lunch out · Osmow’s chicken on the rocks','Square One: chicken over rice, extra chicken, salad, half the garlic sauce. Estimate.',850,62,80,30],['Dinner out · Butt Karahi chicken karahi','Eglinton & Ridgeway: half-kg chicken karahi shared, 1 tandoori roti, salad, raita. Estimate.',950,58,50,55],['Snack 1 · Banana protein yogurt','Greek yogurt, whey, banana and 10 g pumpkin seeds.',426,51,42,8],['Snack 2 · Turkey & cheddar snack plate','Turkey slices, cheddar, whole-grain crackers and grapes, plus 2 medium green kiwis.',450,34,58,11]]},
+{day:'Sunday',meals:[['Brunch out · Lahori Flame tikka brunch','Eglinton & Ridgeway: chicken tikka boti, 1 plain naan, salad, chai. Estimate.',820,60,70,30],['Dinner out · Hakkalicious chilli chicken','Platinum Dr: dry chilli chicken, about 1 cup shared noodles or fried rice, vegetables. Estimate.',1000,55,95,40],['Snack 1 · Berry protein yogurt parfait','Greek yogurt, whey, berries and 10 g pumpkin seeds.',386,51,29,8],['Snack 2 · Banana peanut-butter protein smoothie','Milk, whey, banana, peanut butter and ice, plus 2 medium green kiwis on the side.',480,39,64,10]]}
 ];
 const groceries=[
-['Protein','Chicken breast','1.8–2 kg','Maple Leaf Prime, Lilydale or store brand'],['Protein','Frozen salmon','~300 g (2 meals)','High Liner or President’s Choice'],['Protein','Canned tuna','2 cans','Clover Leaf or Gold Seal'],['Protein','Sliced turkey breast','1 pack','Maple Leaf Natural Selections or Lilydale'],['Protein','Eggs','12','Burnbrae Farms or Gray Ridge'],
+['Protein','Chicken breast','1.8–2 kg','Maple Leaf Prime, Lilydale or store brand'],['Protein','Frozen salmon','~150 g (1 meal)','High Liner or President’s Choice'],['Protein','Canned tuna','2 cans','Clover Leaf or Gold Seal'],['Protein','Sliced turkey breast','1 pack','Maple Leaf Natural Selections or Lilydale'],['Protein','Eggs','12','Burnbrae Farms or Gray Ridge'],
 ['Dairy','Plain 0% Greek yogurt','2 kg','Oikos Plain 0%, PC Plain Greek or Astro'],['Dairy','Milk 1%','1 L','Neilson or Natrel'],['Dairy','Mozzarella, cheddar, parmesan','~350 g','Saputo; Armstrong or Black Diamond; Tre Stelle'],
-['Carbs','Whole-wheat burger buns','1 pack','Dempster’s or Villaggio'],['Carbs','Tortillas','1 pack','Dempster’s or PC'],['Carbs','Naan','1–2','Stonefire'],['Carbs','Whole-wheat English muffins','1 pack','Dempster’s or PC'],['Carbs','Whole-grain crackers','1 box','Triscuit or Breton'],['Carbs','Rice','1 kg','Tilda basmati or Ben’s Original'],['Carbs','Pasta / macaroni','500 g','Catelli Smart or Barilla'],['Carbs','Potatoes and sweet potatoes','~1.5 kg','Fresh produce'],
+['Carbs','Whole-wheat burger buns','1 pack','Dempster’s or Villaggio'],['Carbs','Tortillas','1 pack','Dempster’s or PC'],['Carbs','Naan','1–2','Stonefire'],['Carbs','Whole-wheat English muffins','1 pack','Dempster’s or PC'],['Carbs','Whole-grain crackers','1 box','Triscuit or Breton'],['Carbs','Rice','1 kg','Tilda basmati or Ben’s Original'],['Carbs','Pasta / macaroni','500 g','Catelli Smart or Barilla'],['Carbs','Russet potatoes','2 large','Fresh produce'],
 ['Fruit','Bananas','5–6','Fresh produce'],['Fruit','Green kiwis','14 medium','Fresh produce'],['Fruit','Pineapple chunks, grapes, apples','1 tub, 1 bunch, 1–2 apples','PC pineapple in juice or fresh'],['Pantry','Granola','1 small bag','Nature’s Path or PC Blue Menu'],['Fruit','Frozen berries','600 g','PC Blue Menu or Compliments'],
 ['Vegetables','Frozen broccoli','1 kg','Green Giant or PC'],['Vegetables','Baby spinach','300–350 g','Earthbound Farm or store brand'],['Vegetables','Lettuce, peppers, cucumber, tomatoes','1 each / 2 peppers','Fresh produce'],
-['Pantry','Black beans','2 cans','Unico or PC Blue Menu no-salt-added'],['Pantry','Tortilla chips','1 small bag','Que Pasa or Tostitos Simply'],['Pantry','Rolled oats','500 g','Quaker or PC'],['Pantry','Pumpkin seeds','70 g','PC or store brand'],['Pantry','Peanut butter','1 jar','Kraft All Natural or PC natural'],['Pantry','Passata, salsa, soy sauce','1 each','Mutti; Herdez or PC; Kikkoman less-sodium'],['Pantry','Pesto, honey, garlic, shawarma/tikka seasoning','small quantities','Classico or PC pesto; Club House seasonings'],['Pantry','Whey protein','7 servings','Leanfit or Revolution Nutrition; use existing tub']
+['Pantry','Black beans','2 cans','Unico or PC Blue Menu no-salt-added'],['Pantry','Rolled oats','500 g','Quaker or PC'],['Pantry','Pumpkin seeds','70 g','PC or store brand'],['Pantry','Peanut butter','1 jar','Kraft All Natural or PC natural'],['Pantry','Passata, salsa, soy sauce','1 each','Mutti; Herdez or PC; Kikkoman less-sodium'],['Pantry','Honey, garlic, ginger, tikka and taco seasoning, panko','small quantities','Club House seasonings'],['Pantry','Whey protein','7 servings','Leanfit or Revolution Nutrition; use existing tub']
 ];
 function nutritionKey(){return 'fitnessOS_nutrition_v1'}
 function getNutritionState(){try{return JSON.parse(localStorage.getItem(nutritionKey())||'{}')}catch(e){return {}}}
@@ -907,8 +907,8 @@ const recipeSteps=[
 [['Season chicken with taco seasoning and crisp in pan. Fill tortillas; add cheese, salsa, lettuce and avocado.'],['Heat rice, beans and peppers. Top with chicken, salsa and Greek yogurt.'],['Stir whey into yogurt and top with berries and 10 g pumpkin seeds.'],['Toast English muffin. Cook eggs, melt cheddar on top and sandwich together; serve with two green kiwis.']],
 [['Glaze cooked chicken with soy, honey and garlic. Serve over rice with broccoli.'],['Cook salmon through; serve over rice with edamame and cucumber, yogurt and sriracha.'],['Stir whey into yogurt and top with berries and 10 g pumpkin seeds.'],['Mix Greek yogurt with whey until smooth. Fold in pineapple and top with granola just before eating; serve with two green kiwis.']],
 [['Air-fry tenders. Serve with macaroni stirred with cheddar and steamed broccoli.'],['Bake potato until soft. Split and top with chicken, Greek yogurt, cheese and green onion.'],['Stir whey into yogurt and top with berries and 10 g pumpkin seeds.'],['Fill tortilla with chicken and cheddar. Toast until golden; cut into wedges and dip in salsa; serve with two green kiwis.']],
-[['Season chicken with shawarma spice; pan-cook to 74°C. Stuff pita with chicken, vegetables and garlic-yogurt sauce.'],['Warm chicken and beans. Add to tortilla chips, top with cheese and melt; finish with salsa and lettuce.'],['Stir whey into yogurt and add banana and 10 g pumpkin seeds.'],['Arrange turkey, cheddar, crackers and grapes together on a snack plate; serve with two green kiwis.']],
-[['Air-fry salmon to 63°C. Serve in toasted bun with yogurt sauce and lettuce; add sweet potato fries.'],['Toss hot pasta and chicken with pesto, wilt spinach and finish with parmesan.'],['Stir whey into yogurt and top with berries and 10 g pumpkin seeds.'],['Blend milk, whey, banana, peanut butter and ice until smooth; serve with two green kiwis on the side.']]
+[['Order: Chicken on the Rocks, extra chicken, salad, garlic sauce on the side.'],['Order: half-kg chicken karahi to share, 1 tandoori roti, salad and raita.'],['Stir whey into yogurt and add banana and 10 g pumpkin seeds.'],['Arrange turkey, cheddar, crackers and grapes together on a snack plate; serve with two green kiwis.']],
+[['Order: chicken tikka boti, 1 plain naan, salad and mint chutney.'],['Order: dry chilli chicken; share Hakka noodles or fried rice.'],['Stir whey into yogurt and top with berries and 10 g pumpkin seeds.'],['Blend milk, whey, banana, peanut butter and ice until smooth; serve with two green kiwis on the side.']]
 ];
 function resetMeals(){
  let s=getNutritionState();
@@ -1572,7 +1572,7 @@ paintRest();
 })();
 </script>
 
-<script src="./enhancements.js?v=20261211-v19"></script>
+<script src="./enhancements.js?v=20261211-v20"></script>
 <script>
 (function(){
  'use strict';
@@ -1630,8 +1630,9 @@ paintRest();
 })();
 </script>
 
-<script src="./demos.js?v=20261211-v19"></script>
-<script src="./app.js?v=20261211-v19"></script>
-<script src="./device.js?v=20261211-v19"></script>
-<script src="./extras.js?v=20261211-v19"></script>
+<script src="./demos.js?v=20261211-v20"></script>
+<script src="./recipes.js?v=20261211-v20"></script>
+<script src="./app.js?v=20261211-v20"></script>
+<script src="./device.js?v=20261211-v20"></script>
+<script src="./extras.js?v=20261211-v20"></script>
 </body></html>
