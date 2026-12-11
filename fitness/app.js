@@ -704,7 +704,9 @@
     ------------------------------------------------------------------ */
  let foodDay=dayIdx();
  const FOOD_ART=[[/on the rocks|osmow/i,'🥙','#3d3220,#15120c'],[/karahi/i,'🍛','#4a2a16,#1b120c'],[/tikka brunch|lahori/i,'🍢','#4a2618,#1b110c'],[/chilli chicken|hakka/i,'🥡','#4a1f1a,#1b0f0e'],[/burger/i,'🍔','#4a2f1b,#1d1410'],[/wrap|burrito/i,'🌯','#3c3a1f,#16170f'],[/pizza|naan/i,'🍕','#4b2318,#1b1210'],[/taco/i,'🌮','#4a3a16,#1a160c'],[/sushi|salmon/i,'🍣','#43221f,#171012'],[/rice bowl|korean/i,'🍚','#2f3640,#13161b'],[/mac|tenders/i,'🧀','#4a3d12,#1a160a'],[/potato/i,'🥔','#3d3220,#16120c'],[/shawarma|pita/i,'🥙','#3d3220,#15120c'],[/nachos/i,'🧀','#4a3a12,#1a150a'],[/pasta|pesto/i,'🍝','#2e3f22,#121a0e'],[/caesar/i,'🥗','#24402a,#0e1a12'],[/smoothie/i,'🥤','#3b2a40,#161019'],[/quesadilla/i,'🫓','#46361a,#19140b'],[/muffin|egg/i,'🍳','#463d1a,#19160b'],[/turkey|plate|crackers/i,'🧺','#3f2e22,#17110d'],[/pineapple/i,'🍍','#46401a,#19170b'],[/banana/i,'🍌','#46431a,#19180b'],[/oats/i,'🥣','#3a3226,#15120e'],[/parfait|yogurt|berry/i,'🫐','#2c2d4a,#111220']];
- function foodArt(name){const f=FOOD_ART.find(([re])=>re.test(name))||[null,'🍽️','#25313b,#10161c'];const [a,b]=f[2].split(',');return {emoji:f[1],bg:'linear-gradient(135deg,'+a+','+b+')'}}
+ const OUT_BG={Vietnamese:'#2d3a24,#11160e',Thai:'#4a3416,#1a130b','Japanese BBQ':'#4a2016,#1a0f0b',Japanese:'#43221f,#171012',Korean:'#4a1f24,#1a0e10',Greek:'#1f3446,#0d141b','Portuguese-style':'#4a2a16,#1b120c','Middle Eastern':'#3d3220,#15120c',Mexican:'#4a3a16,#1a160c',Pakistani:'#4a2a16,#1b120c','Indo-Chinese':'#4a1f1a,#1b0f0e'};
+ function foodArt(name){const dish=String(name).split(' · ').pop(),o=window.FitnessRecipes&&FitnessRecipes.outOptions().find(x=>x.name===dish);if(o){const [a,b]=(OUT_BG[o.cuisine]||'#25313b,#10161c').split(',');return {emoji:o.emoji,bg:'linear-gradient(135deg,'+a+','+b+')'}}
+  const f=FOOD_ART.find(([re])=>re.test(name))||[null,'🍽️','#25313b,#10161c'];const [a,b]=f[2].split(',');return {emoji:f[1],bg:'linear-gradient(135deg,'+a+','+b+')'}}
  renderers.food=function(){
   const state=mealState(),td=dayIdx(),t=targets();
   $('#dayPick').innerHTML=nutritionPlan.map((d,i)=>{const done=d.meals.filter((m,mi)=>mealDone(state,i,mi)).length;return '<button type="button" class="'+(i===td?'today':'')+'" aria-pressed="'+(i===foodDay)+'" data-day="'+i+'" aria-label="'+esc(d.day)+(i===td?' (today)':'')+', '+done+' of 4 meals">'+esc(d.day.slice(0,3))+'<small>'+new Date(nutritionWeekDate(i)+'T12:00:00').getDate()+'</small><span class="done-dot"><i style="width:'+(done/4*100)+'%"></i></span></button>'}).join('');
@@ -838,16 +840,36 @@
  /* Meal swaps: replace a planned slot with another meal of the same kind. Stored and synced. */
  const SWAP_KEY='fitnessOS_meal_swaps_v1';
  const ORIGINAL_PLAN=JSON.parse(JSON.stringify(nutritionPlan)),ORIGINAL_STEPS=JSON.parse(JSON.stringify(recipeSteps));
- const kindOf=m=>(m[0].split(' · ')[0]||'').replace(/\s*\d+$/,'');
+ const kindOf=m=>{const k=(m[0].split(' · ')[0]||'').replace(/\s*\d+$/,'');return / out$/i.test(k)?'Out':k};
+ const outOption=name=>window.FitnessRecipes&&FitnessRecipes.outOptions().find(o=>o.name===name);
  function applySwaps(){
   const sw=ls.get(SWAP_KEY,{});
   ORIGINAL_PLAN.forEach((d,di)=>d.meals.forEach((m,mi)=>{
    const pick=sw[di+'_'+mi];let src=m,steps=ORIGINAL_STEPS[di][mi];
-   if(Array.isArray(pick)&&ORIGINAL_PLAN[pick[0]]&&ORIGINAL_PLAN[pick[0]].meals[pick[1]]){const o=ORIGINAL_PLAN[pick[0]].meals[pick[1]];src=[m[0].split(' · ')[0]+' · '+(o[0].split(' · ')[1]||o[0]),o[1],o[2],o[3],o[4],o[5]];steps=ORIGINAL_STEPS[pick[0]][pick[1]]}
+   if(typeof pick==='string'&&pick.startsWith('out:')&&outOption(pick.slice(4))){const o=outOption(pick.slice(4));src=[m[0].split(' · ')[0]+' · '+o.name,o.desc,o.k,o.p,o.c,o.f];steps=['Order: see the card for what to get.']}
+   else if(Array.isArray(pick)&&ORIGINAL_PLAN[pick[0]]&&ORIGINAL_PLAN[pick[0]].meals[pick[1]]){const o=ORIGINAL_PLAN[pick[0]].meals[pick[1]];src=[m[0].split(' · ')[0]+' · '+(o[0].split(' · ')[1]||o[0]),o[1],o[2],o[3],o[4],o[5]];steps=ORIGINAL_STEPS[pick[0]][pick[1]]}
    nutritionPlan[di].meals[mi]=JSON.parse(JSON.stringify(src));recipeSteps[di][mi]=JSON.parse(JSON.stringify(steps));
   }));
  }
+ function openOutSwap(mi){
+  const cur=nutritionPlan[foodDay].meals[mi],curName=cur[0].split(' · ')[1]||cur[0],orig=ORIGINAL_PLAN[foodDay].meals[mi][0].split(' · ')[1];
+  const all=FitnessRecipes.outOptions().filter(o=>o.name!==curName),cuisines=['All',...new Set(all.map(o=>o.cuisine))];
+  const sw=ls.get(SWAP_KEY,{}),swapped=!!sw[foodDay+'_'+mi];let filter='All';
+  const rows=()=>all.filter(o=>filter==='All'||o.cuisine===filter).map(o=>{const dk=o.k-cur[2],dp=o.p-cur[3],art=foodArt(o.name);return '<button type="button" class="plan-row tap" data-out="'+esc(o.name)+'" style="text-align:left;color:var(--text);width:100%"><span class="mini" style="font-size:26px;display:grid;place-items:center;background:'+art.bg+'">'+o.emoji+'</span><span><b>'+esc(o.name)+'</b><small>'+esc(o.cuisine)+' · '+esc(o.area)+'</small><small>'+o.k+' kcal · P '+o.p+' · C '+o.c+' · F '+o.f+'</small></span><span class="load" style="color:'+(dk<=0?'var(--accent-2)':'var(--amber)')+'">'+(dk>=0?'+':'')+dk+'<small>kcal</small></span></button>'}).join('');
+  openSheet('Eat out instead','<p class="note">Pick any spot for '+esc(nutritionPlan[foodDay].day)+' '+esc((cur[0].split(' · ')[0]||'').toLowerCase())+'. Calorie difference is vs. <b>'+esc(curName)+'</b>. All chicken, fish or seafood.</p><div class="chips cuisine-chips" role="group" aria-label="Cuisine">'+cuisines.map(c=>'<button type="button" class="chip" data-cuisine="'+esc(c)+'" aria-pressed="'+(c==='All')+'">'+esc(c)+'</button>').join('')+'</div><div class="plan-list" id="outRows" style="margin-top:10px">'+rows()+'</div>'+(swapped?'<button type="button" class="btn secondary" style="width:100%;margin-top:12px" data-out-reset="1">Back to '+esc(orig)+'</button>':''));
+  const body=$('#sheetBody');
+  const bindRows=()=>$$('[data-out]',body).forEach(b=>b.onclick=()=>{const s2=ls.get(SWAP_KEY,{}),k=foodDay+'_'+mi;if(b.dataset.out===orig)delete s2[k];else s2[k]='out:'+b.dataset.out;ls.set(SWAP_KEY,s2);afterSwap()});
+  $$('[data-cuisine]',body).forEach(c=>c.onclick=()=>{filter=c.dataset.cuisine;$$('[data-cuisine]',body).forEach(x=>x.setAttribute('aria-pressed',String(x===c)));$('#outRows').innerHTML=rows();bindRows()});
+  bindRows();
+  const r=$('[data-out-reset]',body);if(r)r.onclick=()=>{const s2=ls.get(SWAP_KEY,{});delete s2[foodDay+'_'+mi];ls.set(SWAP_KEY,s2);afterSwap()};
+ }
+ function afterSwap(){
+  applySwaps();
+  try{const date=nutritionWeekDate(foodDay);syncNutritionDay(foodDay,date,getNutritionState());if(typeof renderNutrition==='function')renderNutrition()}catch(e){}
+  closeSheet();renderers.food();toastSafe('Meal swapped.');
+ }
  function openSwap(mi){
+  if(kindOf(ORIGINAL_PLAN[foodDay].meals[mi])==='Out'&&window.FitnessRecipes)return openOutSwap(mi);
   const cur=nutritionPlan[foodDay].meals[mi],kind=kindOf(ORIGINAL_PLAN[foodDay].meals[mi]),seen=new Set(),opts=[];
   ORIGINAL_PLAN.forEach((d,di)=>d.meals.forEach((m,mj)=>{const nm=m[0].split(' · ')[1]||m[0];if(kindOf(m)!==kind||seen.has(nm))return;seen.add(nm);opts.push({di,mj,m,nm})}));
   const curName=cur[0].split(' · ')[1]||cur[0];

@@ -534,3 +534,6 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .alt-list{display:grid;gap:8px}
 .alt{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--surface-2);color:var(--text);text-decoration:none;font-size:13.5px}
 .alt small{color:var(--muted);font-size:12px}
+.cuisine-chips{flex-wrap:nowrap;margin:10px -2px 0;padding-bottom:2px}
+.cuisine-chips .chip{min-height:36px}
+.plan-row small+small{margin-top:1px}
