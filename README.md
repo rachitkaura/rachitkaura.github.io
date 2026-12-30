@@ -2,7 +2,7 @@
 
 Technical Program Manager | IT Project Manager. Mississauga, Ontario.
 
-[Portfolio](https://rachitkaura.github.io) | [LinkedIn](https://linkedin.com/in/rachit-kaura) | [Email](mailto:rkaura94@gmail.com)
+[Play the portfolio](https://rachitkaura.github.io) | [Read the résumé](https://rachitkaura.github.io/#resume) | [LinkedIn](https://linkedin.com/in/rachit-kaura) | [Email](mailto:rkaura94@gmail.com)
 
 Technical program and delivery leader with 7+ years in enterprise IT, spanning software
 development, systems integration, release engineering and automation.
@@ -17,8 +17,6 @@ Project Leader (Acting), Canada Revenue Agency, September 2023 to present.
   schedule and closed the program under budget. Led 50+ contributors across 14+
   applications, with teams resolving 170+ defects before user acceptance testing.
 
-Full experience is on the [portfolio](https://rachitkaura.github.io/#experience).
-
 ## Independent projects
 
 | Project | What it is | Explore |
@@ -30,15 +28,27 @@ Align is an independent working pilot, with no adoption or revenue claims. The c
 `projects/align/` is a snapshot of hosted version 46, exported November 2, 2026. The live
 app may be newer. See the [provenance record](projects/align/SOURCE_SNAPSHOT.json).
 
-## This repository
+## The portfolio site
+
+The site draws a program as a transit map, and each part of it can be played:
+
+- **The map:** clear eight blockers in dependency order until every line is moving.
+- **Six career stops:** each has a small game built on one real result.
+- **The AI system:** route requests taken from the evaluation suite.
+- **The match:** swipe on what a role needs, and the site drafts the email.
+
+The full résumé is on the same page and prints to two pages. Every game works by touch,
+mouse or keyboard, and respects reduced-motion settings.
 
 | Path | Purpose |
 | --- | --- |
-| `index.html` | Portfolio page served by GitHub Pages |
+| `index.html` | Page content |
+| `assets/site.css`, `assets/site.js` | Design and games. No libraries and no build step |
 | `assets/` | Typeface and project screenshots |
 | `og-image.png` | Social sharing image |
 | `projects/align/` | Align source, tests, migrations and documentation |
 
 To preview locally, run `python3 -m http.server` and open `http://localhost:8000`.
 
-The typeface is Libre Franklin, used under the [SIL Open Font License](assets/libre-franklin-LICENSE.txt).
+The typeface is Overpass, with adjusted line metrics, used under the
+[SIL Open Font License](assets/overpass-LICENSE.txt).
