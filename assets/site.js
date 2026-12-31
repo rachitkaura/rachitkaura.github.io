@@ -72,17 +72,17 @@ function strip() {
 
 /* ---------- The blocker map ---------- */
 const U = 50; // one grid step
-// Every track starts where its train comes from. `at` is the blocker; `needs` must be clear first.
+// Every track starts where its train comes from. `at` is the blocker. Who waits on whom is dealt fresh each game.
 const TRACKS = {
-  blue:   { c: '#1F5FC9', at: [2.6, 9.4], needs: [], pts: [[-90, 10.5], [1.5, 10.5], [10, 2], [100, 2]] },
-  green:  { c: '#12805A', at: [6, 2], needs: [], pts: [[6, -5], [6, 8], [8, 10], [8, 22]] },
-  purple: { c: '#7A4FB5', at: [9.75, 4.5], needs: [], pts: [[100, 4.5], [3, 4.5], [1, 6.5], [1, 22]] },
-  yellow: { c: '#F9C430', at: [2.95, 2.95], needs: ['green'], pts: [[1.2, -5], [1.2, 1.2], [6, 6], [100, 6]] },
-  pink:   { c: '#DB5796', at: [5.75, 9], needs: ['blue'], loop: true,
+  blue:   { c: '#1F5FC9', at: [2.6, 9.4], pts: [[-90, 10.5], [1.5, 10.5], [10, 2], [100, 2]] },
+  green:  { c: '#12805A', at: [6, 2], pts: [[6, -5], [6, 8], [8, 10], [8, 22]] },
+  purple: { c: '#7A4FB5', at: [9.75, 4.5], pts: [[100, 4.5], [3, 4.5], [1, 6.5], [1, 22]] },
+  yellow: { c: '#F9C430', at: [2.95, 2.95], pts: [[1.2, -5], [1.2, 1.2], [6, 6], [100, 6]] },
+  pink:   { c: '#DB5796', at: [5.75, 9], loop: true,
             pts: [[9, 6], [9, 7.5], [7.5, 9], [4.5, 9], [3, 7.5], [3, 4.5], [4.5, 3], [7.5, 3], [9, 4.5], [9, 6]] },
-  teal:   { c: '#0E9396', at: [10.5, 3.2], needs: ['purple'], pts: [[10.5, -5], [10.5, 7.5], [6, 12], [6, 22]] },
-  lime:   { c: '#8DB52A', at: [4.5, 6], needs: ['yellow'], pts: [[1.5, -5], [1.5, 0], [4.5, 3], [4.5, 10.5], [3.5, 11.5], [-90, 11.5]] },
-  orange: { c: '#EE7424', at: [7.5, 7.5], needs: ['teal', 'pink'], pts: [[100, 10], [13, 10], [10.5, 7.5], [3, 7.5], [-12, 22.5]] },
+  teal:   { c: '#0E9396', at: [10.5, 3.2], pts: [[10.5, -5], [10.5, 7.5], [6, 12], [6, 22]] },
+  lime:   { c: '#8DB52A', at: [4.5, 6], pts: [[1.5, -5], [1.5, 0], [4.5, 3], [4.5, 10.5], [3.5, 11.5], [-90, 11.5]] },
+  orange: { c: '#EE7424', at: [7.5, 7.5], pts: [[100, 10], [13, 10], [10.5, 7.5], [3, 7.5], [-12, 22.5]] },
 };
 const TEAMS = [[6, 6], [4.5, 4.5], [4.5, 7.5], [6, 3], [9, 6], [9, 4.5], [9, 7.5], [7, 9], [4.5, 9], [3, 7.5], [3, 4.5], [4.5, 3],
   [10.5, 2], [10.5, 4.5], [10.5, 6], [10.5, 7.5], [8, 10], [1, 9.5], [1, 10.5], [6, 4.5], [6, 7.5], [1.9, 1.9], [6, .9], [3, 1.5],
@@ -156,15 +156,41 @@ function map() {
     svg('circle', { r: 17, class: 'disc' }, face);
     svg('rect', { x: -9, y: -3.5, width: 18, height: 7, rx: 2, class: 'bar' }, face);
     svg('path', { d: 'M-8 0L-2 6L8 -6', class: 'tick' }, face);
-    L.pointers = L.needs.map(up => {
-      const [ux, uy] = lines[up].at.map(v => v * U);
-      return svg('path', { d: `M${x} ${y}Q${(x + ux) / 2 + (uy - y) * .18} ${(y + uy) / 2 + (x - ux) * .18} ${ux} ${uy}`, class: 'dep' }, pointers);
-    });
+    L.face = face; L.needs = [];
     g.addEventListener('click', () => press(name));
     g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(name); } });
   }
 
-  const waiting = L => L.needs.filter(n => !lines[n].open);
+  const waiting = L => L.needs.filter(n => !lines[n.up].open);
+  const isReady = L => !L.open && !waiting(L).length;
+  let surprise = null; // clears left until the unmapped dependency shows up; null once it has
+
+  // Deal a puzzle: three lines start ready, the rest wait on lines dealt before them, and two links start unknown.
+  function deal() {
+    const order = shuffle(names);
+    order.forEach((n, i) => { lines[n].needs = i < 3 ? [] : shuffle(order.slice(0, i)).slice(0, i === 7 ? 2 : 1).map(up => ({ up, hidden: false })); });
+    shuffle(order.slice(3)).slice(0, 2).forEach(n => { lines[n].needs[0].hidden = true; });
+    surprise = 2 + Math.floor(Math.random() * 3);
+    names.forEach(n => mark(lines[n]));
+  }
+  // One dot per line a blocker waits on: that line's colour, or a question mark while nobody knows.
+  function mark(L) {
+    const two = L.needs.length > 1, [x, y] = L.at.map(v => v * U);
+    L.needs.forEach((need, i) => {
+      need.dot?.remove(); need.pointer?.remove();
+      need.dot = svg('g', { class: need.hidden ? 'need unknown' : 'need', transform: `translate(${two ? i * 26 - 13 : 18} ${two ? -23 : -18})`, style: `--c:${lines[need.up].c}` }, L.face);
+      svg('circle', { r: need.hidden ? 11 : 8 }, need.dot);
+      if (need.hidden) svg('text', { y: 6, 'text-anchor': 'middle' }, need.dot).textContent = '?';
+      const [ux, uy] = lines[need.up].at.map(v => v * U);
+      need.pointer = svg('path', { d: `M${x} ${y}Q${(x + ux) / 2 + (uy - y) * .18} ${(y + uy) / 2 + (x - ux) * .18} ${ux} ${uy}`, class: 'dep' }, pointers);
+    });
+  }
+  const reliesOn = (n, target) => n === target || lines[n].needs.some(k => reliesOn(k.up, target));
+  function point(L) {
+    L.needs.forEach(k => { if (!lines[k.up].open) { k.pointer.classList.add('show'); replay(lines[k.up].knob, 'call'); } });
+    clearTimeout(L.timer);
+    L.timer = setTimeout(() => L.needs.forEach(k => k.pointer.classList.remove('show')), 2200);
+  }
   const cleared = () => names.filter(n => lines[n].open).length;
   const left = () => names.length - cleared();
   const moving = () => teams.filter(t => t.lit).length;
@@ -177,8 +203,9 @@ function map() {
   function label() {
     for (const n of names) {
       const L = lines[n], wait = waiting(L);
+      L.needs.forEach(k => k.dot.classList.toggle('met', lines[k.up].open));
       L.knob.classList.toggle('ready', !L.open && !wait.length);
-      L.knob.setAttribute('aria-label', L.open ? `${Name(n)} line, clear` : wait.length ? `${Name(n)} line, waiting on ${wait.join(' and ')}` : `${Name(n)} line, blocked. Clear it`);
+      L.knob.setAttribute('aria-label', L.open ? `${Name(n)} line, clear` : wait.length ? `${Name(n)} line, waiting on ${wait.map(k => k.hidden ? 'an unknown line, find out' : k.up).join(' and ')}` : `${Name(n)} line, blocked. Clear it`);
       if (L.open) L.knob.setAttribute('aria-disabled', 'true'); else L.knob.removeAttribute('aria-disabled');
     }
   }
@@ -188,21 +215,34 @@ function map() {
     if (L.open) return;
     const wait = waiting(L);
     if (wait.length) {
+      const found = wait.some(k => k.hidden), who = wait.map(k => k.up);
+      if (found) { L.needs.forEach(k => { k.hidden = false; }); mark(L); label(); }
       replay(L.knob, 'nudge');
-      say.textContent = `${Name(name)} is waiting on ${wait.join(' and ')}. Clear ${wait.length > 1 ? 'those' : wait[0]} first.`;
-      L.needs.forEach((up, i) => { if (!lines[up].open) { L.pointers[i].classList.add('show'); replay(lines[up].knob, 'call'); } });
-      clearTimeout(L.timer);
-      L.timer = setTimeout(() => L.pointers.forEach(p => p.classList.remove('show')), 1900);
+      say.textContent = found ? `Found it: ${name} is waiting on ${who.join(' and ')}.` : `${Name(name)} is waiting on ${who.join(' and ')}. Clear ${who.length > 1 ? 'those' : who[0]} first.`;
+      point(L);
       return;
     }
-    const before = names.filter(n => !lines[n].open && !waiting(lines[n]).length);
+    if (surprise !== null && cleared() >= surprise) {
+      const up = shuffle(names.filter(n => !lines[n].open && !reliesOn(n, name)))[0];
+      if (up) {
+        surprise = null;
+        L.needs = L.needs.filter(k => { if (lines[k.up].open) { k.dot.remove(); k.pointer.remove(); return false; } return true; });
+        L.needs.push({ up, hidden: false });
+        mark(L); label();
+        replay(L.knob, 'nudge'); buzz([30, 40, 30]);
+        say.textContent = `Surprise! ${Name(name)} also needs ${up}, and nobody had mapped it.`;
+        point(L);
+        return;
+      }
+    }
+    const before = names.filter(n => isReady(lines[n]));
     L.open = true;
     L.knob.classList.add('cleared');
     buzz(left() ? 12 : [20, 60, 20, 60, 40]);
     L.light.classList.add('on');
-    names.forEach(n => lines[n].pointers.forEach(p => p.classList.remove('show')));
+    names.forEach(n => lines[n].needs.forEach(k => k.pointer.classList.remove('show')));
     label();
-    const next = names.filter(n => !lines[n].open && !waiting(lines[n]).length && !before.includes(n));
+    const next = names.filter(n => isReady(lines[n]) && !before.includes(n));
     next.forEach(n => replay(lines[n].knob, 'call'));
     say.textContent = !left() ? 'All eight cleared.' : next.length
       ? `${Name(name)} is moving, so ${next.join(' and ')} can go next.`
@@ -229,7 +269,7 @@ function map() {
   }
 
   function win() {
-    say.textContent = `All eight cleared. ${moving()} of ${teams.length} teams moving.`;
+    say.textContent = `All eight cleared${surprise === null ? ', surprise included' : ''}. ${moving()} of ${teams.length} teams moving.`;
     lede.innerHTML = '<p><b>That’s parallel development.</b> The real version: I resolved eight API agreement blockers by negotiating ownership with engineering leads and mapping dependencies in Jira, so teams could build while upstream services were still in progress.</p>';
     replay(lede, 'done');
     auto.disabled = false;
@@ -246,19 +286,21 @@ function map() {
       L.light.classList.remove('on');
       L.trains = [{ s: calm.matches ? L.stop - 26 : L.loop ? 20 : L.min - 20, v: 0 }];
     }
+    names.forEach(n => lines[n].needs.forEach(k => { k.dot.remove(); k.pointer.remove(); }));
     names.forEach(n => setFlood(lines[n], lines[n].stop));
+    deal();
     label();
     if (lede.innerHTML !== firstLede) { lede.innerHTML = firstLede; lede.classList.remove('done'); }
     auto.textContent = 'Clear them for me';
-    say.textContent = 'Tap a solid red blocker to clear it.';
+    say.textContent = 'Solid red is ready. Dots show who the rest wait on. Tap any ?';
   }
 
   auto.addEventListener('click', async () => {
     if (cleared() === names.length) return reset();
     auto.disabled = true;
     while (cleared() < names.length) {
-      press(names.find(n => !lines[n].open && !waiting(lines[n]).length));
-      await pause(430);
+      press(shuffle(names.filter(n => isReady(lines[n])))[0]);
+      await pause(say.textContent.startsWith('Surprise') ? 1700 : 430);
     }
   });
 

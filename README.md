@@ -32,7 +32,8 @@ app may be newer. See the [provenance record](projects/align/SOURCE_SNAPSHOT.jso
 
 The site draws a program as a transit map, and each part of it can be played:
 
-- **The map:** clear eight blockers in dependency order until every line is moving.
+- **The map:** clear eight blockers in dependency order. The order changes every game, and some
+  dependencies stay hidden until you find them.
 - **Six career stops:** each has a small game built on one real result.
 - **The AI system:** route requests taken from the evaluation suite.
 - **The match:** swipe on what a role needs, and the site drafts the email.

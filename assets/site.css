@@ -112,6 +112,11 @@ section,footer{position:relative}
 .blocker .disc{fill:#fff;stroke:var(--red);stroke-width:5;transition:fill .2s}
 .blocker .bar{fill:var(--red);transition:fill .2s}
 .blocker .tick{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.blocker .need{transition:opacity .3s}
+.blocker .need circle{fill:var(--c);stroke:#fff;stroke-width:3}
+.blocker .unknown circle{fill:var(--ink)}
+.blocker .need text{fill:#fff;font-size:16px;font-weight:800}
+.blocker .need.met{opacity:0}
 .blocker.ready .disc{fill:var(--red);stroke:#fff}
 .blocker.ready .bar{fill:#fff}
 .blocker.ready .halo{animation:halo 1.7s ease-out infinite}
@@ -413,6 +418,9 @@ html:not(.js) :is(.strip-train,.hero-status,.hero-actions .button,.numbers-tabs,
   .train-windows i{width:58px;height:48px}
   .train-door{width:86px;height:98px;margin-bottom:-18px}
   .train-door em{font-size:25px}
+}
+@media (max-width:384px){
+  .hero-status p{min-height:4.05em}
 }
 @media (max-width:359px){
   .strip-name span{display:none}
