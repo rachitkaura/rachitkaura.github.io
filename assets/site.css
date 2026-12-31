@@ -6,7 +6,7 @@
   --ink:#14284F; --muted:#4A5C80; --paper:#EEF4F2; --lake:#CFE5F1; --rail:#C3CFD8;
   --blue:#1F5FC9; --green:#12805A; --yellow:#F9C430; --red:#D0332A; --mint:#D9EDE1;
   --purple:#7A4FB5; --pink:#DB5796; --teal:#0E9396; --orange:#EE7424; --lime:#8DB52A;
-  --gutter:clamp(20px,4.2vw,56px);
+  --gutter:clamp(20px,4.2vw,56px); --h2:clamp(34px,4.6vw,58px);
 }
 
 *,*::before,*::after{box-sizing:border-box}
@@ -15,7 +15,7 @@ html{scroll-behavior:smooth;scroll-padding-top:46px;-webkit-text-size-adjust:100
 body{font:450 18px/1.5 Overpass,"Trebuchet MS",sans-serif;color:var(--ink);background:#fff;overflow-x:hidden}
 h1,h2,h3,h4{line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
 h1{font-size:clamp(34px,11.2vw,64px);font-weight:850;line-height:.98;letter-spacing:-.03em}
-h2{font-size:clamp(34px,4.6vw,58px);font-weight:820;letter-spacing:-.028em}
+h2{font-size:var(--h2);font-weight:820;letter-spacing:-.028em}
 h3{font-size:clamp(25px,2.6vw,33px);font-weight:780}
 h4{font-size:18px;font-weight:750;letter-spacing:-.005em}
 p{text-wrap:pretty}
@@ -51,7 +51,7 @@ img,svg,canvas{display:block}
 /* A line runs in from the section above and stops at each heading. */
 .head{--track:#fff;--knob:44px;position:relative;padding-left:calc(var(--knob) + 18px)}
 .head::before{content:"";position:absolute;left:calc(var(--knob)/2 - 7px);bottom:calc(100% - var(--knob)/2);width:14px;height:400px;background:var(--track)}
-.head::after{content:"";position:absolute;left:0;top:clamp(-3px,.35vw,6px);width:var(--knob);height:var(--knob);border-radius:50%;background:#fff;border:10px solid var(--ink)}
+.head::after{content:"";position:absolute;left:0;top:calc((var(--h2)*1.05 - var(--knob))/2);width:var(--knob);height:var(--knob);border-radius:50%;background:#fff;border:10px solid var(--ink)}
 .head p{margin-top:12px;max-width:52ch;text-wrap:balance}
 .platforms span{text-wrap:balance}
 section,footer{position:relative}
@@ -68,8 +68,8 @@ section,footer{position:relative}
 .strip-nav ol::before,.strip-nav ol::after{content:"";position:absolute;top:12px;left:calc(50%/7);height:6px;border-radius:3px;background:var(--rail)}
 .strip-nav ol::before{width:calc(600%/7)}
 .strip-nav ol::after{width:calc(600%/7*var(--p));background:var(--blue)}
-.strip-nav li{flex:1;text-align:center}
-.strip-nav a{position:relative;z-index:1;display:block;height:46px;padding-top:27px;font-size:13px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap;color:transparent}
+.strip-nav li{flex:1 1 0;min-width:0;text-align:center}
+.strip-nav a{position:relative;z-index:1;display:flex;justify-content:center;height:46px;padding-top:27px;font-size:13px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap;color:transparent}
 .strip-nav a::before{content:"";position:absolute;left:50%;top:7px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:4px solid var(--rail);transition:border-color .2s}
 .strip-nav a.passed::before{border-color:var(--ink)}
 .strip-nav a[aria-current]{color:var(--ink)}
@@ -79,7 +79,7 @@ section,footer{position:relative}
 .hero{background:#fff;overflow:hidden}
 .hero-grid{display:flex;flex-direction:column}
 .hero h1{padding:26px var(--gutter) 0}
-.hero h1 span{display:block}
+.hero h1 span{display:block;white-space:nowrap}
 .hero-status{padding:14px var(--gutter) 12px;display:flex;flex-direction:column;gap:8px}
 .hero-status p{font-weight:650;line-height:1.35;min-height:2.7em}
 .map{position:relative;background:var(--paper)}
@@ -152,13 +152,13 @@ section,footer{position:relative}
 .career .head{--track:var(--ink)}
 .line{--i:0;position:relative;margin-top:38px}
 .line::before{content:"";position:absolute;top:13px;left:calc(50%/6);right:calc(50%/6);height:10px;background:var(--ink)}
-.line-stops{z-index:1;display:grid;grid-template-columns:repeat(6,1fr);position:relative}
+.line-stops{z-index:1;display:grid;align-items:start;grid-template-columns:repeat(6,1fr);position:relative}
 .line-stops button{position:relative;padding:0 2px 8px;border:0;background:none;text-align:center;line-height:1.15}
 .line-stops i{display:block;width:36px;height:36px;margin:0 auto 7px;border-radius:50%;background:#fff;border:8px solid var(--ink);transition:transform .15s}
 .line-stops button:hover i{transform:scale(1.12)}
 .line-stops b{display:block;font-weight:800}
 .line-stops span{display:none}
-.line-train{position:absolute;z-index:2;top:5px;left:calc((var(--i) + .5)*100%/6);width:54px;height:26px;margin-left:-27px;border-radius:9px;pointer-events:none;transition:left .75s cubic-bezier(.5,.05,.2,1);background:linear-gradient(90deg,transparent 7px,var(--ink) 7px 17px,transparent 17px 22px,var(--ink) 22px 32px,transparent 32px 37px,var(--ink) 37px 47px,transparent 47px) 0 6px/100% 10px no-repeat #fff;box-shadow:0 0 0 4px var(--ink)}
+.line-train{position:absolute;z-index:2;top:5px;left:calc((var(--i) + .5)*100%/6);width:54px;height:26px;margin-left:-27px;border-radius:9px;pointer-events:none;transition:left .75s cubic-bezier(.5,.05,.2,1);background:linear-gradient(90deg,transparent 7px,var(--ink) 7px 17px,transparent 17px 22px,var(--ink) 22px 32px,transparent 32px 37px,var(--ink) 37px 47px,transparent 47px) 0 8px/100% 10px no-repeat #fff;box-shadow:0 0 0 4px var(--ink)}
 .line-end{display:none}
 .line-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .stops{margin-top:26px}
@@ -294,6 +294,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .phones img{width:100%;height:auto;border-radius:16px}
 
 /* Résumé */
+.resume{min-height:calc(100vh - 540px)}
 .resume .head{--track:var(--rail)}
 .resume-grid{display:grid;gap:34px}
 .resume-side>p{margin-top:16px;max-width:48ch}
@@ -432,7 +433,7 @@ html:not(.js) :is(.strip-train,.hero-status,.hero-actions .button,.numbers-tabs,
   @page{margin:14mm 16mm}
   body{font-size:9.8pt;line-height:1.36}
   .strip,.hero,.numbers,.career,.dispatch,.align,.resume-buttons,.skip,.terminal,.head::before,.head::after{display:none!important}
-  .resume,.contact{padding:0;overflow:visible;background:none;color:#000}
+  .resume,.contact{min-height:0;padding:0;overflow:visible;background:none;color:#000}
   .resume .head h2{font-size:0;letter-spacing:0}
   .resume .head h2::after{content:"Rachit Kaura";font-size:24pt}
   .head{padding:0}

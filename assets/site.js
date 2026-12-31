@@ -35,24 +35,32 @@ function strip() {
   const stops = links.map(a => document.getElementById(a.hash.slice(1)));
   const n = links.length;
   let at = [], queued = false;
+  // at[i] is the scroll position where stop i sits right under this header, exactly where its link lands.
   const measure = () => {
     const max = document.documentElement.scrollHeight - innerHeight;
-    at = stops.map((s, i) => i ? s.getBoundingClientRect().top + scrollY - innerHeight * .38 : 0);
-    at[n - 1] = Math.min(at[n - 1], max - 4);
+    const header = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    at = stops.map((s, i) => i ? s.getBoundingClientRect().top + scrollY - header : 0);
+    at[n - 1] = Math.min(at[n - 1], max);
     for (let i = n - 2; i > 0; i--) at[i] = Math.min(at[i], at[i + 1] - 1);
     draw();
   };
+  // The train waits at a stop while its section is on screen, then rides as the next one takes over.
   const draw = () => {
     queued = false;
-    let i = 0;
-    while (i < n - 1 && scrollY >= at[i + 1]) i++;
-    const part = i < n - 1 ? clamp((scrollY - at[i]) / (at[i + 1] - at[i]), 0, 1) : 0;
-    const p = (i + part) / (n - 1);
+    let from = 0;
+    while (from < n - 1 && scrollY >= at[from + 1] - 2) from++;
+    let part = 0;
+    if (from < n - 1) {
+      const gap = at[from + 1] - at[from], ride = Math.min(gap * .6, innerHeight * .45);
+      part = clamp((scrollY - at[from + 1] + ride) / ride, 0, 1);
+    }
+    const i = from + Math.round(part);
+    const p = (from + part) / (n - 1);
     list.style.setProperty('--p', p.toFixed(4));
     const pad = parseFloat(getComputedStyle(nav).paddingLeft);
     train.style.transform = `translateX(${(pad + list.clientWidth * (.5 + p * (n - 1)) / n).toFixed(1)}px)`;
     links.forEach((a, k) => {
-      a.classList.toggle('passed', k <= i);
+      a.classList.toggle('passed', k <= from + part);
       if (k === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
     });
   };
@@ -66,15 +74,15 @@ function strip() {
 const U = 50; // one grid step
 // Every track starts where its train comes from. `at` is the blocker; `needs` must be clear first.
 const TRACKS = {
-  blue:   { c: '#1F5FC9', at: [2.6, 9.4], needs: [], pts: [[-26, 10.5], [1.5, 10.5], [10, 2], [30, 2]] },
+  blue:   { c: '#1F5FC9', at: [2.6, 9.4], needs: [], pts: [[-90, 10.5], [1.5, 10.5], [10, 2], [100, 2]] },
   green:  { c: '#12805A', at: [6, 2], needs: [], pts: [[6, -5], [6, 8], [8, 10], [8, 22]] },
-  purple: { c: '#7A4FB5', at: [9.75, 4.5], needs: [], pts: [[30, 4.5], [3, 4.5], [1, 6.5], [1, 22]] },
-  yellow: { c: '#F9C430', at: [2.95, 2.95], needs: ['green'], pts: [[1.2, -5], [1.2, 1.2], [6, 6], [30, 6]] },
+  purple: { c: '#7A4FB5', at: [9.75, 4.5], needs: [], pts: [[100, 4.5], [3, 4.5], [1, 6.5], [1, 22]] },
+  yellow: { c: '#F9C430', at: [2.95, 2.95], needs: ['green'], pts: [[1.2, -5], [1.2, 1.2], [6, 6], [100, 6]] },
   pink:   { c: '#DB5796', at: [5.75, 9], needs: ['blue'], loop: true,
             pts: [[9, 6], [9, 7.5], [7.5, 9], [4.5, 9], [3, 7.5], [3, 4.5], [4.5, 3], [7.5, 3], [9, 4.5], [9, 6]] },
   teal:   { c: '#0E9396', at: [10.5, 3.2], needs: ['purple'], pts: [[10.5, -5], [10.5, 7.5], [6, 12], [6, 22]] },
-  lime:   { c: '#8DB52A', at: [4.5, 6], needs: ['yellow'], pts: [[1.5, -5], [1.5, 0], [4.5, 3], [4.5, 10.5], [3.5, 11.5], [-26, 11.5]] },
-  orange: { c: '#EE7424', at: [7.5, 7.5], needs: ['teal', 'pink'], pts: [[30, 10], [13, 10], [10.5, 7.5], [3, 7.5], [-12, 22.5]] },
+  lime:   { c: '#8DB52A', at: [4.5, 6], needs: ['yellow'], pts: [[1.5, -5], [1.5, 0], [4.5, 3], [4.5, 10.5], [3.5, 11.5], [-90, 11.5]] },
+  orange: { c: '#EE7424', at: [7.5, 7.5], needs: ['teal', 'pink'], pts: [[100, 10], [13, 10], [10.5, 7.5], [3, 7.5], [-12, 22.5]] },
 };
 const TEAMS = [[6, 6], [4.5, 4.5], [4.5, 7.5], [6, 3], [9, 6], [9, 4.5], [9, 7.5], [7, 9], [4.5, 9], [3, 7.5], [3, 4.5], [4.5, 3],
   [10.5, 2], [10.5, 4.5], [10.5, 6], [10.5, 7.5], [8, 10], [1, 9.5], [1, 10.5], [6, 4.5], [6, 7.5], [1.9, 1.9], [6, .9], [3, 1.5],
@@ -118,7 +126,7 @@ function map() {
   const names = Object.keys(TRACKS), firstLede = lede.innerHTML;
   const Name = n => n[0].toUpperCase() + n.slice(1);
   const root = svg('svg', { viewBox: '0 14 600 602' }, box);
-  svg('path', { d: 'M-1500 660H330L430 560H500L560 500H2200V1700H-1500Z', fill: '#CFE5F1' }, root);
+  svg('path', { d: 'M-5000 660H330L430 560H500L560 500H6000V1700H-5000Z', fill: '#CFE5F1' }, root);
   svg('path', { d: 'M480 -300V60L520 100H680L760 20V-300Z M80 236L130 286V404L74 460H-26V236Z', fill: '#DBEAD6' }, root);
   const under = svg('g', {}, root), over = svg('g', {}, root), cars = svg('g', {}, root), dots = svg('g', {}, root);
   const pointers = svg('g', {}, root), knobs = svg('g', {}, root);
