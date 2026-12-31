@@ -364,7 +364,7 @@ function map() {
 
 /* ---------- The flip board ---------- */
 const BOARD = [
-  [['$50M+', 'PROGRAM'], ['~30', 'TEAMS'], ['8', 'SUBPROJECTS'], ['2029', 'END OF ROADMAP']],
+  [['$50M+', 'PROGRAM'], ['~30', 'TEAMS'], ['8', 'SUBPROJECTS'], ['MULTI', 'YEAR ROADMAP']],
   [['2', 'RELEASES ON TIME'], ['50+', 'CONTRIBUTORS'], ['14+', 'APPLICATIONS'], ['12+', 'CHANGE REQUESTS']],
   [['100+', 'CODE MIGRATIONS'], ['10+', 'PIPELINES'], ['30+', 'DEPLOYMENTS'], ['170+', 'DEFECTS RESOLVED']],
 ];
@@ -806,15 +806,15 @@ function dispatch() {
 
 /* ---------- Swipe ---------- */
 const CARDS = [
-  ['Get teams unblocked', 'Resolved eight API agreement blockers so teams could build in parallel.', '#D0332A', '#FFFFFF',
+  ['Settle ownership across teams', 'Resolved eight API agreement blockers so teams could build in parallel.', '#D0332A', '#FFFFFF',
     '<path d="M-400 60H78M162 60H640"/><circle cx="32" cy="60" r="13"/><circle cx="208" cy="60" r="13"/><circle cx="120" cy="60" r="40"/><path d="M101 61L115 75L141 45"/>'],
-  ['Rescue a program mid release', 'Took over T1 Adjustments Modernization. Two releases on schedule, closed under budget.', '#1F5FC9', '#FFFFFF',
+  ['Land a program mid release', 'Took over a modernization program. Two releases on schedule, closed under budget.', '#1F5FC9', '#FFFFFF',
     '<circle cx="120" cy="60" r="50"/><circle cx="120" cy="60" r="22"/><path d="M85 25L104 44M155 25L136 44M85 95L104 76M155 95L136 76"/>'],
-  ['Brief the executives', 'Project Gate Assessments and CTO briefings on risks, recovery options and required actions.', '#F9C430', '#14284F',
+  ['Brief the executives', 'Stage gate reviews and executive briefings on risks, recovery options and required actions.', '#F9C430', '#14284F',
     '<path d="M48 12H192V84H48ZM120 84V112M92 114H148"/><path d="M68 64L96 44L120 56L168 28M148 28H168V48"/>'],
   ['Know how software ships', '100+ code migrations, five environments, 10+ Jenkins and Groovy pipelines.', '#7A4FB5', '#FFFFFF',
     '<path d="M96 36L140 14L184 36V84L140 106L96 84ZM96 36L140 58L184 36M140 58V106"/><path d="M18 40H70M40 62H78M22 84H70"/>'],
-  ['Automate the boring parts', 'Five recurring reports, cut from days to about five minutes each.', '#0B7376', '#FFFFFF',
+  ['Replace manual reporting', 'Five recurring reports, cut from days to about five minutes each.', '#0B7376', '#FFFFFF',
     '<circle cx="120" cy="64" r="44"/><path d="M120 38V64L138 76M106 6H134M120 6V20M164 26L172 18"/><path d="M20 46H56M10 68H52M24 90H60"/>'],
   ['Build and test AI agents', 'One orchestrator, three specialists and a 30-case evaluation suite.', '#14284F', '#FFFFFF',
     '<path d="M120 34V84M120 50H52V84M120 50H188V84"/><circle cx="120" cy="20" r="14"/><circle cx="52" cy="98" r="14"/><circle cx="120" cy="98" r="14"/><circle cx="188" cy="98" r="14"/>'],

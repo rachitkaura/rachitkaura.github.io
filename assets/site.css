@@ -55,7 +55,7 @@ img,svg,canvas{display:block}
 .head p{margin-top:12px;max-width:52ch;text-wrap:balance}
 .platforms span{text-wrap:balance}
 section,footer{position:relative}
-.numbers,.career,.dispatch,.align,.resume,.contact{overflow:hidden;overflow:clip;padding-block:clamp(76px,9vw,124px)}
+.numbers,.career,.decisions,.dispatch,.align,.resume,.contact{overflow:hidden;overflow:clip;padding-block:clamp(76px,9vw,124px)}
 
 /* Header: a strip map like the one above a train's doors */
 .strip{position:sticky;top:-53px;z-index:20;background:#fff;border-bottom:1px solid #D5DEE6}
@@ -65,9 +65,9 @@ section,footer{position:relative}
 .strip-name span{font-size:14.5px;color:var(--muted)}
 .strip-nav{position:relative;padding-inline:calc(var(--gutter) - 14px)}
 .strip-nav ol{display:flex;position:relative;--p:0}
-.strip-nav ol::before,.strip-nav ol::after{content:"";position:absolute;top:12px;left:calc(50%/7);height:6px;border-radius:3px;background:var(--rail)}
-.strip-nav ol::before{width:calc(600%/7)}
-.strip-nav ol::after{width:calc(600%/7*var(--p));background:var(--blue)}
+.strip-nav ol::before,.strip-nav ol::after{content:"";position:absolute;top:12px;left:calc(50%/8);height:6px;border-radius:3px;background:var(--rail)}
+.strip-nav ol::before{width:calc(700%/8)}
+.strip-nav ol::after{width:calc(700%/8*var(--p));background:var(--blue)}
 .strip-nav li{flex:1 1 0;min-width:0;text-align:center}
 .strip-nav a{position:relative;z-index:1;display:flex;justify-content:center;height:46px;padding-top:27px;font-size:13px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap;color:transparent}
 .strip-nav a::before{content:"";position:absolute;left:50%;top:7px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:4px solid var(--rail);transition:border-color .2s}
@@ -80,6 +80,7 @@ section,footer{position:relative}
 .hero-grid{display:flex;flex-direction:column}
 .hero h1{padding:26px var(--gutter) 0}
 .hero h1 span{display:block;white-space:nowrap}
+.hero-proof{padding:12px var(--gutter) 0;font-size:19px;font-weight:650;line-height:1.35}
 .hero-status{padding:14px var(--gutter) 12px;display:flex;flex-direction:column;gap:8px}
 .hero-status p{font-weight:650;line-height:1.35;min-height:2.7em}
 .map{position:relative;background:var(--paper)}
@@ -232,6 +233,23 @@ input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:var
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:36px;margin-top:-13px;border-radius:50%;background:#fff;border:8px solid var(--ink)}
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:8px solid var(--ink)}
 
+/* Decisions: each one runs down its own short line, problem to result */
+.decisions{background:var(--paper)}
+.decisions .head{--track:var(--purple)}
+.decisions .head::after{border-color:var(--purple)}
+.calls{display:grid;gap:56px;margin-top:40px}
+.call dl{--c:var(--purple);margin-top:22px}
+.call+.call dl{--c:var(--green)}
+.call dl div{position:relative;padding:0 0 24px 40px}
+.call dl div::before{content:"";position:absolute;left:8px;top:12px;bottom:-12px;width:8px;background:var(--c)}
+.call dl .end{padding-bottom:0}
+.call dl .end::before{display:none}
+.call dl div::after{content:"";position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:#fff;border:6px solid var(--c)}
+.call dl .end::after{background:var(--c)}
+.call dt{font-weight:800;line-height:1.35}
+.call dd{margin-top:3px;max-width:52ch}
+.call .end dd{font-weight:700}
+
 /* AI system */
 .dispatch{background:var(--blue);color:#fff}
 .dispatch .head{--track:#fff}
@@ -371,10 +389,11 @@ html:not(.js) :is(.strip-train,.hero-status,.hero-actions .button,.numbers-tabs,
   .strip-nav a:hover{color:var(--ink)}
   .strip{grid-template-columns:auto 1fr auto}
 
-  .hero-grid{position:relative;display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:auto auto auto auto minmax(calc(126px + min(7.6vw,106px)),1fr);max-width:1400px;margin-inline:auto;padding-inline:var(--gutter)}
-  .hero h1,.hero-lede,.hero-status,.hero-actions,.hero-note{grid-column:1;padding:0;position:relative;z-index:1}
+  .hero-grid{position:relative;display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:auto auto auto auto auto minmax(calc(126px + min(7.6vw,106px)),1fr);max-width:1400px;margin-inline:auto;padding-inline:var(--gutter)}
+  .hero h1,.hero-proof,.hero-lede,.hero-status,.hero-actions,.hero-note{grid-column:1;padding:0;position:relative;z-index:1}
   .hero h1{margin-top:clamp(36px,4.4vw,64px);font-size:clamp(52px,5.5vw,76px)}
-  .hero-lede{order:0;margin-top:22px;max-width:33em}
+  .hero-proof{margin-top:20px;font-size:21px}
+  .hero-lede{order:0;margin-top:14px;max-width:33em}
   .hero-status{order:0;margin-top:26px;gap:11px}
   .hero-status p{min-height:0;font-size:19px}
   .hero-actions{order:0;margin-top:20px}
@@ -396,6 +415,8 @@ html:not(.js) :is(.strip-train,.hero-status,.hero-actions .button,.numbers-tabs,
   .stop{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:start}
   .stops{margin-top:44px;min-height:392px}
   .toy{padding:30px}
+
+  .calls{grid-template-columns:1fr 1fr;gap:72px;margin-top:48px}
 
   .dispatch-grid,.align-grid,.resume-grid{align-items:start}
   .dispatch-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:72px}
@@ -419,6 +440,10 @@ html:not(.js) :is(.strip-train,.hero-status,.hero-actions .button,.numbers-tabs,
   .train-door{width:86px;height:98px;margin-bottom:-18px}
   .train-door em{font-size:25px}
 }
+@media (min-width:960px) and (max-width:1119px){
+  .strip-nav a{font-size:13.5px}
+  .strip-top .button{margin-left:16px}
+}
 @media (max-width:384px){
   .hero-status p{min-height:4.05em}
 }
@@ -440,7 +465,7 @@ html:not(.js) :is(.strip-train,.hero-status,.hero-actions .button,.numbers-tabs,
 @media print{
   @page{margin:14mm 16mm}
   body{font-size:9.8pt;line-height:1.36}
-  .strip,.hero,.numbers,.career,.dispatch,.align,.resume-buttons,.skip,.terminal,.head::before,.head::after{display:none!important}
+  .strip,.hero,.numbers,.career,.decisions,.dispatch,.align,.resume-buttons,.skip,.terminal,.head::before,.head::after{display:none!important}
   .resume,.contact{min-height:0;padding:0;overflow:visible;background:none;color:#000}
   .resume .head h2{font-size:0;letter-spacing:0}
   .resume .head h2::after{content:"Rachit Kaura";font-size:24pt}

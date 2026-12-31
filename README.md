@@ -11,9 +11,9 @@ development, systems integration, release engineering and automation.
 
 Project Leader (Acting), Canada Revenue Agency, September 2023 to present.
 
-- **Automatic Tax Filing:** lead delivery planning for a $50M+ national program across
-  nearly 30 teams, with a roadmap through 2029 for eight subprojects.
-- **T1 Adjustments Modernization:** took over mid release, delivered two releases on
+- **Program Automation:** lead planning and delivery for a $50M+ national program across
+  nearly 30 teams, with a multi-year roadmap for eight subprojects.
+- **Program Modernization:** took over mid release, delivered two releases on
   schedule and closed the program under budget. Led 50+ contributors across 14+
   applications, with teams resolving 170+ defects before user acceptance testing.
 
@@ -35,6 +35,7 @@ The site draws a program as a transit map, and each part of it can be played:
 - **The map:** clear eight blockers in dependency order. The order changes every game, and some
   dependencies stay hidden until you find them.
 - **Six career stops:** each has a small game built on one real result.
+- **Two decisions:** the problem, the call, the tradeoff and the result.
 - **The AI system:** route requests taken from the evaluation suite.
 - **The match:** swipe on what a role needs, and the site drafts the email.
 
