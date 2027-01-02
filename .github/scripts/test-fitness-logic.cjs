@@ -120,7 +120,7 @@ console.log("PASS timer start, elapsed time, pause, resume, completion, reset an
 // Adaptive progression must use recorded reps-in-reserve, not reps alone.
 assert.ok(html.includes('data-rir="'), "workout sets expose an RIR field");
 assert.ok(html.includes("rir:document.querySelector"), "saved workout sets preserve RIR values");
-assert.ok(html.includes("Number(z.rir)>=2"), "progression requires at least two reps in reserve");
+assert.ok(html.includes("Number(z.rir)>=3"), "progression requires at least three reps in reserve");
 assert.ok(html.includes("Record RIR before increasing"), "legacy sessions without RIR cannot trigger an increase recommendation");
 console.log("PASS adaptive progression requires logged RIR");
 

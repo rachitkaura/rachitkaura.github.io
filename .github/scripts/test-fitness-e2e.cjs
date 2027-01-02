@@ -87,7 +87,7 @@ function seed() {
     const strength = await page.$('[data-view-day]:not([data-type*="conditioning" i])');
     if (strength) { await strength.click(); await page.waitForTimeout(300); }
     const cards = await page.$$("#pager .ex-card[data-ex]:not([data-ex='notes'])");
-    assert.ok(cards.length >= 5, "exercise cards rendered: " + cards.length);
+    assert.ok(cards.length === 2, "upper pair pending hip assessment: " + cards.length);
     const first = cards[0];
     const w = await first.$$(".stepper[data-kind='w'] input"), r = await first.$$(".stepper[data-kind='r'] input");
     for (let j = 0; j < w.length; j++) { await w[j].fill("80"); await r[j].fill("12"); }
@@ -194,6 +194,28 @@ function seed() {
     assert.deepEqual(await vis(), [true], "rests after a few reps");
     await page.click("#train .ex-stage.demo-idle"); await page.waitForTimeout(200);
     assert.deepEqual(await vis(), [false], "tap replays");
+  });
+
+  await step("Move better saves drills, skill levels and left/right checks without changing history", async () => {
+    await page.evaluate(() => FitnessOSApp.show("home"));
+    await page.click("#mbHome");
+    await page.click('[data-mb="tab2"]');
+    await page.check('[data-tick="side0"]');
+    await page.click('[data-mb="tab3"]');
+    await page.fill('[data-value="L0"]', "7");
+    await page.locator('[data-value="L0"]').blur();
+    await page.click('[data-mb="tab1"]');
+    await page.check('[data-option="legs"]');
+    await page.check('[data-option="pull"]');
+    await closeSheet();
+    const m = (await stored()).profile.moveBetter;
+    assert.equal(m.reviews[0].L0, 7);
+    assert.ok(m.days[await page.evaluate(() => today())].side0);
+    const b = await page.evaluate(() => FitnessOSApp.sessionExercises("Upper B"));
+    assert.equal(b.length, 4);
+    assert.equal(b[1].name, "Assisted pull-up");
+    assert.ok(b.every(e => e.sets === 2));
+    assert.equal((await stored()).workouts.length, 61);
   });
 
   await step("reload keeps everything", async () => {

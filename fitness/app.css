@@ -537,3 +537,27 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .cuisine-chips{flex-wrap:nowrap;margin:10px -2px 0;padding-bottom:2px}
 .cuisine-chips .chip{min-height:36px}
 .plan-row small+small{margin-top:1px}
+
+/* Move Better: shared with the native shell */
+.shell .mbLink{display:block;text-align:left;padding:7px 0;min-height:34px;background:transparent;border:0;color:var(--ring-2);font-weight:750;font-size:13px;cursor:pointer}
+#trainHint .mbLink{display:inline-block;margin-right:6px}
+.mb{font-size:14px;line-height:1.45;color:var(--text);padding-bottom:12px}
+.mb .mbNav,.mb .mbDays{display:flex;gap:4px;margin-bottom:12px}
+.mb .mbNav:first-child{position:sticky;top:0;z-index:2;background:var(--surface);padding:6px 0}
+.mb .chip{font-size:12px;min-height:40px;white-space:normal}
+.mb .mbNav .chip,.mb .mbDays .chip{flex:1 1 auto;min-width:0;padding:3px}
+.mb .mbDays .chip{font-size:11px;border-radius:9px}
+.mb p{margin:8px 0 14px;color:var(--text-2)}
+.mb .mbHero{border-radius:18px;padding:16px;margin:8px 0 16px;background:linear-gradient(115deg,#193b38,#14282c);border:1px solid #305149;color:#c1dad5}
+.mb .mbHero small{color:var(--ring-2);font-weight:800;letter-spacing:.1em}
+.mb .mbHero h3{font-size:24px;color:#fff;margin:3px 0}
+.mb h3{margin:18px 0 8px;font-size:18px}
+.mb label.mbTick{display:flex;gap:12px;align-items:center;border:1px solid #84989d42;padding:12px 10px;border-radius:14px;margin:7px 0;font-size:14px;line-height:1.4;color:var(--text);font-weight:500}
+.mb label.mbTick:has(:checked){border-color:#69ddae88;background:#5fe1c10d}
+.mb label.mbTick input{appearance:auto;margin:0;flex:0 0 20px;width:20px;height:20px;min-height:0;accent-color:#74cd73}
+.mb .mbGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.mb label{display:block;margin:6px 0;min-width:0}
+.mb input{width:100%;max-width:100%;margin-top:5px;font-size:16px}
+.mb summary{padding:14px 0;color:var(--ring-2);font-weight:700;cursor:pointer}
+.mb details{border-bottom:1px solid #82919840}
+.mb #mbStatus{font-size:12px;color:var(--ring-2)}

@@ -86,7 +86,10 @@
   return {date,di,rec,checkin:N(rec.weight)!==null||N(rec.sleep)!==null,steps,workout,meals,kcal,protein,posture};
  }
  function plannedType(date){return WEEK_PLAN[dayIdx(date)]}
- function sessionExercises(type){return (templates[type]||[]).map(([name,sets,reps])=>({name,sets:Number(sets)||2,reps}))}
+ function sessionExercises(type){
+  return (templates[type]||[]).filter(([name])=>!LEG_RE.test(name)||(movePlan().legs&&!hipFlare()))
+    .map(([name,sets,reps])=>movePlan().pull&&/pulldown/i.test(name)?{name:'Assisted pull-up',sets:2,reps:'5–8'}:{name,sets:Number(sets),reps});
+ }
  function repRange(r){const m=String(r||'').match(/(\d+)\D+(\d+)/);if(m)return [Number(m[1]),Number(m[2])];const n=parseInt(r,10);return Number.isFinite(n)?[n,n]:[10,12]}
  function lastSetsFor(name){
   for(const w of workoutsDesc()){const e=w.exercises.find(x=>x&&x.name===name);if(e&&Array.isArray(e.sets)){const sets=e.sets.filter(s=>s&&typeof s==='object'&&(N(s.weight)!==null||N(s.reps)!==null));if(sets.length)return {date:w.date,sets}}}
@@ -170,6 +173,7 @@
  }
  /* Planned lighter week every 6th week of training */
  function programWeek(date){
+  if(movePlan().start)return moveWeek();
   const first=memo('firstTraining',()=>{let f=null;db.workouts.forEach(w=>{if(w&&templates[w.type]&&typeof w.date==='string'&&(!f||w.date<f))f=w.date});return f});if(!first)return null;const firsts=[first];
   const start=addDays(firsts[0],-dayIdx(firsts[0])),cur=addDays(date||T(),-dayIdx(date||T()));
   return Math.floor((new Date(cur+'T12:00:00')-new Date(start+'T12:00:00'))/(7*864e5))+1;
@@ -179,7 +183,7 @@
  const LEG_RE=/leg press|leg curl|leg extension|abduction/i;
  /* Effort targets: arm, delt and calf isolation can go to 1 rep in reserve; compounds and leg machines stay at 2. */
  const ISO_RE=/lateral raise|biceps|\bcurl\b|triceps|pec deck|fly|calf/i;
- const rirTarget=name=>ISO_RE.test(name)&&!/leg curl/i.test(name)?1:2;
+ const rirTarget=()=>3;
  function hipFlare(){return memo('hipFlare',hipFlareNow)}
  function hipFlareNow(){const rec=dailyFor(T())||{},h=N(rec.hip);if(h!==null&&h>=6)return 'hip '+h+'/10 today';const hc=Array.isArray(prof().hipChecks)?prof().hipChecks:[];const a=hc[hc.length-1],b=hc[hc.length-2];if(a&&b&&a.date>=addDays(T(),-7)&&['stiffness','pain','socks'].some(k=>N(a[k])>=N(b[k])+2))return 'hip check got worse this week';return null}
  /* Estimated 1-rep max and personal bests */
@@ -240,7 +244,7 @@
  }
  function recommend(name,repsText,type){
   const r=baseRecommend(name,repsText,type);
-  if(LEG_RE.test(name)){const fl=hipFlare();if(fl)return {...r,skip:true,load:r.load,sets:0,note:'Skip today ('+fl+'). Upper-body work only until it settles.'};if(!r.note||/^First time/.test(r.note))r.note='Machine only: stop 2–3 reps short of failure and keep the range pain-free'+(/press/i.test(name)?' (knees to about 90° for now).':'.')}
+  if(LEG_RE.test(name)){const fl=hipFlare();if(fl)return {...r,skip:true,load:r.load,sets:0,note:'Skip today ('+fl+'). Upper-body work only until it settles.'};if(!r.note||/^First time/.test(r.note))r.note='Machine only: stop 3 reps short of failure and keep the range pain-free'+(/press/i.test(name)?' (knees to about 90° for now).':'.')}
   const step=v=>v==null?v:Math.max(0,Math.round(v/2.5)*2.5);
   if(isDeloadWeek(T())&&r.load!=null)return {...r,load:step(r.load*0.9),sets:Math.max(1,(r.sets||2)-1),note:'Planned lighter week (every 6th week): about −10% and one fewer set. Recover, then build back.'};
   const rd=readiness();
@@ -250,9 +254,10 @@
  }
  function baseRecommend(name,repsText,type){
   const p=activePlan();
+  if(name==='Assisted pull-up')return {source:'rules',load:null,repsLow:5,repsHigh:8,rir:3,note:'Choose enough assistance for 3 reps in reserve. Record assistance in notes. Keep pulls smooth.'};
   if(p&&p.nextSession&&(!type||p.nextSession.type===type)){
    const e=p.nextSession.exercises.find(x=>x.name.toLowerCase()===name.toLowerCase());
-   if(e){const [lo,hi]=repRange(repsText);return {source:'claude',load:e.load,repsLow:e.repsLow||lo,repsHigh:e.repsHigh||hi,rir:e.rir,sets:e.sets,note:e.cue||p.headline||''}}
+   if(e&&e.sets<=2&&e.rir>=3&&e.sets>=1&&e.load!=null&&e.load<=(N(lastSetsFor(name)?.sets?.[0]?.weight)??0)){const [lo,hi]=repRange(repsText);return {source:'claude',load:e.load,repsLow:lo,repsHigh:hi,rir:e.rir,sets:e.sets,note:e.cue||p.headline||''}}
   }
   const [lo,hi]=repRange(repsText),last=lastSetsFor(name),tg=rirTarget(name);
   if(!last)return {source:'rules',load:null,repsLow:lo,repsHigh:hi,rir:tg,note:'First time: pick a load that leaves '+tg+'–'+(tg+1)+' reps in reserve.'};
@@ -260,7 +265,8 @@
   const reps=last.sets.map(s=>N(s.reps)||0),rirs=last.sets.map(s=>N(s.rir));
   const allTop=reps.length&&reps.every(r=>r>=hi),rirKnown=rirs.every(r=>r!==null),rirOk=rirKnown&&rirs.every(r=>r>=tg),hard=rirs.some(r=>r!==null&&r<tg);
   if(w!==null&&needsDeload(name)){const d=Math.max(0,Math.round(w*0.9/2.5)*2.5);return {source:'rules',load:d,repsLow:lo,repsHigh:hi,rir:tg+1,note:'Down two sessions in a row: lighter week at '+fmt(d,1)+' lb to recover, then build back.'}}
-  if(w!==null&&allTop&&rirOk){const step=w<30?2.5:5;return {source:'rules',increase:true,prevLoad:w,load:w+step,repsLow:lo,repsHigh:hi,rir:tg,note:'Every set hit '+hi+' reps with '+tg+'+ in reserve last time, so add '+step+' lb.'}}
+  const previous=historyFor(name,2)[1];
+  if(w!==null&&allTop&&rirOk&&reps.length>=2&&previous&&previous.sets.length>=2&&previous.sets.every(s=>N(s.weight)===w&&N(s.reps)>=hi&&N(s.rir)>=tg)){const step=w<30?2.5:5;return {source:'rules',increase:true,prevLoad:w,load:w+step,repsLow:lo,repsHigh:hi,rir:tg,note:'Every set hit '+hi+' reps with '+tg+'+ in reserve twice, so add '+step+' lb.'}}
   if(hard)return {source:'rules',load:w,repsLow:lo,repsHigh:hi,rir:tg,note:'Last session was close to failure. Repeat the load and own the technique.'};
   if(!rirKnown)return {source:'rules',load:w,repsLow:lo,repsHigh:hi,rir:tg,note:'Record RIR before increasing. Repeat '+fmt(w,1)+' lb.'};
   const avg=Math.round(reps.reduce((a,b)=>a+b,0)/reps.length);
@@ -268,7 +274,7 @@
  }
  function sessionTypeFor(date){
   const p=activePlan();
-  if(p&&p.nextSession&&p.forDate===date&&(templates[p.nextSession.type]||/conditioning|recovery/i.test(p.nextSession.type)))return p.nextSession.type;
+  if(p&&p.nextSession&&p.forDate===date&&p.nextSession.type===plannedType(date))return p.nextSession.type;
   return plannedType(date);
  }
  function coachHeadline(){
@@ -279,7 +285,7 @@
   const t=sessionTypeFor(T());
   if(/recovery/i.test(t))return {text:'Recovery day: walk, posture reset and protein.',claude:false};
   if(/conditioning/i.test(t))return {text:'Easy pace today: you should be able to talk in full sentences.',claude:false};
-  return {text:'Today: '+t+'. Keep 2–3 reps in reserve and breathe through every rep.',claude:false};
+  return {text:'Today: '+t+'. Keep 3 reps in reserve and breathe through every rep.',claude:false};
  }
 
  /* ------------------------------------------------------------------
@@ -509,8 +515,9 @@
   $('#nextThumb').innerHTML=DEMO.svg(firstName,{size:78});
   const rd=readiness();
   $('#nextKicker').innerHTML=(f.workout?'Done today':'Up next')+(rd&&!f.workout?' · <span class="ready ready-'+rd.level+'">'+esc(rd.label)+'</span>':'');
-  $('#nextTitle').textContent=f.workout?f.workout.type+' ✓':type;
-  $('#nextMeta').textContent=f.workout?(()=>{const w=f.workout,mins=(String(w.notes||'').match(/(\d+)\s*min/)||[])[1],eff=(String(w.notes||'').match(/(Easy|Moderate|Hard) effort/)||[])[1];if(!templates[w.type])return (mins?mins+' min':'Cardio')+(eff?' · '+eff.toLowerCase()+' effort':'')+' logged. Nice work.';const sets=(w.exercises||[]).reduce((n,e)=>n+(e.sets||[]).length,0);return (w.exercises||[]).filter(e=>(e.sets||[]).length).length+' exercises · '+sets+' sets logged. Nice work.'})():isRest?'Walk 20–30 min, posture reset, early night.':isCardio?'20–30 min easy pace · talk-test effort':ex.length+' exercises · ~'+(ex.length*7)+' min · '+ex.map(e=>e.name).slice(0,2).join(', ')+'…';
+  $('#nextTitle').textContent=f.workout?f.workout.type+' ✓':moveNames[f.di];
+  $('#mbHome').textContent='Move better · W'+moveWeek()+' · '+moveTotal()+' min  ›';
+  $('#nextMeta').textContent=f.workout?(()=>{const w=f.workout,mins=(String(w.notes||'').match(/(\d+)\s*min/)||[])[1],eff=(String(w.notes||'').match(/(Easy|Moderate|Hard) effort/)||[])[1];if(!templates[w.type])return (mins?mins+' min':'Cardio')+(eff?' · '+eff.toLowerCase()+' effort':'')+' logged. Nice work.';const sets=(w.exercises||[]).reduce((n,e)=>n+(e.sets||[]).length,0);return (w.exercises||[]).filter(e=>(e.sets||[]).length).length+' exercises · '+sets+' sets logged. Nice work.'})():isRest?'Walk 20–30 min, posture reset, early night.':isCardio?'45 min · Cardio + mobility':ex.length+' machines · 45 min with mobility and cardio';
   $('#nextCoach').innerHTML=(head.claude?'<span class="badge claude">Claude</span> ':'')+esc(head.text);
   $('#nextBtn').textContent=f.workout?'Review session':isRest?'Open posture reset':'Start session';
   // Tiles
@@ -594,24 +601,26 @@
  /* ------------------------------------------------------------------
     TRAIN — swipeable session player
     ------------------------------------------------------------------ */
- const DRAFT_KEY='fitnessOS_session_draft_v1';
+ const DRAFT_KEY='fitnessOS_move_draft_v2';
  let train={type:null,date:null,draft:null,page:0};
  function loadDraft(type,date){
-  const saved=ls.get(DRAFT_KEY,null);
-  if(saved&&saved.type===type&&saved.date===date&&saved.ex)return saved;
+  const saved=ls.get(DRAFT_KEY+type,null),names=sessionExercises(type).map(e=>e.name);
+  if(saved&&saved.date===date&&saved.ex&&JSON.stringify(saved.names)===JSON.stringify(names))return saved;
   const existing=db.workouts.find(w=>w.date===date&&w.type===type);
   const ex={};
   sessionExercises(type).forEach((e,i)=>{
    const rec=recommend(e.name,e.reps,type),prev=existing&&existing.exercises&&existing.exercises.find(x=>x.name===e.name);
-   const nSets=rec.skip?1:(rec.sets||e.sets);
+   const nSets=Math.max(prev?.sets?.length||0,rec.sets??e.sets);
+   const old=saved?.date===date?saved.names?.indexOf(e.name):-1;
+   if(old>=0&&saved.ex[old]){ex[i]=saved.ex[old];return}
    ex[i]=Array.from({length:nSets},(_,j)=>{const ps=prev&&prev.sets&&prev.sets[j];return ps?{weight:N(ps.weight),reps:N(ps.reps),rir:ps.rir===''||ps.rir==null?null:N(ps.rir),done:true}:{weight:rec.load,reps:rec.targetReps||rec.repsHigh,rir:null,done:false}});
   });
-  return {type,date,ex,notes:existing&&existing.notes||'',minutes:25,effort:'Easy'};
+  return {type,date,ex,names,notes:(saved?.date===date?saved.notes:existing?.notes)||'',minutes:N(existing?.minutes)??(moveWeek()<3?20:25),effort:existing?.effort||'Easy'};
  }
- function saveDraft(){ls.set(DRAFT_KEY,train.draft)}
+ function saveDraft(){ls.set(DRAFT_KEY+train.type,train.draft)}
  renderers.train=function(){
   const date=T();
-  if(!train.type||train.date!==date){train.type=db.workouts.find(w=>w.date===date)?.type||sessionTypeFor(date);if(!templates[train.type]&&!/conditioning/i.test(train.type))train.type=/recovery/i.test(train.type)?'Easy conditioning':'Upper A';train.date=date}
+  if(!train.type||train.date!==date){train.viewDay=null;train.type=db.workouts.find(w=>w.date===date)?.type||sessionTypeFor(date);if(!templates[train.type]&&!/conditioning/i.test(train.type))train.type=/recovery/i.test(train.type)?'Easy conditioning':'Upper A';train.date=date}
   const planned=sessionTypeFor(date);
   // Week strip: Mon–Sun schedule, ticks for done days; tap a day to load its session (logs to today).
   const mon=addDays(date,-dayIdx(date)),short=ty=>/recovery/i.test(ty)?'Rest':/conditioning/i.test(ty)?'Cardio':ty.replace('Upper ','');
@@ -621,11 +630,12 @@
    return '<button type="button" class="'+(d===date?'today ':'')+(done?'done ':'')+(rest?'rest':'')+'" aria-pressed="'+sel+'" '+(rest?'data-rest-day="1"':'data-type="'+esc(ty)+'" data-view-day="'+i+'"')+' aria-label="'+esc(new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'}))+': '+esc(ty)+(done?', done':'')+(d===date?', today':'')+'">'+esc(new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'}))+'<small>'+(done?'✓ ':'')+esc(short(done?done.type:ty))+'</small></button>'}).join('');
   const off=train.type!==planned&&!db.workouts.some(w=>w.date===date);
   let hint=$('#trainHint');if(!hint){hint=document.createElement('p');hint.id='trainHint';hint.className='train-hint';strip.after(hint)}
-  hint.textContent=off?'Showing '+train.type+'. It will be logged for today ('+planned+' was planned).':'';hint.hidden=!off;
-  train.draft=loadDraft(train.type,date);
+  hint.hidden=false;
+  hint.innerHTML='<button class="mbLink" type="button" id="mbTrain">W'+moveWeek()+' · '+moveNames[moveDay()]+' · 45 min guide & skills ›</button>'+(off?'Logging for today.':'');
+  train.draft=loadDraft(train.type,date);train.page=Math.min(train.page,sessionExercises(train.type).length);
   const pager=$('#pager');
   if(/conditioning/i.test(train.type)){
-   pager.innerHTML='<article class="panel cardio"><div class="ex-stage">'+DEMO.svg('Easy conditioning')+'</div><div class="ex-head"><h3>Easy conditioning</h3><div class="ex-target"><span class="hl">20–30 min</span><span>Talk-test pace</span><span>Hip comfortable</span>'+(()=>{const z=hrZone();return z?'<span class="hl">'+z.lo+'–'+z.hi+' bpm</span>':''})()+'</div><p class="ex-note">Brisk walk or bike. You should be able to speak in full sentences. Stop if hip symptoms build.</p></div>'+
+   pager.innerHTML='<article class="panel cardio"><div class="ex-stage">'+DEMO.svg('Easy conditioning')+'</div><div class="ex-head"><h3>Easy conditioning</h3><div class="ex-target"><span class="hl">20–25 min</span><span>Talk-test pace</span><span>Hip comfortable</span>'+(()=>{const z=hrZone();return z?'<span class="hl">'+z.lo+'–'+z.hi+' bpm</span>':''})()+'</div><p class="ex-note">Brisk walk or bike. You should be able to speak in full sentences. Stop if hip symptoms build.</p></div>'+
     '<div class="set-line" style="grid-template-columns:auto minmax(0,1fr)"><span class="set-no" style="text-align:left">Minutes</span>'+stepper('min',train.draft.minutes,5,'Minutes')+'</div>'+
     '<p class="field-label" id="effortLbl">How did it feel?</p><div class="chips" role="group" aria-labelledby="effortLbl">'+['Easy','Moderate','Hard'].map(e=>'<button type="button" class="chip" data-effort="'+e+'" aria-pressed="'+(train.draft.effort===e)+'">'+e+'</button>').join('')+'</div></article>';
    $('#trainDots').innerHTML='';$('#trainProgress').textContent='Conditioning session';
@@ -634,10 +644,10 @@
   const ex=sessionExercises(train.type);
   pager.innerHTML=ex.map((e,i)=>{
    const rec=recommend(e.name,e.reps,train.type),sets=train.draft.ex[i]||[];
-   return '<article class="panel ex-card" data-ex="'+i+'" aria-label="Exercise '+(i+1)+' of '+ex.length+': '+esc(e.name)+'"><div class="ex-stage"><span class="ex-index">'+(i+1)+' / '+ex.length+'</span>'+(rec.source==='claude'?'<span class="ex-src badge claude">Claude plan</span>':'')+DEMO.svg(e.name,{tempo:true})+'</div>'+
+   return '<article class="panel ex-card" data-ex="'+i+'" aria-label="Exercise '+(i+1)+' of '+ex.length+': '+esc(e.name)+'"><div class="ex-stage"><span class="ex-index">'+(i+1)+' / '+ex.length+'</span>'+(rec.source==='claude'?'<span class="ex-src badge claude">Claude plan</span>':'')+(e.name==='Assisted pull-up'?icon('train'):DEMO.svg(e.name,{tempo:true}))+'</div>'+
     '<div class="ex-head"><h3>'+esc(e.name)+'</h3><div class="ex-target"><span class="hl">'+(rec.load!=null?fmt(rec.load,1)+' lb':'Choose load')+'</span><span>'+sets.length+' × '+rec.repsLow+(rec.repsHigh!==rec.repsLow?'–'+rec.repsHigh:'')+' reps</span><span>RIR '+(rec.rir??3)+'</span></div><p class="ex-note">'+esc(rec.note)+'</p></div>'+
-    '<div class="set-list">'+sets.map((s,j)=>'<div><div class="set-line'+(s.done?' done':'')+'" data-set="'+j+'"><span class="set-no">'+(j+1)+'</span>'+stepper('w',s.weight,2.5,'Set '+(j+1)+' weight in pounds','lb')+stepper('r',s.reps,1,'Set '+(j+1)+' reps')+'<button type="button" class="set-done" aria-pressed="'+s.done+'" aria-label="Mark set '+(j+1)+' done">'+icon('check')+'</button></div><div class="rir" role="group" aria-label="Set '+(j+1)+' reps in reserve"><em>RIR</em>'+[0,1,2,3,4,5].map(r=>'<button type="button" data-rir="'+r+'" aria-pressed="'+(s.rir===r)+'">'+r+(r===5?'+':'')+'</button>').join('')+'</div></div>').join('')+'</div></article>';
-  }).join('')+'<article class="panel ex-card" data-ex="notes"><div class="ex-stage wrap-stage">'+icon('edit')+'</div><div class="ex-head"><h3>Wrap up</h3><p class="ex-note">How did it feel? Any hip, back or BP symptoms? This goes to your coach.</p></div><div class="field"><label for="trainNotes">Session notes</label><textarea id="trainNotes" rows="3" placeholder="Felt strong, shoulder fine…">'+esc(train.draft.notes)+'</textarea></div><button type="button" class="btn secondary" data-routine="core">Core stability finisher (guided)</button></article>';
+    '<div class="set-list">'+sets.map((s,j)=>'<div><div class="set-line'+(s.done?' done':'')+'" data-set="'+j+'"><span class="set-no">'+(j+1)+'</span>'+(e.name==='Assisted pull-up'?'<small>Assisted</small>':stepper('w',s.weight,2.5,'Set '+(j+1)+' weight in pounds','lb'))+stepper('r',s.reps,1,'Set '+(j+1)+' reps')+'<button type="button" class="set-done" aria-pressed="'+s.done+'" aria-label="Mark set '+(j+1)+' done">'+icon('check')+'</button></div><div class="rir" role="group" aria-label="Set '+(j+1)+' reps in reserve"><em>RIR</em>'+[0,1,2,3,4,5].map(r=>'<button type="button" data-rir="'+r+'" aria-pressed="'+(s.rir===r)+'">'+r+(r===5?'+':'')+'</button>').join('')+'</div></div>').join('')+'</div></article>';
+  }).join('')+'<article class="panel ex-card" data-ex="notes"><div class="ex-stage wrap-stage">'+icon('edit')+'</div><div class="ex-head"><h3>Wrap up</h3><p class="ex-note">How did it feel? Any hip, back or BP symptoms? This goes to your coach.</p></div><div class="field"><label for="trainNotes">Session notes</label><textarea id="trainNotes" rows="3" placeholder="Felt strong, shoulder fine…">'+esc(train.draft.notes)+'</textarea></div><button type="button" class="btn secondary" id="mbWrap">Cardio finish · log brisk minutes</button></article>';
   $('#trainDots').innerHTML=ex.map((e,i)=>'<button type="button" aria-label="Go to '+esc(e.name)+'" data-go="'+i+'"></button>').join('')+'<button type="button" aria-label="Go to wrap up" data-go="'+ex.length+'"></button>';
   updateDots();
   requestAnimationFrame(()=>{pager.scrollLeft=train.page*pager.clientWidth});
@@ -673,18 +683,22 @@
   const type=train.type,date=train.date,d=train.draft;
   let record;
   if(/conditioning/i.test(type)){
-   record={date,type,exercises:[],notes:('Conditioning '+(d.minutes||0)+' min · '+(d.effort||'Easy')+' effort. '+(d.notes||'')).trim()};
+   if(!Number.isFinite(d.minutes)||d.minutes<=0||d.minutes>240){toastSafe('Enter cardio minutes from 1 to 240.');return}
+   record={date,type,minutes:d.minutes,effort:d.effort,exercises:[],notes:('Conditioning '+(d.minutes||0)+' min · '+(d.effort||'Easy')+' effort. '+(d.notes||'')).trim()};
   }else{
    const notesEl=$('#trainNotes');if(notesEl)d.notes=notesEl.value.trim();
    const exercises=sessionExercises(type).map((e,i)=>({name:e.name,sets:(d.ex[i]||[]).filter(s=>s.done&&(s.weight!=null||s.reps!=null)).map(s=>({weight:s.weight==null?'':String(s.weight),reps:s.reps==null?'':String(Math.round(s.reps)),rir:s.rir==null?'':String(s.rir)}))}));
    if(!exercises.some(e=>e.sets.length)&&!d.notes){if(typeof toast==='function')toast('Tick at least one set as done, or add notes, before finishing.');return}
    for(const e of exercises)for(const s of e.sets){if(s.reps!==''&&(Number(s.reps)<1||Number(s.reps)>100)){toast('Check reps for '+e.name+'.');return}if(s.weight!==''&&(Number(s.weight)<0||Number(s.weight)>2000)){toast('Check weight for '+e.name+'.');return}}
+   const previous=db.workouts.find(w=>w.date===date&&w.type===type);
+   for(const e of previous?.exercises||[])if(!exercises.some(x=>x.name===e.name)&&e.sets?.length)exercises.push(e);
    record={date,type,exercises,notes:d.notes||''};
   }
   const prev=db.workouts.filter(w=>w.type===type&&w.date<date).sort((a,b)=>b.date.localeCompare(a.date))[0];
   db.workouts=dedupeWorkoutRecords(db.workouts.filter(w=>!(w.date===date&&w.type===type)).concat([record]));
-  persist();
-  try{localStorage.removeItem(DRAFT_KEY)}catch(e){}
+  const gym=record.effort?{gym:record.effort==='Easy'?0:Math.min(45,record.minutes)}:{};
+  moveSave({},gym);
+  try{localStorage.removeItem(DRAFT_KEY+type)}catch(e){}
   try{if(window.FitnessOSArise)window.FitnessOSArise.render()}catch(e){}
   stopRestPill();
   const vol=w=>w?(w.exercises||[]).reduce((a,e)=>a+(e.sets||[]).reduce((b,s)=>b+(N(s.weight)||0)*(N(s.reps)||0),0),0):0;
@@ -912,13 +926,14 @@
    schema:SUMMARY_SCHEMA,date,generatedAt:new Date().toISOString(),app:'fitness-os-v8',
    sufficient:suf.ok,sufficiency:suf,
    profile:{startWeight:N(db.profile.startWeight),startWaist:N(db.profile.startWaist),goalWeight:N(db.profile.target),targets:t,units:{weight:'lb',waist:'in'}},
-   context:'Vyvanse 50 mg at 9 AM; training ~7:30 PM; 5 planned days/week, 45 min; no red meat (chicken, fish, eggs). Significant bilateral hip stiffness. Full-body machine plan (3 days/week, about 9–11 hard sets per major muscle). Lower body: machines only (leg press with knees to about 90°, leg extension, seated and lying leg curl, hip abduction, seated calf raise), RIR 2–3, skipped when the hip flares; dumbbells only when no machine exists; never barbell squats, deadlifts or lunges. Previously: no loaded lower-body work, no squats/deadlifts, no aggressive stretching pending physio. BP previously reviewed by clinician; keep monitoring. Current block: Upper A/B/C machine-based strength 3x/week + 2 easy conditioning days, RIR 3–4, no maximal lifts or breath-holding.',
+   context:'Vyvanse 50 mg at 9 AM; training ~7:30 PM; 5 planned days/week, 45 min; no red meat (chicken, fish, eggs). Significant bilateral hip stiffness. Move Better 8 weeks. Fat loss, full-body mobility and bilateral control. 45 min with warm-up, 20 min machines up to 2 sets at RIR 3, cardio and cooldown. Tue/Thu conditioning and mobility. Skills are preparatory only. No inversions, flips, max efforts or breath holding. Skip legs pending assessment or on hip flare. Monitor BP.',
+   moveBetter:{week:moveWeek(),moderateMinutes:moveTotal(),legMachines:!!movePlan().legs&&!hipFlare(),squatLevel:movePlan().level||0},
    weeklyPlan:WEEK_PLAN,
-   templates:Object.fromEntries(Object.entries(templates).map(([k,v])=>[k,v.map(([name,sets,reps])=>({name,sets:Number(sets),reps}))])),
+   templates:Object.fromEntries(Object.keys(templates).map(k=>[k,sessionExercises(k)])),
    last14Days:db.daily.filter(x=>x.date>=from&&x.date<=date).map(pick),
    recentWorkouts:db.workouts.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(w=>({date:w.date,type:w.type,notes:(w.notes||'').slice(0,280),exercises:(w.exercises||[]).map(e=>({name:e.name,sets:(e.sets||[]).filter(s=>s&&typeof s==='object').map(s=>({weight:N(s.weight),reps:N(s.reps),rir:s.rir===''||s.rir==null?null:N(s.rir)}))}))})),
    todayMeals:sufficiency(date).meals,
-   rulesSuggestion:nextStrength?{forDate:nextStrength.date,type:nextStrength.type,exercises:sessionExercises(nextStrength.type).map(e=>{const r=recommend(e.name,e.reps,null);return {name:e.name,sets:e.sets,repsLow:r.repsLow,repsHigh:r.repsHigh,load:r.load,rir:r.rir,why:r.note}})}:null,
+   rulesSuggestion:nextStrength?{forDate:nextStrength.date,type:nextStrength.type,exercises:sessionExercises(nextStrength.type).map(e=>{const r=recommend(e.name,e.reps,null);return {name:e.name,sets:r.sets??e.sets,repsLow:r.repsLow,repsHigh:r.repsHigh,load:r.load,rir:r.rir,why:r.note}})}:null,
    tomorrow:{date:tomorrow,plannedType:nextType},
    currentPlan:storedPlan(),
    signals:signals(),
@@ -988,17 +1003,17 @@
  renderers.coachhub=function(){
   const p=activePlan(),stale=!p&&storedPlan(),date=T(),suf=sufficiency(date),meta=ls.get(META_KEY,{}),t=targets();
   const nextDate=p?p.forDate:nextStrengthDate(date);
-  const type=p&&p.nextSession?p.nextSession.type:plannedType(nextDate);
+  const type=plannedType(nextDate);
   $('#coachTitle').textContent='Next session';
   $('#coachSub').innerHTML=(p?'<span class="badge claude">Claude</span> ':'<span class="badge">Auto plan</span> ')+esc(new Date(nextDate+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}))+' · '+esc(type);
   const exs=templates[type]?sessionExercises(type).map(e=>({e,r:recommend(e.name,e.reps,type)})):[];
   $('#planHead').innerHTML='<h3>'+esc(type)+'</h3><p class="note" style="font-size:12.5px">'+esc(p&&p.headline?p.headline:(exs.length?'Loads come from your last session and reps in reserve.':'Easy, symptom-free movement. Talk-test pace.'))+'</p>';
-  $('#planList').innerHTML=exs.length?exs.map(({e,r})=>'<div class="plan-row"><span class="mini" aria-hidden="true">'+DEMO.svg(e.name,{still:true,size:40})+'</span><span><b>'+esc(e.name)+'</b><small>'+esc(r.note)+'</small></span><span class="load'+(r.load!=null?'':' unset')+'">'+(r.load!=null?fmt(r.load,1)+' lb':'Pick load')+'<small>'+(r.sets||e.sets)+'×'+r.repsLow+'–'+r.repsHigh+'</small></span></div>').join(''):'<div class="plan-row"><span class="mini" aria-hidden="true">'+DEMO.svg('Easy conditioning',{still:true,size:40})+'</span><span><b>Walk or bike 20–30 min</b><small>Keep it conversational; stop if hip symptoms build.</small></span><span class="load">25<small>min</small></span></div>';
+  $('#planList').innerHTML=exs.length?exs.map(({e,r})=>'<div class="plan-row"><span class="mini" aria-hidden="true">'+DEMO.svg(e.name,{still:true,size:40})+'</span><span><b>'+esc(e.name)+'</b><small>'+esc(r.note)+'</small></span><span class="load'+(r.load!=null?'':' unset')+'">'+(r.load!=null?fmt(r.load,1)+' lb':'Pick load')+'<small>'+(r.sets||e.sets)+'×'+r.repsLow+'–'+r.repsHigh+'</small></span></div>').join(''):'<div class="plan-row"><span class="mini" aria-hidden="true">'+DEMO.svg('Easy conditioning',{still:true,size:40})+'</span><span><b>Walk or bike 20–25 min</b><small>Keep it conversational; stop if hip symptoms build.</small></span><span class="load">25<small>min</small></span></div>';
   $('#targetsRow').innerHTML='<div><small>Calories</small><b>'+fmt(t.calories)+'</b></div><div><small>Protein</small><b>'+t.protein+' g</b></div><div><small>Steps</small><b>'+fmt(t.steps)+'</b></div><div><small>Sleep</small><b>'+fmt(t.sleepHours,1)+' h</b></div>';
   const sp=storedPlan(),sig=signals();
   const extra=(sp&&sp.answer?'<li><b>Q:</b> '+esc(sp.answer.question)+'<br><b>Claude:</b> '+esc(sp.answer.text)+'</li>':'')+(sp&&sp.weekly?'<li><b>Week:</b> '+esc(sp.weekly.headline)+'</li>':'')+sig.map(x=>'<li>'+esc(x)+'</li>').join('');
   const notes=(p?p.notes.concat(p.flags):[]);
-  $('#coachNotes').innerHTML=extra+(notes.length?notes.map(n=>'<li>'+esc(n)+'</li>').join(''):'<li>'+(stale?'Last Claude plan was for '+esc(stale.forDate)+'. The rules engine is in charge until the next review.':'Claude’s notes will appear here after its first review.')+'</li><li>Progress only when every set reaches the top of the range with 2+ reps in reserve.</li><li>Full-body machine plan: legs every session at 2–3 reps in reserve, skipped for the day if your hip flares. Breathe through every rep.</li>');
+  $('#coachNotes').innerHTML=extra+(notes.length?notes.map(n=>'<li>'+esc(n)+'</li>').join(''):'<li>'+(stale?'Last Claude plan was for '+esc(stale.forDate)+'. The rules engine is in charge until the next review.':'Claude’s notes will appear here after its first review.')+'</li><li>Progress only when every set reaches the top of the range twice with 3+ reps in reserve.</li><li>Use only assessed, comfortable leg work. Skip during flares. Breathe through every rep.</li>');
   const ok=coachConfigured();
   const st=ok?(meta.lastError?['warn','Claude review: '+meta.lastError]:[suf.ok?'ok':'','Claude review on · '+(suf.ok?'today is ready':'today: '+suf.reason.toLowerCase())]):['','Claude review off · turn on in ☰ More'];
   $('#coachSub').insertAdjacentHTML('afterend','');
@@ -1011,7 +1026,7 @@
   '1. Run: curl -sS -H "Authorization: Bearer TOKEN" WORKER/coach/agent/summary\n   If it fails, reply "Fitness OS review failed: <error>" and stop. If the host is blocked by network settings, add: "Allow '+worker.replace(/^https?:\/\//,'')+' in Claude Settings → Capabilities."\n\n'+
   '2. Let S = summary, P = S.currentPlan (may be null). Decide the mode:\n   - FULL review if S.sufficient is true, S.date is today or yesterday (America/Toronto), and P?.basedOn is not S.date.\n   - ANSWER-ONLY if FULL does not apply but S.question is not null.\n   - Otherwise stop and reply "No Fitness OS review today: <reason>".\n\n'+
   '3. FULL: review last14Days (7-day average weight vs the prior week, waist, sleep, resting HR, blood pressure, hip score, energy, steps, calories, protein, notes), recentWorkouts (sets, reps, RIR per exercise), hipChecks and S.signals, against S.rulesSuggestion and S.context.\n\n'+
-  '4. Hard rules: machine work and easy conditioning only. Use machines; dumbbells only if no machine exists for the movement. Lower body uses only the leg machines in S.templates (leg press with knees to about 90°, leg extension, seated or lying leg curl, hip abduction, seated calf raise) at RIR 2–3; drop the leg-press, leg-curl, leg-extension and abduction work for the day if S.hipFlare is set or the hip score is >= 6. Never barbell squats, deadlifts, lunges or free-weight lower-body work. Keep weekly hard sets near 9–12 per major muscle; do not cut sets except for readiness, deload, BP or hip rules. If S.readiness.level is red: no load increases and one fewer set; amber: no load increases. If S.deloadWeek is true: loads about 10% lower and one fewer set. Prescribed RIR 2–3 for compounds and leg machines, 1–2 for arm, lateral-raise and calf isolation; never to failure. Raise a load only if last time every set of that exercise reached the top of its rep range at or above its RIR target (2, or 1 for isolation), by the smallest step (+2.5 lb under 30 lb, else +5 lb). If any set fell below its RIR target (RIR 0 for isolation, RIR 1 or less otherwise), reps fell below range, or S.signals reports a dip for that exercise, keep or cut the load 5–10%. Calories 1,800–2,600 and protein 160–200 g unless clearly justified. Set targets.steps to S.stepFloor (my rising weekly step floor) unless there is a clear reason to lower it. If the 7-day BP average is >= 140/90, any reading is >= 180/120, or notes or hipChecks show new or worse hip/back symptoms, chest pain or dizziness: no load increases, and add a flag telling me to contact my clinician. Never give medication advice. Use exercise names exactly as in S.templates.\n\n'+
+  '4. Hard rules: Use only the current summary templates. Maximum two sets per movement, RIR 3 or more. Skip legs pending assessment or on a flare. Assisted pull-up loads stay null. No free-weight legs, inversions, flips, jumps or aggressive stretching. Never increase unless all sets hit the top of range at RIR 3+ twice. Hold on amber. Reduce one set on red or deload. Calories 1,800–2,600 and protein 160–200 g unless clearly justified. Set targets.steps to S.stepFloor (my rising weekly step floor) unless there is a clear reason to lower it. If the 7-day BP average is >= 140/90, any reading is >= 180/120, or notes or hipChecks show new or worse hip/back symptoms, chest pain or dizziness: no load increases, and add a flag telling me to contact my clinician. Never give medication advice. Use exercise names exactly as in S.templates.\n\n'+
   '5. Write plan.json:\n   FULL: {"schema":"fitness-os-coach-plan/1","forDate":"<S.rulesSuggestion.forDate or tomorrow>","basedOn":"<S.date>","generatedAt":"<ISO timestamp>","headline":"<max 160 chars>","notes":["<max 4>"],"flags":["<safety only, max 3>"],"targets":{"calories":2300,"protein":180,"steps":8000,"sleepHours":7.5},"nextSession":{"type":"Upper A|Upper B|Upper C|Easy conditioning","note":"<optional>","exercises":[{"name":"...","sets":2,"repsLow":10,"repsHigh":12,"load":40,"rir":3,"cue":"<max 160 chars>"}]}}\n     Use null for load with no history. If S.isSunday is true, also add "weekly":{"weekOf":"<Monday date>","headline":"<this week vs last, max 200 chars>","wins":["<max 3>"],"focus":["<max 3 for next week>"]}.\n   ANSWER-ONLY: copy P exactly (or a minimal valid plan with forDate tomorrow and basedOn S.date if P is null) and only update generatedAt.\n   BOTH: if S.question is not null, add "answer":{"question":"<S.question.text>","askedAt":"<S.question.askedAt>","text":"<direct answer, max 1,000 chars, within the hard rules; say to contact a clinician for anything medical>"}.\n\n'+
   '6. Run: curl -sS -X PUT -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" --data @plan.json WORKER/coach/agent/plan\n   Confirm the response contains "ok": true.\n\n'+
   '7. Reply with three lines: what changed, why, and what to watch tomorrow (or the answer, in ANSWER-ONLY mode).';
@@ -1127,12 +1142,132 @@
     Wiring
     ------------------------------------------------------------------ */
  function refresh(){if(renderers[current])renderers[current]();renderRankChip()}
+ // Move Better lives in the existing profile, so backup and private sync carry it.
+ const moveNames=['Reach & pull','Turn & reach','Bend & balance','Ankles & hips','Lift & stand','Easy walk','Weekly review'];
+ const moveDays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ const movePlan=()=>db.profile.moveBetter||{};
+ function moveWeek(){
+  const start=movePlan().start||T();
+  return clamp(1+Math.floor((Date.parse(T())-Date.parse(start))/604800000),1,8);
+ }
+ function moveTotal(){
+  const start=addDays(T(),-dayIdx()),days=movePlan().days||{};
+  return Array.from({length:7},(_,i)=>days[addDays(start,i)]||{}).reduce((a,b)=>a+(N(b.walk)||0)+(N(b.gym)||0),0);
+ }
+ function moveDay(){
+  const i=['Upper A','Easy conditioning','Upper B','Easy conditioning','Upper C'].indexOf(train.type);
+  return i===1?(train.viewDay===3||train.viewDay==null&&dayIdx()===3?3:1):Math.max(0,i);
+ }
+ function moveSave(changes,day){
+  const m=movePlan(),date=T();
+  db.profile.moveBetter={start:date,...m,...changes};
+  if(day)db.profile.moveBetter.days={...m.days,[date]:{...m.days?.[date],...day}};
+  persist();
+ }
+ const moveGoals=['55–80','100–120','130–150','150'];
+ const moveLevels=[
+  'Prepare • 5 ankle rocks and 5 small counter-supported hip hinges. If bending pinches, shift weight side to side only.',
+  'High chair • After assessment, stand with armrest help and sit slowly. Start at 2 × 4, build to 2 × 6.',
+  'Chair touch • Hold a fixed counter. Lower to a stable chair, touch lightly and rise. 2 × 5. Lower the seat gradually.',
+  'Supported pause • Hold a fixed rail. Stop with heels planted and take two easy breaths. Stand smoothly. Repeat 3 times.',
+  'Light support • At comfortable depth try 3 × 5 seconds with fingertips on the rail. Release only if steady and able to stand. Build toward 10–20 seconds.'
+ ];
+ const moveSkills=[
+ ['Handstand','Wall pushes → incline plank → supported pike → coached exit → wall balance → freestanding hold','Review blood pressure with your clinician before inversions. Start with comfortable wrists and overhead reach.'],
+ ['Strict bar muscle-up','Pulldown or assisted pull-up → strict pull-up → high pull and straight-bar dip → coached low-bar transition → full rep','Build stable support above the bar. Keep pulls even and avoid swinging.'],
+ ['Dragon flag','Heel slides → dead bugs → bent-knee hollow holds → reverse curls → coached tuck lowers → full flag','Breathe continuously. Review BP before strenuous holds. Never load your neck. Stop if your back arches.'],
+ ['Backflip','Ankle control and balance → assessed impact readiness → coached landings and jumps → supervised rotations','No solo flips, home attempts or backyard trampoline practice. Work with a qualified adult gymnastics coach using mats and spotting.']
+ ];
+ const moveChecks=['High shelf','Jacket','Look behind','Socks','Rise from chair','Pick up a bag','Stairs'];
+ const moveTests=['Coins placed','Legible words','Seated toe taps','Support leg'];
+ function openMove(di,tab=0){
+  let timer,week=0;
+  const date=T(),root=document.createElement('div');
+  root.className='mb';
+  const stop=()=>clearInterval(timer);
+  openSheet('Move better',root,stop);
+  function draw(){
+   stop();
+   const m=movePlan(),d=m.days?.[date]||{},w=moveWeek(),phase=Math.floor((w-1)/2);
+   const level=clamp(Number(m.level)||0,0,4),squat=hipFlare()?'Hip flare • Skip squats and any irritating drills.':moveLevels[level];
+   const lift=di<5&&di%2===0;
+   const blocks=[
+    ['6 wall slides • Slide forearms up without arching.','2 × 5 wall pushes • Palms at shoulder height, elbows straight. Push wall away, return slowly.',squat],
+    ['2 min • Chin back × 5. Turn head 4 per side. Fold arms and turn ribs 5 per side with hips still.','2 min • Wall slides 2 × 6. Keep ribs down. Use a table slide if shoulders pinch.','2 min • Elbows tucked, rotate forearms outward × 8. Doorway chest stretch 20 sec per side.','2 min • Extend upper back gently over chair × 6. Circle wrists 5 each way.','2 min • 4 heel slides per side. Lie on your back, exhale as one heel slides away, stop before arching. Or alternate opposite arm and leg reaches at a wall.'],
+    ['6 heel slides per side • Stay in an easy range.','6 hinges • Hands on counter, hips back slightly, return tall.','15 sec per side • Hold counter and shift weight onto one foot, other toes down.'],
+    ['2 min • Rock knee toward wall over toes, heel down × 6 per side. 8 supported heel raises.','2 min • On back, slide heel toward you × 5 per side. Let one bent knee open slightly × 4 per side.','2 min • 6 gentle counter hinges. Slide each leg behind you 5 times without arching.','2 min • '+squat,'2 min • Supported balance 15 sec per side. Stagger feet and lean toward wall, rear heel down 20 sec per side.'],
+    ['6 wall slides • Let shoulder blades move freely.','2 × 5 wall pushes • Keep elbows straight, gently push wall away.','4 heel slides per side • Lie on back, exhale as heel slides away. Stop before low back arches.'],
+    ['Easy walk or rest. Keep it comfortable.'],
+    ['Rest or easy walk. Log your weekly hip check, waist and weight trend. Compare everyday tasks every two weeks.']
+   ];
+   const btn=(action,label,on=false)=>'<button type="button" class="chip" data-mb="'+action+'" aria-pressed="'+on+'">'+label+'</button>';
+   const field=(k,label,v,max=240)=>'<label>'+label+'<input aria-label="'+label+'" data-value="'+k+'" type="number" inputmode="numeric" min="0" max="'+max+'" value="'+esc(v??'')+'"></label>';
+   const tick=(k,label)=>'<label class="mbTick"><input type="checkbox" data-tick="'+k+'" '+(d[k]?'checked':'')+'>'+esc(label)+'</label>';
+   let html='<div class="mbNav">'+['Plan','Skills','Both sides','Checks'].map((v,i)=>btn('tab'+i,v,i===tab)).join('')+'</div>';
+   if(tab===0){
+    html+='<div class="mbHero"><small>WEEK '+w+' / 8 · MODERATE CARDIO</small><h3 id="mbTotal">'+moveTotal()+' min this week</h3>Goal '+moveGoals[phase]+' min · Mon–Sun</div>';
+    html+='<div class="mbDays">'+moveDays.map((v,i)=>btn('day'+i,v,i===di)).join('')+'</div><h3>'+moveNames[di]+(di<5?' · 45 min':'')+'</h3>';
+    if(lift&&!m.legs)html+='<p>Upper body only until your hip assessment. Enable leg machines in Skills when cleared. Use spare time for easy walking or mobility.</p>';
+    if(hipFlare())html+='<p>Hip flare · Skip loaded legs, squats and any painful movements.</p>';
+    html+='<p>'+ (lift?'5 min easy → 5 min mobility → 20 min strength → '+(w<3?'5–10':'10')+' min brisk → cool down for the remaining time.':di<5?'5 min easy → '+(w<3?'20–25':'25')+' min moderate walk or bike → easy until minute 35 → 10 min mobility.':'Recovery day')+'</p>';
+    html+=blocks[di].map((s,i)=>tick('d'+di+'x'+i,s)).join('');
+    if(lift)html+='<p>First two reps • Notice the effort, lower for 2 seconds. Then '+(['pull the handles evenly toward your ribs.','','press evenly without twisting.','','curl smoothly with hips still.'][di])+' Leave 3 good reps. Rest 60–90 sec or longer.</p>';
+    if(di===2)html+='<p>Use the pulldown or choose assisted pulls in Skills. Keep both hands on the bar.</p>';
+    if(di<5)html+=btn('train','Open '+moveDays[di]+' logger →',true);
+    html+='<h3>Today’s minutes</h3><p>Count only moderate minutes. You can talk but singing is hard. '+['Keep remaining time easy.','Add 2–4 brisk 10-minute walks this week.','Add 5–7 brisk 10-minute walks this week.','Aim for 7 brisk 10-minute walks per week if comfortable.'][phase]+'</p><div class="mbGrid">'+field('gym','Gym',d.gym,45)+field('walk','Other walks',d.walk)+'</div><p>Finishing a moderate cardio session fills Gym. Adjust for easy minutes here. All logs save to today.</p>';
+    html+='<details><summary>Eight-week progression</summary>'+moveGoals.map((g,i)=>'<p>Weeks '+(2*i+1)+'–'+(2*i+2)+' · '+g+' moderate minutes</p>').join('')+'<p>Start with half the mobility reps and one working set if returning from illness. Progress only if symptoms settle by next morning. After week 8, hold and review.</p></details>';
+   }else if(tab===1){
+    html+='<h3>Heels-down squat</h3><p>Start at 0 until hip restrictions are assessed. After two comfortable sessions with no next-day worsening, change only depth, support or duration. Stop for pinching or catching.</p>'+moveLevels.map((s,i)=>'<label class="mbTick"><input type="radio" name="mbLevel" value="'+i+'" '+(i===level?'checked':'')+'>'+i+' · '+s+'</label>').join('');
+    html+='<h3>Strength options</h3>'+['Leg machines after hip assessment','Wednesday assisted pull-ups instead of pulldowns'].map((s,i)=>'<label class="mbTick"><input type="checkbox" data-option="'+['legs','pull'][i]+'" '+(m[i?'pull':'legs']?'checked':'')+'>'+s+'</label>').join('')+'<p>Leave legs off pending assessment. On a flare, skip loaded legs. Changes apply when the logger reopens. Finish any active sets first.</p>';
+    html+='<h3>Long-term skills</h3><p>Choose the step you are practising. No automatic advancement.</p>'+moveSkills.map(([s,steps,cue],i)=>'<details><summary>'+s+' · '+esc(steps.split(' → ')[m['skill'+i]||0])+'</summary><p>'+cue+'</p>'+steps.split(' → ').map((x,j)=>'<label class="mbTick"><input type="radio" name="skill'+i+'" value="'+j+'" '+(j===(m['skill'+i]||0)?'checked':'')+'>'+x+'</label>').join('')+'</details>').join('');
+   }else if(tab===2){
+    html+='<h3>Weekday lunch · 5 min</h3><p>Use a stable chair and fixed counter. Accuracy first. Stop if painful. For one-minute drills go left, right, left for 20 seconds each.</p>';
+    html+=['1 min • Place coins in a circle one at a time.','1 min • Write “Pack my blue gym bag” left-handed.','1 min • Click and drag with the left hand.','1 min • Seated toe taps between two tape marks.','1 min • Support yourself at a counter. Shift weight to the practising leg and tap with the other foot. Try seated heel raises if needed.'].map((s,i)=>tick('side'+i,s)).join('');
+    html+=btn('timer','Start 20 s timer')+'<p>Weeks 1–2 · Slow and precise. Weeks 3–4 · Add speed or shrink targets. Weeks 5–8 · Try a new pattern or shopping list. Keep test conditions fixed.</p><h3>In the gym</h3><p>On one independent machine, practise 6–8 light reps per side instead of the first set, left first. Match clean range and reps. Use both sides on the leg press. Log only comparable bilateral loads, put single-side details in notes.</p>';
+   }else{
+    const times=[0,2,4,6,8],r=m.reviews?.[week]||{},prev=m.reviews?.[week-2]||{};
+    html+='<h3>Compare every two weeks</h3><div class="mbNav">'+times.map(i=>btn('week'+i,i?'W'+i:'Start',i===week)).join('')+'</div><p>Difficulty 0 easy to 10 unable. Skip painful tests. Previous scores in parentheses.</p><div class="mbGrid">';
+    moveChecks.forEach((s,i)=>{html+=field('task'+i,s+' ('+(N(prev['task'+i])??'–')+')',r['task'+i],10)});
+    html+=field('squat','Squat level',r.squat,4)+'</div><h3>Left and right</h3><p>Clean attempts in 20 seconds per side. For writing count legible words out of five. Score the standing leg for support.</p>';
+    moveTests.forEach((s,i)=>{html+='<b>'+s+' ('+(N(prev['L'+i])??'–')+' / '+(N(prev['R'+i])??'–')+')</b><div class="mbGrid">'+['L','R'].map(k=>field(k+i,k==='L'?'Left':'Right',r[k+i],i===1?5:100)).join('')+'</div>'});
+    html+='<h3>Skill notes</h3>'+['Wall push control','Pull assistance','Heel slide reps','Hip comfort'].map((s,i)=>'<label>'+s+'<input maxlength="64" data-value="note'+i+'" value="'+esc(r['note'+i]||'')+'"></label>').join('');
+   }
+   root.innerHTML=html+'<p id="mbStatus" role="status">Changes save to your Fitness OS profile.</p>';
+   root.parentElement.scrollTop=0;
+  }
+  root.onclick=e=>{
+   const a=e.target.closest('[data-mb]')?.dataset.mb;if(!a)return;
+   if(a==='timer'){
+    stop();const b=e.target,end=Date.now()+20000;b.textContent='20 s';
+    timer=setInterval(()=>{const n=Math.ceil((end-Date.now())/1000);b.textContent=n>0?n+' s':'Done · restart';if(n<=0)stop()},200);return;
+   }
+   if(a==='train'){closeSheet(true);show('train');train.viewDay=di;train.type=WEEK_PLAN[di];train.page=0;renderers.train();return}
+   if(a.startsWith('tab'))tab=+a.slice(3);
+   if(a.startsWith('day'))di=+a.slice(3);
+   if(a.startsWith('week'))week=+a.slice(4);
+   draw();
+  };
+  root.onchange=({target:t})=>{
+   const {tick,option,value:k}=t.dataset;
+   if(!t.checkValidity()){t.reportValidity();$('#mbStatus').textContent='Outside range · not saved';return}
+   if(tick)moveSave({},{[tick]:t.checked});
+   else if(option)moveSave({[option]:t.checked});
+   else if(t.name)moveSave({[t.name==='mbLevel'?'level':t.name]:+t.value});
+   else if(k==='gym'||k==='walk'){moveSave({},{[k]:N(t.value)});$('#mbTotal').textContent=moveTotal()+' min this week'}
+   else if(k){const reviews=movePlan().reviews||{};moveSave({reviews:{...reviews,[week]:{...reviews[week],[k]:t.type==='number'?N(t.value):t.value}}})}
+   $('#mbStatus').textContent='Saved for '+date;
+  };
+  draw();
+ }
+
  function wire(){
   document.addEventListener('click',e=>{
    const t=e.target.closest('button,[data-close-sheet]');if(!t)return;
    if(t.matches('[data-close-sheet],#sheetClose'))return closeSheet();
    if(t.dataset.ringAction)return ringAction(t.dataset.ringAction);
    if(t.dataset.metric){chartState.metric=t.dataset.metric;chartState.first=true;return show('trends')}
+   if(t.id==='mbHome')return openMove(dayIdx());
+   if(t.id==='mbTrain'||t.id==='mbWrap')return openMove(moveDay());
    if(t.id==='nextBtn'){const f=todayFacts(),type=sessionTypeFor(f.date);if(!f.workout&&/recovery/i.test(type))return openPosture();return show('train')}
    if(t.id==='quickAdd')return openQuickLog();
    if(t.id==='moreBtn')return openMore();
@@ -1145,7 +1280,7 @@
    if(st&&t.dataset.d){const inp=$('input',st),step=Number(st.dataset.step),v=N(inp.value)||0;inp.value=Math.max(0,+(v+Number(t.dataset.d)*step).toFixed(2));inp.dispatchEvent(new Event('change',{bubbles:true}));return}
    if(t.classList.contains('set-done')){const line=t.closest('.set-line'),card=t.closest('.ex-card'),i=Number(card.dataset.ex),j=Number(line.dataset.set),s=train.draft.ex[i][j];s.done=!s.done;saveDraft();line.classList.toggle('done',s.done);t.setAttribute('aria-pressed',String(s.done));updateDots();
     if(s.done){buzz(20);startRestPill(N(ls.str('fos_rest_sec'))||90);const sets=train.draft.ex[i];if(sets.every(x=>x.done)){setTimeout(()=>{const p=$('#pager');p.scrollTo({left:(i+1)*p.clientWidth,behavior:calm()?'auto':'smooth'})},calm()?0:500)}}return}
-   if(t.dataset.rir!=null){const card=t.closest('.ex-card'),wrap=t.closest('.rir'),line=wrap.previousElementSibling,i=Number(card.dataset.ex),j=Number(line.dataset.set),r=Number(t.dataset.rir);const s=train.draft.ex[i][j];s.rir=s.rir===r?null:r;saveDraft();$$('button',wrap).forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.rir)===s.rir)));return}
+   if(t.dataset.rir!=null&&t.closest('.ex-card')){const card=t.closest('.ex-card'),wrap=t.closest('.rir'),line=wrap.previousElementSibling,i=Number(card.dataset.ex),j=Number(line.dataset.set),r=Number(t.dataset.rir);const s=train.draft.ex[i][j];s.rir=s.rir===r?null:r;saveDraft();$$('button',wrap).forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.rir)===s.rir)));return}
    if(t.dataset.rest){if(t.dataset.rest==='stop')return stopRestPill();rest.end+=30000;rest.total+=30;return}
    if(t.id==='finishBtn')return finishSession();
    if(t.dataset.routine){openPosture(t.dataset.routine);return}
@@ -1213,6 +1348,6 @@
   coachCycle();
   setInterval(()=>{if(!document.hidden&&current==='home')renderers.home()},60000);
  }
- window.FitnessOSApp={bedPlan,sessionTypeFor,handleAction,openProfile,openProtein,readiness,projection,stepFloor,muscleSets,sessionPRs,programWeek,isDeloadWeek,hipFlare,hrZone,todayFacts,openMore,nextStrengthDate,openRecap,openAsk,signals,weekStats,needsDeload,show,refresh,buildSummary,validatePlan,recommend,sufficiency,targets,activePlan,openSheet,closeSheet};
+ window.FitnessOSApp={sessionExercises,bedPlan,sessionTypeFor,handleAction,openProfile,openProtein,readiness,projection,stepFloor,muscleSets,sessionPRs,programWeek,isDeloadWeek,hipFlare,hrZone,todayFacts,openMore,nextStrengthDate,openRecap,openAsk,signals,weekStats,needsDeload,show,refresh,buildSummary,validatePlan,recommend,sufficiency,targets,activePlan,openSheet,closeSheet};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
