@@ -4,6 +4,7 @@
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
+ const strengthTypes=typeof liftingWeek==='undefined'?['Upper A','Lower A','Upper B','Lower B','Upper C']:liftingWeek;
  const rankTable=[['E',0],['D',500],['C',1500],['B',3500],['A',7000],['S',12000]];
  const rankForXP=xp=>rankTable.slice().reverse().find(r=>xp>=r[1])||rankTable[0];
  const nextRank=xp=>rankTable.find(r=>xp<r[1])||null;
@@ -74,10 +75,10 @@
   const start=new Date(end);start.setDate(start.getDate()-6);
   const from=iso(start),to=iso(end);
   const records=db.daily.filter(x=>x.date>=from&&x.date<=to),days=records.filter(isCheckinRecord).length;
-  const workouts=db.workouts.filter(x=>x.date>=from&&x.date<=to&&['Upper A','Upper B','Upper C'].includes(x.type)).length;
+  const workouts=db.workouts.filter(x=>x.date>=from&&x.date<=to&&strengthTypes.includes(x.type)).length;
   const nutrition=getNutritionState();let meals=0;
   Object.keys(nutrition).forEach(k=>{const m=k.match(/^m_(\d{4}-\d{2}-\d{2})_/);if(m&&m[1]>=from&&m[1]<=to&&nutrition[k]===true)meals++});
-  const adherence=Math.min(100,Math.round((Math.min(3,workouts)/3*40)+(Math.min(7,days)/7*30)+(Math.min(28,meals)/28*30)));
+  const adherence=Math.min(100,Math.round((Math.min(strengthTypes.length,workouts)/strengthTypes.length*40)+(Math.min(7,days)/7*30)+(Math.min(28,meals)/28*30)));
   return {from,to,days,workouts,meals,adherence};
  }
  function weeklyBonus(){
@@ -87,7 +88,7 @@
   return false;
  }
  function stats(){
-  const strength=db.workouts.filter(w=>['Upper A','Upper B','Upper C'].includes(w.type));
+  const strength=db.workouts.filter(w=>strengthTypes.includes(w.type));
   const conditioning=db.workouts.filter(w=>/conditioning/i.test(w.type));
   const sets=strength.reduce((n,w)=>n+(w.exercises||[]).reduce((a,e)=>a+(e.sets||[]).length,0),0);
   const activeDays=new Set(Object.keys(state().claimed).filter(d=>Object.values(state().claimed[d]||{}).some(Boolean))).size;
@@ -112,7 +113,7 @@
   return count;
  }
  function checkAchievements(){
-  const s=state(),workouts=db.workouts.filter(w=>['Upper A','Upper B','Upper C'].includes(w.type)).length;
+  const s=state(),workouts=db.workouts.filter(w=>strengthTypes.includes(w.type)).length;
   const nutrition=getNutritionState(),mealCount=Object.keys(nutrition).filter(k=>/^m_\d{4}-\d{2}-\d{2}_/.test(k)&&nutrition[k]===true).length;
   const streak=streakCount(today(),s.claimed),unlocked=new Set(s.achievements.map(a=>a.id));
   const defs=[
@@ -198,7 +199,7 @@
   root?.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>actionFor(b.dataset.action)));
   const statsRoot=$('ariseAttributes');if(statsRoot)statsRoot.innerHTML=stats().map(([name,value,desc])=>'<div class="arise-attribute"><div class="arise-attribute-top"><b>'+name+'</b><strong>'+value+'</strong></div><div class="arise-attribute-bar"><i style="width:'+value+'%"></i></div><small>'+safe(desc)+'</small></div>').join('');
   const achievementRoot=$('ariseAchievementList');if(achievementRoot)achievementRoot.innerHTML=achievements.all.map(a=>'<div class="arise-achievement '+(state().achievements.some(x=>x.id===a.id)?'unlocked':'')+'"><b>'+(state().achievements.some(x=>x.id===a.id)?'✦':'◇')+' '+safe(a.name)+'</b><small>'+safe(a.detail)+'</small></div>').join('');
-  const week=$('ariseWeeklyGate');if(week){const review=completedWeek;week.innerHTML='<b>'+review.adherence+'% LAST COMPLETED WEEK</b><p>'+review.workouts+'/3 strength sessions · '+review.days+'/7 check-ins · '+review.meals+'/28 meals</p><small>'+(s.weeklyClaims[review.from]?'Weekly bonus claimed: +100 XP':'Reach 80% consistency to clear this week’s gate; reward is issued when the week closes.')+'</small>'}
+  const week=$('ariseWeeklyGate');if(week){const review=completedWeek;week.innerHTML='<b>'+review.adherence+'% LAST COMPLETED WEEK</b><p>'+review.workouts+'/5 strength sessions · '+review.days+'/7 check-ins · '+review.meals+'/28 meals</p><small>'+(s.weeklyClaims[review.from]?'Weekly bonus claimed: +100 XP':'Reach 80% consistency to clear this week’s gate; reward is issued when the week closes.')+'</small>'}
   recoveryInsight();nutritionCoach();
   const notices=[];if(achievements.fresh.length)notices.push('Achievement unlocked · '+achievements.fresh.map(a=>a.name).join(', ')+' · +'+(achievements.fresh.length*50)+' XP');if(bonus)notices.push('Weekly gate cleared · +100 XP');else if(earned)notices.push('Quest complete · +'+earned+' XP');if(notices.length)toast(notices.join(' · '));
  }
@@ -244,7 +245,7 @@
  }
  function prefillLastSession(){
   const type=$('workoutType')?.value,date=$('workoutDate')?.value||today();
-  if(!type||!['Upper A','Upper B','Upper C'].includes(type)||typeof v2PreviousWorkout!=='function')return;
+  if(!type||!strengthTypes.includes(type)||typeof v2PreviousWorkout!=='function')return;
   const previous=v2PreviousWorkout(type,date);if(!previous)return;
   const exercises=previous.exercises||[];
   exercises.forEach((exercise,i)=>{
@@ -269,19 +270,10 @@
   const original=window.startTodayWorkout;
   if(typeof original!=='function'||original._ariseWrapped)return;
   const wrapped=function(){
-   const day=(new Date().getDay()+6)%7,date=today(),week=mondayOf(date);
-   const completed=db.workouts.filter(w=>w.date>=week&&w.date<=date&&['Upper A','Upper B','Upper C'].includes(w.type));
+   const day=(new Date().getDay()+6)%7,date=today();
    const existing=db.workouts.find(w=>w.date===date);
    if(existing&&typeof v2LoadWorkout==='function'){v2LoadWorkout(db.workouts.indexOf(existing));return}
-   const lastStrength=db.workouts.filter(w=>w.date<date&&['Upper A','Upper B','Upper C'].includes(w.type)).sort((a,b)=>b.date.localeCompare(a.date))[0];
-   const daysSince=lastStrength?Math.floor((new Date(date+'T12:00:00')-new Date(lastStrength.date+'T12:00:00'))/86400000):99;
-   let chosen=existing?.type;
-   if(!chosen){
-    const missing=['Upper A','Upper B','Upper C'].filter(t=>!completed.some(w=>w.type===t));
-    const strengthDay=[0,2,4].includes(day)||([5,6].includes(day)&&missing.length>0);
-    if(strengthDay&&missing.length&&daysSince>=2)chosen=missing[0];
-    else chosen=[1,3].includes(day)?'Easy conditioning':'Other / recovery';
-   }
+   const chosen=existing?.type||strengthTypes[day]||'Other / recovery';
    $('workoutType').value=chosen;$('workoutDate').value=date;loadTemplate();showTab('workout');window.scrollTo({top:0,behavior:'smooth'});
   };
   wrapped._ariseWrapped=true;window.startTodayWorkout=wrapped;

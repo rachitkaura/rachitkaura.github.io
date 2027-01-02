@@ -128,7 +128,7 @@
  }
  const fmtClock=h=>{try{return new Date('2000-01-01T'+h).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}catch(e){return h}};
  function minus(hhmm,min){const [h,m]=hhmm.split(':').map(Number);let t=(h*60+m-min+1440)%1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
- const WEEK=['Upper A','Easy conditioning','Upper B','Easy conditioning','Upper C','Recovery','Recovery'];
+ const WEEK=[...(typeof liftingWeek==='undefined'?['Upper A','Lower A','Upper B','Lower B','Upper C']:liftingWeek),'Recovery','Recovery'];
  const dayIdx=s=>(new Date(s+'T12:00:00').getDay()+6)%7;
  function doneFlags(date){
   const rec=db.daily.find(x=>x.date===date)||{};
@@ -144,7 +144,7 @@
    const date=addDays(t,i),f=i===0?doneFlags(date):{},di=dayIdx(date),type=WEEK[di],base=20000+i*10;
    const push=(k,o,when,title,body)=>{if(when>now)out.push({id:base+o,title,body,at:when,extra:{k,date}})};
    if(p.checkin.on&&!f.checkin)push('checkin',1,at(date,p.checkin.time),'Morning check-in','Weight and sleep: one minute keeps your coach accurate.');
-   if(p.workout.on&&!f.workout&&!/recovery/i.test(type))push('workout',2,at(date,p.workout.time),/conditioning/i.test(type)?'Easy conditioning today':type+' today',/conditioning/i.test(type)?'20–30 min at a talk-test pace.':'Your guided workout is ready in Today.');
+   if(p.workout.on&&!f.workout&&!/recovery/i.test(type))push('workout',2,at(date,p.workout.time),/conditioning/i.test(type)?'Easy conditioning today':type+' today',/conditioning/i.test(type)?'20–30 min at a talk-test pace.':'45 minutes of lifting. Start your home prep or go straight to the gym guide.');
    if(p.checkin.on&&di===6)push('review',6,at(date,'10:30'),'Weekly review','Check your weekly training, meals and weight trend.');
    if(p.checkin.on&&dayIdx(date)===6){let lp='';try{lp=localStorage.getItem('fitnessOS_last_photo')||''}catch(e){}if(!lp||lp<addDays(date,-27))push('photo',7,at(date,'10:45'),'Monthly progress photo','Front and side, same spot and light. Stays on your phone.')}
    bedReminders(date,i,p,push);

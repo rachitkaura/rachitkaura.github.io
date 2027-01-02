@@ -87,7 +87,7 @@ function seed() {
     const strength = await page.$('[data-view-day]:not([data-type*="conditioning" i])');
     if (strength) { await strength.click(); await page.waitForTimeout(300); }
     const cards = await page.$$("#pager .ex-card[data-ex]:not([data-ex='notes'])");
-    assert.ok(cards.length === 4, "full-body session by default: " + cards.length);
+    assert.ok(cards.length === 6, "Monday upper session by default: " + cards.length);
     const first = cards[0];
     const w = await first.$$(".stepper[data-kind='w'] input"), r = await first.$$(".stepper[data-kind='r'] input");
     for (let j = 0; j < w.length; j++) { await w[j].fill("80"); await r[j].fill("12"); }
@@ -207,7 +207,7 @@ function seed() {
     await page.click('[data-mb="tab1"]');
     assert.ok(await page.isChecked('[data-option="legs"]'), "leg machines enabled by default");
     await page.uncheck('[data-option="legs"]');
-    assert.equal(await page.evaluate(() => FitnessOSApp.sessionExercises("Upper A").length), 2);
+    assert.equal(await page.evaluate(() => FitnessOSApp.sessionExercises("Lower A").length), 0);
     await page.check('[data-option="legs"]');
     await page.check('[data-option="pull"]');
     await closeSheet();
@@ -215,7 +215,7 @@ function seed() {
     assert.equal(m.reviews[0].L0, 7);
     assert.ok(m.days[await page.evaluate(() => today())].side0);
     const b = await page.evaluate(() => FitnessOSApp.sessionExercises("Upper B"));
-    assert.equal(b.length, 4);
+    assert.equal(b.length, 6);
     assert.equal(b[1].name, "Assisted pull-up");
     assert.ok(b.every(e => e.sets === 2));
     assert.equal((await stored()).workouts.length, 61);
@@ -267,13 +267,20 @@ function seed() {
     await p.click('#progressChecks');assert.ok(await p.isVisible('[data-value="L0"]'));await p.click('#sheetClose');
     await p.click('.tabbar [data-tab="home"]');
     await p.click('#mbHome');await p.click('[data-mb="day0"]');await p.click('[data-mb="train"]');
-    assert.match(await p.innerText('#session'),/Reach & pull/);
+    assert.match(await p.innerText('#session'),/Press & row/);
   }));
   await step('Guided strength, reload, undo, prefill, skip and one confirmed workout',()=>openGuide('2027-01-04',async(p,act)=>{
     assert.match(await p.innerText('#nextBtn'),/Start workout/);
     await p.click('#nextBtn');await act('pause');await act('pause');await act('next');
     assert.match(await p.innerText('#session'),/wall slides/i);
     await act('next');
+    assert.match(await p.innerText('#session'),/Ready to lift/);
+    assert.ok(!await p.isVisible('#liftClock'));
+    await p.reload();await p.waitForTimeout(350);
+    assert.match(await p.innerText('#session'),/Ready to lift/);
+    await act('lift');assert.match(await p.innerText('#liftClock'),/45:00|44:59/);
+    await act('liftPause');assert.match(await p.innerText('#liftClock'),/Resume/);
+    await act('liftPause');
     await p.fill('#flow-weight','42.5');await p.fill('#flow-reps','9');await act('log');
     assert.ok(await p.isVisible('[data-flow="skipRest"]'));
     await p.reload();await p.waitForTimeout(350);
@@ -283,8 +290,7 @@ function seed() {
     await p.click('.tabbar [data-tab="food"]');await p.click('.tabbar [data-tab="home"]');
     assert.match(await p.innerText('#nextBtn'),/Resume workout/);
     await p.click('#nextBtn');await act('log');await act('skipRest');
-    for(let i=0;i<3;i++)await act('skip');
-    await p.fill('#flow-minutes','8');await p.fill('#flow-moderate','6');await act('next');await act('next');
+    for(let i=0;i<5;i++)await act('skip');
     assert.equal(await p.evaluate(()=>db.workouts.length),0);
     await act('finish');await p.waitForTimeout(300);assert.match(await p.innerText('#sheetTitle'),/Session saved/);
     const result=await p.evaluate(()=>JSON.parse(localStorage.getItem('fitnessOS_v1')));
@@ -292,21 +298,60 @@ function seed() {
     const ex=result.workouts[0].exercises;
     assert.equal(ex.length,1);assert.equal(ex[0].sets.length,2);
     assert.deepEqual(ex[0].sets.map(s=>[+s.weight,+s.reps]),[[42.5,9],[42.5,9]]);
-    assert.equal(result.profile.moveBetter.days['2027-01-04'].gym,6);
+    assert.equal(result.profile.moveBetter.days['2027-01-04'].gym,undefined);
     assert.equal(result.profile.moveBetter.days['2027-01-04'].d0x2,true);
     await p.click('#sheetClose');assert.match(await p.innerText('#nextBtn'),/Review workout/);
   }));
-  await step('Guided cardio saves only verified minutes and no skipped drills',()=>openGuide('2027-01-05',async(p,act)=>{
-    await p.click('#nextBtn');await act('next');await p.fill('#flow-minutes','14');
-    await p.fill('#flow-moderate','0');await act('next');await act('next');await act('skip');await act('finish');
-    const out=await p.evaluate(()=>({w:db.workouts[0],day:db.profile.moveBetter.days[today()]}));
-    assert.equal(out.w.minutes,14);assert.equal(out.w.effort,'Easy');
-    assert.equal(out.day.gym,0);assert.ok(!out.day.d1x0);
+
+  await step('Week plan lists live exercise targets without starting, crediting or changing anything',()=>openGuide('2027-01-02',async p=>{
+    const capture=()=>p.evaluate(()=>JSON.stringify({flow:localStorage.getItem('fitnessOS_guided_day_v1'),drafts:Object.keys(localStorage).filter(k=>k.includes('move_draft')),workouts:db.workouts,plan:db.profile.moveBetter,xp:db.profile.arise?.xp}));
+    const before=await capture();
+    await p.click('#mbHome');
+    const select=i=>p.click('[data-mb="day'+i+'"]');
+    for(const [i,type] of ['Upper A','Lower A','Upper B','Lower B','Upper C'].entries()){
+      await select(i);
+      const expected=await p.evaluate(t=>FitnessOSApp.sessionExercises(t).map(e=>[e.name,e.sets+' × '+e.reps]),type);
+      const preview=await p.locator('#sheetBody .mbLifts dl>div').evaluateAll(rows=>rows.map(row=>[row.firstElementChild.innerText,row.lastElementChild.innerText]));
+      assert.deepEqual(preview,expected);
+      assert.ok(preview.length>=5);
+      assert.match(await p.innerText('#sheetBody .mbLifts h4'),/Lifting · 45 min/);
+      const bounds=await p.evaluate(()=>{
+        const body=document.querySelector('#sheetBody'),list=body.querySelector('.mbLifts').getBoundingClientRect(),cta=body.querySelector('[data-mb="train"]').getBoundingClientRect();
+        return {right:body.scrollWidth-body.clientWidth,bottom:Math.round(cta.bottom-body.getBoundingClientRect().bottom),gap:cta.top-list.bottom};
+      });
+      console.log('Preview bounds',i,bounds);
+      assert.ok(bounds.gap>=0&&bounds.right<=1&&bounds.bottom<=1,'Full preview and start button fit');
+    }
+    for(const i of [5,6]){
+      await select(i);assert.ok(!await p.isVisible('.mbLifts'));assert.ok(!await p.isVisible('[data-mb="train"]'));
+    }
+    await p.click('#sheetClose');assert.equal(await capture(),before);
+    await p.click('#mbHome');await p.click('[data-mb="tab1"]');await p.check('[data-option="pull"]');
+    await p.uncheck('[data-option="legs"]');await p.click('[data-mb="tab0"]');await select(1);
+    assert.ok(!await p.isVisible('[data-mb="train"]'));
+    await select(2);assert.match(await p.innerText('.mbLifts'),/Assisted pull-up/);
+    await select(0);assert.match(await p.innerText('.mbLifts'),/Neutral-grip lat pulldown/);
   }));
+  await step('Lower day with direct gym start and independent home walk, edit minutes without double-counting',()=>openGuide('2027-01-05',async(p,act)=>{
+    await p.click('#nextBtn');await act('lift');
+    assert.match(await p.innerText('#session'),/Leg press machine/i);
+    await act('log');await act('end');await act('finish');await p.click('#sheetClose');
+    const read=()=>p.evaluate(()=>({count:db.workouts.length,type:db.workouts[0].type,day:db.profile.moveBetter.days[today()]}));
+    assert.equal((await read()).type,'Lower A');assert.ok(!(await read()).day.d1x0);
+    await p.click('#afterGym');await p.click('#walkClock');await p.click('#walkClock');await p.click('#sheetClose');
+    assert.equal((await read()).day.homeBrisk,undefined);
+    await p.click('#afterGym');await p.fill('#walkMinutes','9');await p.click('#walkSave');
+    assert.equal((await read()).day.homeBrisk,9);
+    await p.click('#afterGym');await p.fill('#walkMinutes','6');await p.click('#walkSave');
+    assert.equal((await read()).day.homeBrisk,6);assert.equal((await read()).count,1);
+    await p.click('#mbHome');assert.match(await p.innerText('#mbTotal'),/6 min this week/);
+  }));
+
   await step('Skipped workouts have no credit and Sunday offers review',()=>openGuide('2027-01-03',async(p,act)=>{
     assert.match(await p.innerText('#nextBtn'),/Weekly review/);
     await p.click('#mbHome');await p.click('[data-mb="day3"]');await p.click('[data-mb="train"]');
-    for(let i=0;i<4;i++)await act('skip');
+    await act('skip');await act('skip');await act('lift');
+    for(let i=0;i<5;i++)await act('skip');
     await act('finish');
     assert.equal(await p.evaluate(()=>db.workouts.length),0);
     assert.equal(await p.evaluate(()=>db.profile.moveBetter?.days?.[today()]?.gym),undefined);
@@ -325,7 +370,7 @@ function seed() {
       console.log('Today layout',width,height,box);
       assert.ok(box.width<=1&&box.training<=0&&box.extra<=1,'Today actions fit '+width+'×'+height);
     }
-    await p.click('#nextBtn');await act('next');await act('next');
+    await p.click('#nextBtn');await act('next');await act('next');await act('lift');
     const pos=await p.evaluate(()=>{
       const s=document.querySelector('#session'),log=s.querySelector('[data-flow="log"]');
       return {extra:s.scrollHeight-s.clientHeight,width:s.scrollWidth-s.clientWidth,log:Math.round(log.getBoundingClientRect().bottom-s.getBoundingClientRect().bottom)};

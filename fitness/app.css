@@ -721,3 +721,53 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .flow-links .flow-link{padding-left:4px;padding-right:4px}
 .flow-links .flow-link:last-child{color:var(--text-2)}
 @media (max-width:375px){.flow-links .flow-link{font-size:12px}}
+
+/* Week plan is a read-only preview until a logging action is selected. */
+.mb .mbDays .chip{flex:1 1 0;min-width:0;min-height:48px;line-height:1.25;padding-inline:0;font-size:12px;font-weight:700}
+.mb .mbDays small{display:block;color:inherit;font-size:10px;font-weight:500;margin-top:3px}
+.mb .mbNav:first-child{margin-bottom:5px}
+.mb .mbDayTitle{margin:10px 0;font-size:21px;letter-spacing:-.025em}
+.mbLifts{padding:0 14px;border-radius:16px;border:1px solid #385447;background:linear-gradient(116deg,#172c26,#142328);margin:10px 0 12px}
+.mbLifts>div,.mbLifts dl>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mbLifts h4{color:var(--accent);margin:0;display:flex;align-items:center;gap:7px;font-size:14px;line-height:1.2}
+.mbLifts h4 svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+.mbLifts>div{min-height:40px;color:#b8d3c6;font-size:12px}
+.mbLifts dl,.mbLifts dd{margin:0}
+.mbLifts dl>div{min-height:36px;padding:7px 0;font-size:14px;line-height:1.28;border-top:1px solid #ffffff14}
+.mbLifts dt{color:var(--text);font-weight:550;min-width:0}
+.mbLifts dd{color:#c7f4da;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:650}
+.mbSplit{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:4px;margin:12px 0}
+.mbSplit span{display:grid;gap:1px;line-height:1.4}
+.mbSplit span+span{padding-left:9px;border-left:1px solid #ffffff20}
+.mbSplit small{font-size:11px;font-weight:450;color:var(--text-2)}
+.mbSplit b{color:var(--text);font-size:13px;font-weight:650}
+.mbSplit span:nth-child(2) b{color:var(--accent)}
+.day-focus .mbSplit{border-top:1px solid #ffffff21;padding-top:12px}
+.day-focus .mbSplit small{color:#c0d1c9}
+.mb .mbPaused{padding:12px;background:var(--surface-2);border-radius:12px;color:var(--amber)}
+.mb .mbHero{margin-top:16px}
+.mb .mbHero h3{font-size:18px}
+.mb button[data-mb="train"]{margin:2px 0 0;border-radius:15px}
+.flow-top #liftClock{color:var(--accent);font-variant-numeric:tabular-nums;background:var(--accent-soft);font-size:14px;min-height:40px;padding:0 14px}
+.flow-card .mbLifts{margin:14px 0 0}
+.flow-card:has(.mbLifts) p{font-size:13px}
+.flow-card .mbLifts dl>div{min-height:31px;font-size:13px;padding:5px 0}
+@media(max-width:390px){
+ .mbSplit small{font-size:10px}
+ .mbSplit b{font-size:11.5px}
+ .mbSplit span+span{padding-left:6px}
+ .mbLifts{padding-inline:10px}
+ .mbLifts dl>div{font-size:13px;min-height:34px}
+ .mb .mbDays small{font-size:9.5px}
+ .mb .mbDayTitle{font-size:19px}
+ .mbLifts h4{font-size:13px}
+ .mbLifts h4 svg{width:16px}
+ .day-title h2{font-size:24px}
+}
+@media(max-width:350px){
+ .mb .mbDays small{font-size:9px}
+ .mbSplit b{font-size:11px}
+ .mbSplit small{font-size:9.5px}
+ .mb .mbNav .chip{font-size:11px}
+ .flow-links .flow-link{font-size:11px}
+}
