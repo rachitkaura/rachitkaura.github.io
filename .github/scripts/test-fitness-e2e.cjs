@@ -313,6 +313,35 @@ function seed() {
   }));
 
 
+
+  await step('Today on phone, foldable and desktop, plus early exit with undo',()=>openGuide('2027-01-04',async(p,act)=>{
+    for(const [width,height] of [[344,760],[412,915],[768,890],[1280,800],[360,740]]){
+      await p.setViewportSize({width,height});
+      const box=await p.evaluate(()=>{
+        const h=document.getElementById('home'),primary=document.getElementById('nextBtn');
+        return {width:h.scrollWidth-h.clientWidth,extra:h.scrollHeight-h.clientHeight,
+          training:Math.round(primary.getBoundingClientRect().bottom-h.getBoundingClientRect().bottom)};
+      });
+      console.log('Today layout',width,height,box);
+      assert.ok(box.width<=1&&box.training<=0&&box.extra<=1,'Today actions fit '+width+'×'+height);
+    }
+    await p.click('#nextBtn');await act('next');await act('next');
+    const pos=await p.evaluate(()=>{
+      const s=document.querySelector('#session'),log=s.querySelector('[data-flow="log"]');
+      return {extra:s.scrollHeight-s.clientHeight,width:s.scrollWidth-s.clientWidth,log:Math.round(log.getBoundingClientRect().bottom-s.getBoundingClientRect().bottom)};
+    });
+    console.log('Strength layout',pos);
+    assert.ok(pos.width<=1&&pos.log<=0,'Log set is in reach');
+    await act('end');assert.ok(await p.isVisible('[data-flow="finish"]'));await act('undo');
+    assert.ok(await p.isVisible('[data-flow="log"]'));
+    await act('log');await act('end');await act('finish');
+    const w=await p.evaluate(()=>db.workouts[0]);
+    assert.equal(w.exercises.length,1);
+    assert.equal(w.exercises[0].sets.length,1);
+    assert.equal(w.exercises[0].sets[0].weight||'','');
+  }));
+
+
   await step("no page or console errors during the whole run", async () => { assert.deepEqual(errors, []); });
 
   await browser.close();

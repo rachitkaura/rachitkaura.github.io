@@ -542,8 +542,8 @@
   const title=w?'Workout saved':rest?'Recovery day':moveNames[di];
   const subtitle=w?`${w.type} · ${savedSets?savedSets+' sets':(w.minutes?w.minutes+' min':'Logged')}`:
    s?`In progress · ${plan[s.step]?.name||'Wrap up'}`:
-   rest?'Rest or take an easy walk':lift?(ex.length>2?'Full body':'Upper body')+` · ${ex.length} machines`:'Walk or bike · Full-body mobility';
-  const action=w?'Review workout':s?'Resume workout':di===6?'Weekly review':rest?'Start posture reset':'Start workout';
+   rest?(f.posture?'Posture reset done':'Rest or take an easy walk'):lift?(ex.length>2?'Full body':'Upper body')+` · ${ex.length} machines`:'Walk or bike · Full-body mobility';
+  const action=w?'Review workout':s?'Resume workout':di===6?'Weekly review':rest?(f.posture?'Repeat posture reset':'Start posture reset'):'Start workout';
   const phases=rest?[]:plan||sessionPlan(di,briskTarget(di));
   const checkDone=N(f.rec.weight)!==null&&N(f.rec.sleep)!==null;
   const score=checkWeek(),reviewed=Object.values(movePlan().reviews?.[score]||{}).some(v=>v!=null&&v!=='');
@@ -551,7 +551,7 @@
   const label=w?'Logged':rest?di===6?'Review':'min reset':'min';
   const main=w?icon('check'):rest?di===6?icon('calendar'):'6–8':'45';
   const alert=!rest&&!w&&(hipFlare()?'Skip painful movements. Leg machines are paused.':rd?.level==='red'?'Low readiness today. Keep it easy or rest.':'');
-  const status=s?`Step ${s.step+1} of ${plan.length} · ${moveDays[di]} plan`:w?'Your log is up to date':rest?'Pick a weekday in Week plan to train today.':moveWeek()<3?'Start easy. You can skip any movement.':'Keep a comfortable range and breathe freely.';
+  const status=s&&s.step===plan.length?'Review your sets and minutes, then save.':s?`Step ${s.step+1} of ${plan.length} · ${moveDays[di]} plan`:w?'Your log is up to date':rest?'Pick a weekday in Week plan to train today.':moveWeek()<3?'Start easy. You can skip any movement.':'Keep a comfortable range and breathe freely.';
   $('#home').innerHTML=`<div class="day-layout">
    <article class="panel day-focus">
     <div class="day-top"><span class="kicker">${esc(day)} · Week ${moveWeek()}</span><button type="button" id="mbHome">Week plan ${icon('chev')}</button></div>
@@ -768,7 +768,7 @@
   const sets=record.exercises.reduce((a,e)=>a+e.sets.length,0),v=vol(record),pv=vol(prev);
   const delta=pv?Math.round((v-pv)/pv*100):null;
   openSheet('Session saved','<div class="summary-burst"><div class="check">'+icon('check')+'</div><h3 style="margin:6px 0 0;font-size:22px">'+esc(type)+' complete</h3><p class="note">'+esc(new Date(date+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+'</p></div>'+
-   (/conditioning/i.test(type)?'<div class="summary-grid"><div><small>Minutes</small><b>'+fmt(record.minutes)+'</b></div><div><small>Effort</small><b>'+esc(record.effort)+'</b></div><div><small>XP</small><b>+35</b></div></div>':
+   (/conditioning/i.test(type)?'<div class="summary-grid"><div><small>Minutes</small><b>'+fmt(record.minutes)+'</b></div><div><small>Effort</small><b>'+esc(record.effort)+'</b></div><div><small>Moderate</small><b>'+fmt((day||gym).gym)+' min</b></div></div>':
    '<div class="summary-grid"><div><small>Sets</small><b>'+sets+'</b></div><div><small>Volume</small><b>'+fmt(v)+' lb</b></div><div><small>vs last</small><b class="'+(delta==null?'':delta>=0?'delta good':'delta bad')+'">'+(delta==null?'First':(delta>=0?'+':'')+delta+'%')+'</b></div></div>')+
    (prs.length?'<div class="panel" style="padding:12px;margin-bottom:12px"><span class="kicker" style="color:var(--amber)">New personal best'+(prs.length>1?'s':'')+'</span><ul class="notes" style="margin-top:6px">'+prs.map(p=>'<li><b>'+esc(p.name)+'</b>: '+fmt(p.w,1)+' lb × '+p.r+' (est. 1-rep max '+p.e1+' lb, +'+p.gain+')</li>').join('')+'</ul></div>':'')+'<p class="note">Your next session targets update automatically'+(coachConfigured()?', and Claude reviews tonight’s summary if the day has enough data.':' from these numbers.')+'</p><button type="button" class="btn primary" style="width:100%;margin-top:14px" data-close-sheet>Done</button>');
   confetti();buzz(40);
@@ -1280,7 +1280,7 @@
   const date=T(),root=document.createElement('div');
   root.className='mb';
   const stop=()=>clearInterval(timer);
-  openSheet('Move better',root,stop);
+  openSheet(['Week plan','Skills','Both sides','Mobility & coordination'][tab],root,stop);
   function draw(){
    stop();
    const m=movePlan(),d=m.days?.[date]||{},w=moveWeek(),phase=Math.floor((w-1)/2);
@@ -1331,7 +1331,7 @@
     timer=setInterval(()=>{const n=Math.ceil((end-Date.now())/1000);b.textContent=n>0?n+' s':'Done · restart';if(n<=0)stop()},200);return;
    }
    if(a==='train'){closeSheet(true);startGuided(di);return}
-   if(a.startsWith('tab'))tab=+a.slice(3);
+   if(a.startsWith('tab')){tab=+a.slice(3);$('#sheetTitle').textContent=['Week plan','Skills','Both sides','Mobility & coordination'][tab]}
    if(a.startsWith('day'))di=+a.slice(3);
    if(a.startsWith('week'))week=+a.slice(4);
    draw();
@@ -1376,13 +1376,14 @@
   if(di>=5)return openPosture();
   if(db.workouts.some(w=>w.date===T()&&w.type===type))return openDetailed(di,type);
   if(s&&s.di!==di){
-   openSheet('Workout in progress',`<p>Your ${moveDays[s.di]} session is open. Finish it before switching plans. You can skip any remaining steps.</p><button type="button" class="btn primary" id="resumeFlow">Resume workout</button>`);
+   openSheet('Workout in progress',`<p>Your ${moveDays[s.di]} session is open. Resume it or use End early to review what you’ve logged.</p><div class="actions"><button type="button" class="btn primary" id="resumeFlow">Resume workout</button><button type="button" class="btn secondary" id="stopFlow">End early</button></div>`);
    $('#resumeFlow').onclick=()=>{closeSheet(true);startGuided(s.di)};
+   $('#stopFlow').onclick=()=>{closeSheet(true);startGuided(s.di);flowAction('end')};
    return;
   }
   stopRestPill();
   flow=s||{date:T(),di,brisk:briskTarget(di),step:0,skipped:[],held:{},changes:{}};
-  if(!s){setPhase(0);saveFlow()}
+  if(!s){lockUntil=0;setPhase(0);saveFlow()}
   show('session');
  }
  function setPhase(step){
@@ -1438,9 +1439,9 @@
  }
  const flowButton=(id,label,kind='flow-link')=>`<button type="button" data-flow="${id}" class="${kind}">${label}</button>`;
  const primaryFlow=(id,label)=>flowButton(id,label,'btn primary flow-main');
- function fieldsForSet(x){
+ function fieldsForSet(x,assisted){
   const input=(k,label,max,min=0)=>`<label>${label}<input type="number" inputmode="${k==='weight'?'decimal':'numeric'}" id="flow-${k}" min="${min}" max="${max}" step="${k==='weight'?'any':1}" value="${esc(x[k]??'')}" placeholder="—" ${k==='reps'?'required':''}></label>`;
-  return `<div class="flow-fields">${input('weight','Weight · lb',2000)}${input('reps','Reps',100,1)}${input('rir','Reps left',10)}</div>`;
+  return `<div class="flow-fields">${assisted?'':input('weight','Weight · lb',2000)}${input('reps','Reps',100,1)}${input('rir','Reps left',10)}</div>`;
  }
  function flowCue(n){
   if(/leg press/i.test(n))return 'Press evenly through both feet. Stay shallow and stop if it pinches.';
@@ -1459,7 +1460,7 @@
   const target=`${set.weight==null?'':esc(set.weight)+' lb × '}${esc(set.reps)} reps`;
   return `<div class="flow-ex">${media}<div><span class="kicker">Machine ${i+1}/${d.names.length} · Set ${j+1}/${sets.length}</span>
    <h2>${esc(name)}</h2><p>${flowCue(name)}</p><small>${last}${esc(e.reps)} reps · Leave ${rec.rir||3} in reserve</small>
-   ${edit?fieldsForSet(set):`<div class="flow-target"><b>${target}</b>${flowButton('edit','Adjust')}</div>`}
+   ${edit?fieldsForSet(set,assisted):`<div class="flow-target"><b>${target}</b>${flowButton('edit','Adjust')}</div>`}
    ${assisted?'<p>Log reps only. Put assistance in your notes.</p>':''}
    ${edit&&!assisted&&set.weight==null?'<small>Choose a comfortable weight or log reps only.</small>':''}
    <details><summary>Form & load tips</summary><p>Take two seconds to lower. Breathe through each rep. Rest longer if needed.</p><p>${esc(rec.note)}</p></details>
@@ -1509,7 +1510,7 @@
    <div class="flow-top">${flowButton('home','‹ Today')}<b>${esc(moveNames[s.di])}</b><span>${p?s.step+1+'/'+plan.length:'Review'}</span></div>
    <div class="flow-track" aria-hidden="true">${plan.map((q,i)=>`<i class="${i<s.step?'past':i===s.step?'now':''}"></i>`).join('')}</div>
    <div class="panel flow-card">${!p?wrapView(d):sets?strengthView(d,x):timedView(p)}</div>
-   <div class="flow-links">${undo}${skip}</div></div>`;
+   <div class="flow-links">${undo}${skip}${p&&s.step<plan.length-1?flowButton('end','End early'):''}</div></div>`;
   panel.scrollTop=0;
   tickSession();flowTick=setInterval(tickSession,500);
  };
@@ -1530,7 +1531,7 @@
  function flowAction(a){
   if(a==='home')return show('home');
   const s=flow;
-  if(!s||!savedFlow()||s.date!==T())return show('home');
+  if(!s||s.date!==T()||!savedFlow())return show('home');
   const d=currentDraft(),plan=sessionPlan(s.di,s.brisk),p=plan[s.step],x=nextSet(d);
   if(a==='edit')s.edit=true;
   else if(a==='pause'){
@@ -1547,7 +1548,7 @@
    }
    delete s.minutes;delete s.moderate;Object.assign(s,u.state);s.undo=null;
   }else{
-   if(Date.now()<lockUntil)return;
+   if(a!=='end'&&Date.now()<lockUntil)return;
    if(a==='finish')return finishGuided(d);
    if(a==='log'||a==='next')for(const el of $$('#session input'))if(!el.reportValidity())return;
    if(a==='next'&&p.id==='cardio'&&+$('#flow-moderate').value>+$('#flow-minutes').value){
@@ -1555,8 +1556,9 @@
    }
    // One undo snapshot, without nesting past snapshots.
    const {undo,held,...state}=s;
-   s.undo={label:a==='log'?'set':a==='skip'?'skip':'step',state:{...state,rest:null}};
-   if(p.id==='sets'){
+   s.undo={label:a==='log'?'set':a==='skip'?'skip':a==='end'?'end':'step',state:{...state,rest:null}};
+   if(a==='end')setPhase(plan.length);
+   else if(p.id==='sets'){
     if(!x||s.rest&&a==='log')return;
     if(a==='skip')s.skipped=[...s.skipped,x.name];
     else{
@@ -1597,7 +1599,7 @@
    if(t.id==='dayFood'){foodDay=dayIdx();return show('food')}
    if(t.id==='daySteps')return openQuickLog(true);
    if(t.dataset.metric){chartState.metric=t.dataset.metric;chartState.first=true;return show('trends')}
-   if(t.id==='mbHome')return openMove(dayIdx());
+   if(t.id==='mbHome')return openMove(savedFlow()?.di??dayIdx());
    if(t.id==='mbTrain'||t.id==='mbWrap')return openMove(moveDay());
    if(t.id==='nextBtn')return nextAction();
    if(t.id==='quickAdd')return openQuickLog();
@@ -1634,7 +1636,7 @@
    if(t.dataset.swapOpen!=null)return openSwap(Number(t.dataset.swapOpen));
    if(t.id==='askBtn')return openAsk();
    if(t.id==='coachSettings'||t.id==='syncBtn')return openCoachSettings();
-   if(t.id==='coachStart')return nextAction()
+   if(t.id==='coachStart')return nextAction();
   });
   document.addEventListener('change',e=>{
    const inp=e.target;const st=inp.closest&&inp.closest('.stepper');if(!st)return;
@@ -1673,7 +1675,7 @@
   wire();
   $$('.posture-item').forEach(it=>{if(it.dataset.demo)return;const b=$('b',it);if(!b)return;const name=b.textContent.replace(/^\d+\.\s*/,'');if(/progression/i.test(name))return;const box=document.createElement('div');box.className='posture-demo';box.setAttribute('aria-hidden','true');box.innerHTML=DEMO.svg(name,{size:58});const txt=document.createElement('div');[...it.childNodes].forEach(n=>txt.appendChild(n));it.append(box,txt);it.dataset.demo='1'});
   let start='home';try{const s=sessionStorage.getItem('fos_screen');if(['home','food','trends'].includes(s)||(s==='session'&&savedFlow()))start=s}catch(e){}
-  try{const go=new URLSearchParams(location.search).get('go');if(go==='train')start=savedFlow()?'session':'home';if(go==='checkin')setTimeout(openQuickLog,400)}catch(e){}
+  try{const go=new URLSearchParams(location.search).get('go');if(go==='train'){start='home';if(dayIdx()<5||savedFlow())setTimeout(nextAction,100)};if(go==='checkin')setTimeout(openQuickLog,400)}catch(e){}
   show(start);
   if(!prof().onboarded&&!db.daily.length&&!db.workouts.length)setTimeout(()=>openProfile(true),600);
   coachCycle();
