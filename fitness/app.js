@@ -181,7 +181,7 @@
  const isDeloadWeek=d=>{const w=programWeek(d);return !!w&&w%6===0};
  /* Lower body: machines only, skipped when hips flare */
  const LEG_RE=/leg press|leg curl|leg extension|abduction|calf raise/i;
- /* Effort targets: arm, delt and calf isolation can go to 1 rep in reserve; compounds and leg machines stay at 2. */
+ /* Keep at least three reps in reserve. Friday uses four. */
  const ISO_RE=/lateral raise|biceps|\bcurl\b|triceps|pec deck|fly|calf/i;
  const rirTarget=()=>3;
  function hipFlare(){return memo('hipFlare',hipFlareNow)}
@@ -505,7 +505,7 @@
  const FLOW_KEY='fitnessOS_guided_day_v1';
  function savedFlow(){
   const s=ls.get(FLOW_KEY,null);
-  // A workout already open on upgrade must retain its original exercises.
+  // Older Tuesday and Thursday timers belong to the retired cardio-only flow.
   if(s?.date===T()&&'brisk' in s&&s.di%2===1)return null;
   return s?.date===T()&&s.di>=0&&s.di<5&&!db.workouts.some(w=>w.date===s.date&&w.type===WEEK_PLAN[s.di])?s:null;
  }
@@ -676,7 +676,7 @@
    {name:'Doorway pec stretch',dose:'2 × 20 s per side',cue:'Gentle chest stretch only. Stop if you feel pinching or numbness.',timer:20},
    {name:'Easy lower-back reset',dose:'5 slow breaths',cue:'Lie on your back with knees bent. Relax your belly and let your back settle naturally; don\'t force it flat.',timer:30}
   ]},
-  core:{title:'Core stability',sub:'After Upper A, B or C · 2 rounds',moves:[
+  core:{title:'Core stability',sub:'Optional at home · 2 rounds',moves:[
    {name:'Bird dog',dose:'6 per side · 3 s hold',cue:'Reach long without rotating your pelvis or arching your lower back.',reps:6,hold:3},
    {name:'Modified side plank',dose:'15–20 s per side',cue:'Start from your knees. Stop before your form breaks or symptoms appear.',timer:20},
    {name:'Modified curl-up',dose:'5 reps · 5–8 s hold',cue:'One knee bent, hands under the natural curve of your lower back. Lift head and shoulders slightly; no crunching.',reps:5,hold:6}
@@ -1332,7 +1332,7 @@
     ['Easy walk or rest. Keep it comfortable.'],
     ['Rest or easy walk. Review your week and weight trend. Compare everyday tasks every two weeks.']
    ];
-   return blocks[di];
+   return blocks[di===1?2:di===2?1:di];
  }
  // Reading the same targets as the logger keeps reduced set counts and exercise
  // substitutions in sync. Browsing the week never saves a draft or starts a timer.
@@ -1373,7 +1373,7 @@
      html+='<h3>Before leaving · 10 min</h3><p>Walk or march gently for 5 minutes. Spend 5 minutes on these drills.</p>';
     }
     html+=mobilityBlocks(di).map((s,i)=>tick('d'+di+'x'+i,s)).join('');
-    if(lift&&!noLifts)html+='<details><summary>How to use the 45 minutes</summary><p>Start with easy practice sets after the trip. Allow about '+(di<3&&di!==1?'7':'9')+' minutes per exercise for setup, practice, working sets and rest. Don’t rush or add sets just to fill time.</p><p>For the first two reps, notice where you feel the effort. Lower over two seconds and match both sides. Breathe steadily. Leave '+(di===4?'four':'three')+' good reps. Rest 90 seconds or longer as needed.</p></details>';
+    if(lift&&!noLifts)html+='<details><summary>How to use the 45 minutes</summary><p>Start with easy practice sets after the trip. Allow about '+(sessionExercises(type).length===6?'7':'9')+' minutes per exercise for setup, practice, working sets and rest. Don’t rush or add sets just to fill time.</p><p>For the first two reps, notice where you feel the effort. Lower over two seconds and match both sides. Breathe steadily. Leave '+(di===4?'four':'three')+' good reps. Rest 90 seconds or longer as needed.</p></details>';
     if(lift)html+='<details><summary>Back home · 20 min</summary><p>Walk or ride for 5 minutes at an easy pace, 10 minutes briskly and 5 minutes slowly. Start the separate timer in Today after saving your lifts.</p></details>';
     html+='<div class="mbHero"><small>WEEK '+w+' / 8 · MODERATE CARDIO</small><h3 id="mbTotal">'+moveTotal()+' min this week</h3>Goal '+moveGoals[phase]+' min · Mon–Sun</div>';
     html+='<h3>Today’s minutes</h3><p>Count only moderate minutes. You can talk but singing is hard. '+['Add 1–3 brisk 10-minute walks this week if comfortable.','Add a brisk 10-minute walk on five weekdays.','Build toward 8–10 extra 10-minute walks over the week.','Aim for another 100 moderate minutes across the week if comfortable.'][phase]+'</p><div class="mbGrid">'+field('gym','Gym cardio',d.gym,45)+field('walk','Other walks',d.walk)+'</div><p>After-gym cardio is counted separately'+(N(d.homeBrisk)!=null?' · '+d.homeBrisk+' min saved':'')+'. Edits save to today.</p>';
@@ -1579,7 +1579,7 @@
    ${rest?`<div class="flow-rest"><b>Rest <span id="flowClock" role="timer"></span></b>${flowButton('moreRest','+30 s')}${flowButton('skipRest','Skip rest')}</div>`:primaryFlow('log','Log set '+(j+1)+' of '+sets.length)}`;
  }
  function timedView(p){
-  const di=flow.di;
+  const s=flow,di=s.di;
   const titles={warm:'Walk or march at home',move:moveNames[di]};
   const cue={warm:'Before leaving, start gently and keep breathing comfortably. The gym clock starts separately.',move:'Before leaving, move within a comfortable range. Skip anything painful.'};
   const drills=p.id==='move'?`<ol class="flow-drills">${mobilityBlocks(di).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:'';
