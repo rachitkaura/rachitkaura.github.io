@@ -87,7 +87,7 @@
  }
  function plannedType(date){return WEEK_PLAN[dayIdx(date)]}
  function sessionExercises(type){
-  return (templates[type]||[]).filter(([name])=>!LEG_RE.test(name)||(movePlan().legs&&!hipFlare()))
+  return (templates[type]||[]).filter(([name])=>!LEG_RE.test(name)||(legMachinesEnabled()&&!hipFlare()))
     .map(([name,sets,reps])=>movePlan().pull&&/pulldown/i.test(name)?{name:'Assisted pull-up',sets:2,reps:'5–8'}:{name,sets:Number(sets),reps});
  }
  function repRange(r){const m=String(r||'').match(/(\d+)\D+(\d+)/);if(m)return [Number(m[1]),Number(m[2])];const n=parseInt(r,10);return Number.isFinite(n)?[n,n]:[10,12]}
@@ -926,8 +926,8 @@
    schema:SUMMARY_SCHEMA,date,generatedAt:new Date().toISOString(),app:'fitness-os-v8',
    sufficient:suf.ok,sufficiency:suf,
    profile:{startWeight:N(db.profile.startWeight),startWaist:N(db.profile.startWaist),goalWeight:N(db.profile.target),targets:t,units:{weight:'lb',waist:'in'}},
-   context:'Vyvanse 50 mg at 9 AM; training ~7:30 PM; 5 planned days/week, 45 min; no red meat (chicken, fish, eggs). Significant bilateral hip stiffness. Move Better 8 weeks. Fat loss, full-body mobility and bilateral control. 45 min with warm-up, 20 min machines up to 2 sets at RIR 3, cardio and cooldown. Tue/Thu conditioning and mobility. Skills are preparatory only. No inversions, flips, max efforts or breath holding. Skip legs pending assessment or on hip flare. Monitor BP.',
-   moveBetter:{week:moveWeek(),moderateMinutes:moveTotal(),legMachines:!!movePlan().legs&&!hipFlare(),squatLevel:movePlan().level||0},
+   context:'Vyvanse 50 mg at 9 AM; training ~7:30 PM; 5 planned days/week, 45 min; no red meat (chicken, fish, eggs). Significant bilateral hip stiffness. Move Better 8 weeks. Fat loss, full-body mobility and bilateral control. 45 min with warm-up, 20 min machines up to 2 sets at RIR 3, cardio and cooldown. Tue/Thu conditioning and mobility. Skills are preparatory only. No inversions, flips, max efforts or breath holding. Skip legs during hip flares or when disabled. Monitor BP.',
+   moveBetter:{week:moveWeek(),moderateMinutes:moveTotal(),legMachines:legMachinesEnabled()&&!hipFlare(),squatLevel:movePlan().level||0},
    weeklyPlan:WEEK_PLAN,
    templates:Object.fromEntries(Object.keys(templates).map(k=>[k,sessionExercises(k)])),
    last14Days:db.daily.filter(x=>x.date>=from&&x.date<=date).map(pick),
@@ -1013,7 +1013,7 @@
   const sp=storedPlan(),sig=signals();
   const extra=(sp&&sp.answer?'<li><b>Q:</b> '+esc(sp.answer.question)+'<br><b>Claude:</b> '+esc(sp.answer.text)+'</li>':'')+(sp&&sp.weekly?'<li><b>Week:</b> '+esc(sp.weekly.headline)+'</li>':'')+sig.map(x=>'<li>'+esc(x)+'</li>').join('');
   const notes=(p?p.notes.concat(p.flags):[]);
-  $('#coachNotes').innerHTML=extra+(notes.length?notes.map(n=>'<li>'+esc(n)+'</li>').join(''):'<li>'+(stale?'Last Claude plan was for '+esc(stale.forDate)+'. The rules engine is in charge until the next review.':'Claude’s notes will appear here after its first review.')+'</li><li>Progress only when every set reaches the top of the range twice with 3+ reps in reserve.</li><li>Use only assessed, comfortable leg work. Skip during flares. Breathe through every rep.</li>');
+  $('#coachNotes').innerHTML=extra+(notes.length?notes.map(n=>'<li>'+esc(n)+'</li>').join(''):'<li>'+(stale?'Last Claude plan was for '+esc(stale.forDate)+'. The rules engine is in charge until the next review.':'Claude’s notes will appear here after its first review.')+'</li><li>Progress only when every set reaches the top of the range twice with 3+ reps in reserve.</li><li>Use a comfortable range on leg machines. Skip during flares. Breathe through every rep.</li>');
   const ok=coachConfigured();
   const st=ok?(meta.lastError?['warn','Claude review: '+meta.lastError]:[suf.ok?'ok':'','Claude review on · '+(suf.ok?'today is ready':'today: '+suf.reason.toLowerCase())]):['','Claude review off · turn on in ☰ More'];
   $('#coachSub').insertAdjacentHTML('afterend','');
@@ -1026,7 +1026,7 @@
   '1. Run: curl -sS -H "Authorization: Bearer TOKEN" WORKER/coach/agent/summary\n   If it fails, reply "Fitness OS review failed: <error>" and stop. If the host is blocked by network settings, add: "Allow '+worker.replace(/^https?:\/\//,'')+' in Claude Settings → Capabilities."\n\n'+
   '2. Let S = summary, P = S.currentPlan (may be null). Decide the mode:\n   - FULL review if S.sufficient is true, S.date is today or yesterday (America/Toronto), and P?.basedOn is not S.date.\n   - ANSWER-ONLY if FULL does not apply but S.question is not null.\n   - Otherwise stop and reply "No Fitness OS review today: <reason>".\n\n'+
   '3. FULL: review last14Days (7-day average weight vs the prior week, waist, sleep, resting HR, blood pressure, hip score, energy, steps, calories, protein, notes), recentWorkouts (sets, reps, RIR per exercise), hipChecks and S.signals, against S.rulesSuggestion and S.context.\n\n'+
-  '4. Hard rules: Use only the current summary templates. Maximum two sets per movement, RIR 3 or more. Skip legs pending assessment or on a flare. Assisted pull-up loads stay null. No free-weight legs, inversions, flips, jumps or aggressive stretching. Never increase unless all sets hit the top of range at RIR 3+ twice. Hold on amber. Reduce one set on red or deload. Calories 1,800–2,600 and protein 160–200 g unless clearly justified. Set targets.steps to S.stepFloor (my rising weekly step floor) unless there is a clear reason to lower it. If the 7-day BP average is >= 140/90, any reading is >= 180/120, or notes or hipChecks show new or worse hip/back symptoms, chest pain or dizziness: no load increases, and add a flag telling me to contact my clinician. Never give medication advice. Use exercise names exactly as in S.templates.\n\n'+
+  '4. Hard rules: Use only the current summary templates. Maximum two sets per movement, RIR 3 or more. Respect the leg machine setting and skip legs on a flare. Assisted pull-up loads stay null. No free-weight legs, inversions, flips, jumps or aggressive stretching. Never increase unless all sets hit the top of range at RIR 3+ twice. Hold on amber. Reduce one set on red or deload. Calories 1,800–2,600 and protein 160–200 g unless clearly justified. Set targets.steps to S.stepFloor (my rising weekly step floor) unless there is a clear reason to lower it. If the 7-day BP average is >= 140/90, any reading is >= 180/120, or notes or hipChecks show new or worse hip/back symptoms, chest pain or dizziness: no load increases, and add a flag telling me to contact my clinician. Never give medication advice. Use exercise names exactly as in S.templates.\n\n'+
   '5. Write plan.json:\n   FULL: {"schema":"fitness-os-coach-plan/1","forDate":"<S.rulesSuggestion.forDate or tomorrow>","basedOn":"<S.date>","generatedAt":"<ISO timestamp>","headline":"<max 160 chars>","notes":["<max 4>"],"flags":["<safety only, max 3>"],"targets":{"calories":2300,"protein":180,"steps":8000,"sleepHours":7.5},"nextSession":{"type":"Upper A|Upper B|Upper C|Easy conditioning","note":"<optional>","exercises":[{"name":"...","sets":2,"repsLow":10,"repsHigh":12,"load":40,"rir":3,"cue":"<max 160 chars>"}]}}\n     Use null for load with no history. If S.isSunday is true, also add "weekly":{"weekOf":"<Monday date>","headline":"<this week vs last, max 200 chars>","wins":["<max 3>"],"focus":["<max 3 for next week>"]}.\n   ANSWER-ONLY: copy P exactly (or a minimal valid plan with forDate tomorrow and basedOn S.date if P is null) and only update generatedAt.\n   BOTH: if S.question is not null, add "answer":{"question":"<S.question.text>","askedAt":"<S.question.askedAt>","text":"<direct answer, max 1,000 chars, within the hard rules; say to contact a clinician for anything medical>"}.\n\n'+
   '6. Run: curl -sS -X PUT -H "Authorization: Bearer TOKEN" -H "Content-Type: application/json" --data @plan.json WORKER/coach/agent/plan\n   Confirm the response contains "ok": true.\n\n'+
   '7. Reply with three lines: what changed, why, and what to watch tomorrow (or the answer, in ANSWER-ONLY mode).';
@@ -1146,6 +1146,7 @@
  const moveNames=['Reach & pull','Turn & reach','Bend & balance','Ankles & hips','Lift & stand','Easy walk','Weekly review'];
  const moveDays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
  const movePlan=()=>db.profile.moveBetter||{};
+ const legMachinesEnabled=()=>movePlan().legs!==false;
  function moveWeek(){
   const start=movePlan().start||T();
   return clamp(1+Math.floor((Date.parse(T())-Date.parse(start))/604800000),1,8);
@@ -1167,7 +1168,7 @@
  const moveGoals=['55–80','100–120','130–150','150'];
  const moveLevels=[
   'Prepare • 5 ankle rocks and 5 small counter-supported hip hinges. If bending pinches, shift weight side to side only.',
-  'High chair • After assessment, stand with armrest help and sit slowly. Start at 2 × 4, build to 2 × 6.',
+  'High chair • Stand with armrest help and sit slowly. Start at 2 × 4, build to 2 × 6.',
   'Chair touch • Hold a fixed counter. Lower to a stable chair, touch lightly and rise. 2 × 5. Lower the seat gradually.',
   'Supported pause • Hold a fixed rail. Stop with heels planted and take two easy breaths. Stand smoothly. Repeat 3 times.',
   'Light support • At comfortable depth try 3 × 5 seconds with fingertips on the rail. Release only if steady and able to stand. Build toward 10–20 seconds.'
@@ -1207,7 +1208,7 @@
    if(tab===0){
     html+='<div class="mbHero"><small>WEEK '+w+' / 8 · MODERATE CARDIO</small><h3 id="mbTotal">'+moveTotal()+' min this week</h3>Goal '+moveGoals[phase]+' min · Mon–Sun</div>';
     html+='<div class="mbDays">'+moveDays.map((v,i)=>btn('day'+i,v,i===di)).join('')+'</div><h3>'+moveNames[di]+(di<5?' · 45 min':'')+'</h3>';
-    if(lift&&!m.legs)html+='<p>Upper body only until your hip assessment. Enable leg machines in Skills when cleared. Use spare time for easy walking or mobility.</p>';
+    if(lift&&!legMachinesEnabled())html+='<p>Leg machines are off. Turn them on in Skills. Use spare time for easy walking or mobility.</p>';
     if(hipFlare())html+='<p>Hip flare · Skip loaded legs, squats and any painful movements.</p>';
     html+='<p>'+ (lift?'5 min easy → 5 min mobility → 20 min strength → '+(w<3?'5–10':'10')+' min brisk → cool down for the remaining time.':di<5?'5 min easy → '+(w<3?'20–25':'25')+' min moderate walk or bike → easy until minute 35 → 10 min mobility.':'Recovery day')+'</p>';
     html+=blocks[di].map((s,i)=>tick('d'+di+'x'+i,s)).join('');
@@ -1217,8 +1218,8 @@
     html+='<h3>Today’s minutes</h3><p>Count only moderate minutes. You can talk but singing is hard. '+['Keep remaining time easy.','Add 2–4 brisk 10-minute walks this week.','Add 5–7 brisk 10-minute walks this week.','Aim for 7 brisk 10-minute walks per week if comfortable.'][phase]+'</p><div class="mbGrid">'+field('gym','Gym',d.gym,45)+field('walk','Other walks',d.walk)+'</div><p>Finishing a moderate cardio session fills Gym. Adjust for easy minutes here. All logs save to today.</p>';
     html+='<details><summary>Eight-week progression</summary>'+moveGoals.map((g,i)=>'<p>Weeks '+(2*i+1)+'–'+(2*i+2)+' · '+g+' moderate minutes</p>').join('')+'<p>Start with half the mobility reps and one working set if returning from illness. Progress only if symptoms settle by next morning. After week 8, hold and review.</p></details>';
    }else if(tab===1){
-    html+='<h3>Heels-down squat</h3><p>Start at 0 until hip restrictions are assessed. After two comfortable sessions with no next-day worsening, change only depth, support or duration. Stop for pinching or catching.</p>'+moveLevels.map((s,i)=>'<label class="mbTick"><input type="radio" name="mbLevel" value="'+i+'" '+(i===level?'checked':'')+'>'+i+' · '+s+'</label>').join('');
-    html+='<h3>Strength options</h3>'+['Leg machines after hip assessment','Wednesday assisted pull-ups instead of pulldowns'].map((s,i)=>'<label class="mbTick"><input type="checkbox" data-option="'+['legs','pull'][i]+'" '+(m[i?'pull':'legs']?'checked':'')+'>'+s+'</label>').join('')+'<p>Leave legs off pending assessment. On a flare, skip loaded legs. Changes apply when the logger reopens. Finish any active sets first.</p>';
+    html+='<h3>Heels-down squat</h3><p>Choose a comfortable starting level. After two comfortable sessions with no next-day worsening, change only depth, support or duration. Stop for pinching or catching.</p>'+moveLevels.map((s,i)=>'<label class="mbTick"><input type="radio" name="mbLevel" value="'+i+'" '+(i===level?'checked':'')+'>'+i+' · '+s+'</label>').join('');
+    html+='<h3>Strength options</h3>'+['Include leg machines on strength days','Wednesday assisted pull-ups instead of pulldowns'].map((s,i)=>'<label class="mbTick"><input type="checkbox" data-option="'+['legs','pull'][i]+'" '+((i?m.pull:legMachinesEnabled())?'checked':'')+'>'+s+'</label>').join('')+'<p>Leg machines pause automatically during a hip flare. Changes apply when the logger reopens. Finish any active sets first.</p>';
     html+='<h3>Long-term skills</h3><p>Choose the step you are practising. No automatic advancement.</p>'+moveSkills.map(([s,steps,cue],i)=>'<details><summary>'+s+' · '+esc(steps.split(' → ')[m['skill'+i]||0])+'</summary><p>'+cue+'</p>'+steps.split(' → ').map((x,j)=>'<label class="mbTick"><input type="radio" name="skill'+i+'" value="'+j+'" '+(j===(m['skill'+i]||0)?'checked':'')+'>'+x+'</label>').join('')+'</details>').join('');
    }else if(tab===2){
     html+='<h3>Weekday lunch · 5 min</h3><p>Use a stable chair and fixed counter. Accuracy first. Stop if painful. For one-minute drills go left, right, left for 20 seconds each.</p>';

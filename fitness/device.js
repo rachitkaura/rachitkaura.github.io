@@ -292,11 +292,11 @@
  function openHipCheck(){
   const A=App(),list=hipChecks(),last=list[list.length-1];
   const trend=k=>{const v=list.slice(-6).map(h=>h[k]);return v.length?v.join(' → '):'—'};
-  A.openSheet('Weekly hip check','<div class="form-stack"><p class="note">Rate how your hips have felt this week. Lower is better. Takes 30 seconds and helps you and your physio see the trend.</p>'+
+  A.openSheet('Weekly hip check','<div class="form-stack"><p class="note">Rate how your hips have felt this week. Lower is better. Takes 30 seconds and helps you see the trend.</p>'+
    HIP_Q.map(([k,l,h])=>'<div class="field"><label for="hip_'+k+'">'+esc(l)+' · <b id="hipv_'+k+'">'+(last?last[k]:3)+'</b></label><input type="range" id="hip_'+k+'" min="0" max="10" step="1" value="'+(last?last[k]:3)+'" style="min-height:44px;padding:0!important;accent-color:#b9f26e"><small>'+esc(h)+' · recent: '+esc(trend(k))+'</small></div>').join('')+
    '<div class="field"><label for="hipNote">Anything new? (optional)</label><input id="hipNote" maxlength="200" placeholder="e.g. tighter after long drive"></div>'+
    '<button type="button" class="btn primary" id="hipSave">Save this week\'s check</button>'+
-   '<p class="note" style="font-size:12px">New leg weakness, numbness in the groin or saddle area, or bladder or bowel changes need prompt medical care. Lower-body loading returns only after your physio clears it.</p></div>');
+   '<p class="note" style="font-size:12px">New leg weakness, numbness in the groin or saddle area, or bladder or bowel changes need prompt medical care. Skip loaded leg work during a flare.</p></div>');
   HIP_Q.forEach(([k])=>{$('#hip_'+k).oninput=e=>{$('#hipv_'+k).textContent=e.target.value}});
   $('#hipSave').onclick=()=>{const rec={date:today()};HIP_Q.forEach(([k])=>rec[k]=Number($('#hip_'+k).value));const n=$('#hipNote').value.trim();if(n)rec.note=n.slice(0,200);
    const l=hipChecks().filter(h=>h.date!==rec.date);l.push(rec);db.profile.hipChecks=l.slice(-52);
@@ -304,7 +304,7 @@
    if(ix>=0){if(N(db.daily[ix].hip)===null)db.daily[ix].hip=hipScore}else db.daily.push({date:rec.date,hip:hipScore});
    db.daily=dedupeDailyRecords(db.daily);persist();
    const prev=list.length?list[list.length-1]:null,worse=prev&&HIP_Q.some(([k])=>rec[k]>=prev[k]+2);
-   toastSafe(worse?'Saved. That\'s noticeably worse than last time; mention it to your physio and keep training upper-body only.':'Hip check saved.');A.closeSheet()};
+   toastSafe(worse?'Saved. That\'s noticeably worse than last time; skip loaded leg work during this flare.':'Hip check saved.');A.closeSheet()};
  }
 
  /* ------------------------------------------------------------------

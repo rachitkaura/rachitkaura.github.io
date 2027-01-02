@@ -87,7 +87,7 @@ function seed() {
     const strength = await page.$('[data-view-day]:not([data-type*="conditioning" i])');
     if (strength) { await strength.click(); await page.waitForTimeout(300); }
     const cards = await page.$$("#pager .ex-card[data-ex]:not([data-ex='notes'])");
-    assert.ok(cards.length === 2, "upper pair pending hip assessment: " + cards.length);
+    assert.ok(cards.length === 4, "full-body session by default: " + cards.length);
     const first = cards[0];
     const w = await first.$$(".stepper[data-kind='w'] input"), r = await first.$$(".stepper[data-kind='r'] input");
     for (let j = 0; j < w.length; j++) { await w[j].fill("80"); await r[j].fill("12"); }
@@ -205,6 +205,9 @@ function seed() {
     await page.fill('[data-value="L0"]', "7");
     await page.locator('[data-value="L0"]').blur();
     await page.click('[data-mb="tab1"]');
+    assert.ok(await page.isChecked('[data-option="legs"]'), "leg machines enabled by default");
+    await page.uncheck('[data-option="legs"]');
+    assert.equal(await page.evaluate(() => FitnessOSApp.sessionExercises("Upper A").length), 2);
     await page.check('[data-option="legs"]');
     await page.check('[data-option="pull"]');
     await closeSheet();
